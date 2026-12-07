@@ -1,0 +1,4 @@
+{"collections":[
+{"id":"3459227d-f33a-4d7a-8520-0a0cf41988fd","channelType":"bank","currency":"NGN","country":"NG","amount":5,"convertedAmount":8000,"rate":1600,
+ "source":{"accountType":"bank","accountName":"Tunde Bello"},"sequenceId":"PAYIN-2026-00090","createdAt":"2026-04-14T11:00:00.000Z","updatedAt":"2026-04-14T11:02:00.000Z","status":"processing","reference":"TX-NGN-003"}
+]}

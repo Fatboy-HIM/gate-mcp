@@ -1,0 +1,5 @@
+{"payments":[
+{"id":"d4e5f6a7-1111-4b4b-9c9c-444455556666","channelType":"momo","currency":"KES","country":"KE","amount":20,"convertedAmount":2580,"rate":129,
+ "destination":{"accountNumber":"+254700000000","accountType":"momo","networkName":"M-Pesa","accountName":"Wanjiru K"},
+ "sequenceId":"PAYOUT-0003","createdAt":"2026-04-14T10:00:00.000Z","updatedAt":"2026-04-14T10:00:30.000Z","status":"pending_provider"}
+]}

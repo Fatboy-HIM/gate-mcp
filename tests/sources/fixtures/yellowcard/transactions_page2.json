@@ -1,0 +1,4 @@
+{"transactions":[
+{"id":"e1a1e4f2-3b7d-4a6c-9e21-8f5b0c2d1a35","amount":1000,"networkFee":0,"token":"USDT_TRC20","currency":"USDT","network":"TRC20","type":"receive","destinationType":"EXTERNAL","status":"complete","createdAt":"2026-04-13T12:00:00.000Z","transactionHash":"aa9e5a2f8b7d6a5f0c3e2d1b8a9f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1a10","destinationAddress":"TXFBqBbqJommqZf7BV8mxC6Dp5eGqx7c9E","sourceAddress":"TQ5NMqJjxvhjEqZ3S8f8k2W7cVn4bXpLmR","destinationVaultId":"7b3e5c9a-2f14-4c8d-a1e6-9b0d3f2a1c45"},
+{"id":"f2a1e4f2-3b7d-4a6c-9e21-8f5b0c2d1a36","amount":50,"token":"USDT_TRC20","currency":"USDT","network":"TRC20","type":"send","destinationType":"INTERNAL","status":"processing","createdAt":"2026-04-14T12:00:00.000Z","sourceVaultId":"7b3e5c9a-2f14-4c8d-a1e6-9b0d3f2a1c45","destinationVaultId":"99999999-2f14-4c8d-a1e6-9b0d3f2a1c45"}
+],"pagination":{"pageSize":2,"total":3}}

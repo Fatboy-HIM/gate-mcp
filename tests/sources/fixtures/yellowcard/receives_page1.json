@@ -1,0 +1,11 @@
+{"collections":[
+{"id":"1239227d-f33a-4d7a-8520-0a0cf41988fb","channelId":"05ec29bc-a6c0-4045-8ef1-8701fa991d12","channelType":"bank","partnerId":"00e9b0ed-5391-4cbe-a372-ae30836519f3","currency":"NGN","country":"NG","amount":50,"convertedAmount":80000,"rate":1600,
+ "recipient":{"name":"Adaeze Okafor","country":"NG"},
+ "source":{"accountNumber":"0123456789","accountType":"bank","accountBank":"FIRSTBANK","accountName":"Chidi Okonkwo"},
+ "sequenceId":"PAYIN-2026-00088","reason":"invoice payment","createdAt":"2026-04-12T10:02:11.000Z","updatedAt":"2026-04-12T10:04:47.000Z","expiresAt":"2026-04-12T10:32:11.000Z","status":"complete",
+ "bankInfo":{"name":"First Bank of Nigeria","accountNumber":"3012345678","accountName":"Yellow Card Financial","branchCode":"011"},
+ "reference":"TX-NGN-001","refundRetry":0,"serviceFeeAmountUSD":0.75,"networkFeeAmountUSD":0.1,"partnerFeeAmountUSD":0.25,"fiatWallet":"NGN","customerUID":"cust_84726"},
+{"id":"2349227d-f33a-4d7a-8520-0a0cf41988fc","channelType":"bank","currency":"NGN","country":"NG","amount":25,"convertedAmount":40000,"rate":1600,
+ "source":{"accountType":"bank"},"sequenceId":"PAYIN-2026-00089","createdAt":"2026-04-13T10:00:00.000Z","updatedAt":"2026-04-13T10:30:00.000Z","status":"expired",
+ "bankInfo":{"name":"Wema Bank","accountNumber":"7000000001","accountName":"Yellow Card Financial"},"reference":"TX-NGN-002"}
+]}

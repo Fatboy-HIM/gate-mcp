@@ -1,0 +1,3 @@
+{"conversions":[
+{"id":"conv_01HXAMPLE8L4N0","sourceCurrency":"USDT","destinationCurrency":"USD","sourceAmount":200,"destinationAmount":199.8,"transferType":"crypto-fiat","status":"FAILED","failureReason":"liquidity","createdAt":"2026-04-13T09:20:00.000Z"}
+],"total":2,"hasMore":false}

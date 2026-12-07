@@ -1,0 +1,10 @@
+{"payments":[
+{"id":"ba7d68a4-9fab-51f7-b56c-985d335bd709","channelId":"05ec29bc-a6c0-4045-8ef1-8701fa991d12","channelType":"bank","partnerId":"00e9b0ed-5391-4cbe-a372-ae30836519f3","currency":"NGN","country":"NG","amount":100,"convertedAmount":160000.5,"rate":1600,
+ "sender":{"name":"Adaeze Okafor","country":"NG"},
+ "destination":{"accountNumber":"0123456789","accountType":"bank","accountBank":"FIRSTBANK","networkId":"018f2c9a-3b7e-7c21-a9d4-2f6b1e8c0a55","networkName":"First Bank of Nigeria","country":"NG","accountName":"Chidi Okonkwo","memo":"Invoice 42 settlement"},
+ "sequenceId":"INV-2026-00042","reason":"bills","sessionId":"sess_9f2c1a","createdAt":"2026-04-12T09:15:30.000Z","updatedAt":"2026-04-12T09:16:02.000Z","expiresAt":"2026-04-12T09:45:30.000Z","status":"complete",
+ "serviceFeeAmountUSD":1.5,"serviceFeeAmountLocal":2400,"networkFeeAmountUSD":0.25,"networkFeeAmountLocal":400,"partnerFeeAmountUSD":0.5,"partnerFeeAmountLocal":800,"fiatWallet":"NGN","customerUID":"cust_84726"},
+{"id":"c1d2e3f4-0000-4a4a-8b8b-111122223333","channelType":"bank","currency":"NGN","country":"NG","amount":10.1,"convertedAmount":16160,"rate":1600,
+ "destination":{"accountNumber":"0987654321","accountType":"bank","networkName":"Access Bank","accountName":"Ngozi Eze"},
+ "sequenceId":"PAYOUT-0002","createdAt":"2026-04-13T08:00:00.000Z","updatedAt":"2026-04-13T08:05:00.000Z","status":"failed","errorCode":"INVALID_RECIPIENT"}
+]}

@@ -1,0 +1,3 @@
+{"transactions":[
+{"id":"c9a1e4f2-3b7d-4a6c-9e21-8f5b0c2d1a34","sequenceId":"send-2026-000123","partnerId":"00e9b0ed-5391-4cbe-a372-ae30836519f3","amount":250.5,"networkFee":1.2,"token":"USDT_TRC20","currency":"USDT","network":"TRC20","type":"send","destinationType":"EXTERNAL","status":"complete","createdAt":"2026-04-12T11:00:00.000Z","updatedAt":"2026-04-12T11:01:12.000Z","externalId":"a1b2c3d4-0000-1111-2222-333344445555","transactionHash":"3c9e5a2f8b7d6a5f0c3e2d1b8a9f7e6d5c4b3a2f1e0d9c8b7a6f5e4d3c2b1a09","destinationAddress":"TJb4mV7nQ2xK9pR3sD6yH1cG8fL5wZ0aB7","sourceAddress":"TXFBqBbqJommqZf7BV8mxC6Dp5eGqx7c9E","sourceVaultId":"7b3e5c9a-2f14-4c8d-a1e6-9b0d3f2a1c45","countryCode":"NG"}
+],"pagination":{"pageSize":1,"nextCursor":"eyJpZCI6IjEyMzkyMjdkIn0=","total":3}}
