@@ -1,0 +1,53 @@
+{
+  "retCode": 0,
+  "retMsg": "success",
+  "result": {
+    "rows": [
+      {
+        "coin": "USDT",
+        "chain": "TRX",
+        "amount": "50",
+        "txID": "ffbf3fbad2fc85b107a42cfdc5ff83110092b606ca754efa0f032f8b94b3262e",
+        "status": 2,
+        "toAddress": "TDGYpm5zPacnEqKV34TJPuhJhHom9hcXAy",
+        "tag": "",
+        "depositFee": "",
+        "successAt": "",
+        "confirmations": "50",
+        "txIndex": "0",
+        "blockHash": "000000000436ab4dabc8a4a87beb2262d2d87f6761a825494c4f1d5ae11b27e8",
+        "batchReleaseLimit": "-1",
+        "depositType": "0",
+        "fromAddress": "TJ7hhYhVhaxNx6BPyq7yFpqZrQULL3JSdb",
+        "taxDepositRecordsId": "0",
+        "taxStatus": 0,
+        "id": "160237000",
+        "requestId": "d54a802dfc364921a68684389a2c72bd"
+      },
+      {
+        "coin": "USDT",
+        "chain": "TRX",
+        "amount": "10",
+        "txID": "eebf3fbad2fc85b107a42cfdc5ff83110092b606ca754efa0f032f8b94b3262e",
+        "status": 70011,
+        "toAddress": "TDGYpm5zPacnEqKV34TJPuhJhHom9hcXAy",
+        "tag": "",
+        "depositFee": "",
+        "successAt": "1742700000000",
+        "confirmations": "50",
+        "txIndex": "0",
+        "blockHash": "000000000436ab4dabc8a4a87beb2262d2d87f6761a825494c4f1d5ae11b27e8",
+        "batchReleaseLimit": "-1",
+        "depositType": "0",
+        "fromAddress": "TJ7hhYhVhaxNx6BPyq7yFpqZrQULL3JSdb",
+        "taxDepositRecordsId": "0",
+        "taxStatus": 0,
+        "id": "160236000",
+        "requestId": "d54a802dfc364921a68684389a2c72bd"
+      }
+    ],
+    "nextPageCursor": ""
+  },
+  "retExtInfo": {},
+  "time": 1750798211999
+}

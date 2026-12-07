@@ -1,0 +1,144 @@
+{
+ "status": "success",
+ "message": "Successful",
+ "data": [
+  {
+   "id": "67d4cc0b-7cfa-46fb-a3a0-b511121ac831",
+   "from_currency": "USDT",
+   "to_currency": "NGN",
+   "from_amount": "1.0",
+   "received_amount": "1619.82",
+   "execution_price": "1,619.82",
+   "status": "completed",
+   "created_at": "2024-12-21T12:16:18.000Z",
+   "updated_at": "2024-12-21T12:16:18.000Z",
+   "swap_quotation": {
+    "id": "q-67d4cc0b-7cfa-46fb-a3a0-b511121ac831",
+    "from_currency": "USDT",
+    "to_currency": "NGN",
+    "quoted_price": "1619.82",
+    "quoted_currency": "NGN",
+    "from_amount": "1.0",
+    "to_amount": "1619.82",
+    "confirmed": true,
+    "expires_at": "2024-12-21T12:16:18.000Z",
+    "created_at": "2024-12-21T12:16:18.000Z",
+    "updated_at": "2024-12-21T12:16:18.000Z",
+    "user": {
+     "id": "24rhpmow",
+     "sn": "Qw1os7uj7",
+     "email": "test@gmail.com",
+     "reference": null,
+     "first_name": "test",
+     "last_name": "tester",
+     "display_name": "Adigun Efon Exchange",
+     "created_at": "2026-02-09T13:22:14.000Z",
+     "updated_at": "2026-02-13T10:45:42.000Z"
+    }
+   },
+   "user": {
+    "id": "24rhpmow",
+    "sn": "Qw1os7uj7",
+    "email": "test@gmail.com",
+    "reference": null,
+    "first_name": "test",
+    "last_name": "tester",
+    "display_name": "Adigun Efon Exchange",
+    "created_at": "2026-02-09T13:22:14.000Z",
+    "updated_at": "2026-02-13T10:45:42.000Z"
+   }
+  },
+  {
+   "id": "e3795588-4df1-4d21-b13f-676b6e720712",
+   "from_currency": "NGN",
+   "to_currency": "USDT",
+   "from_amount": "16156.10",
+   "received_amount": "10.0",
+   "execution_price": "1,615.61",
+   "status": "completed",
+   "created_at": "2024-12-16T13:06:30.000Z",
+   "updated_at": "2024-12-16T13:06:30.000Z",
+   "swap_quotation": {
+    "id": "q-e3795588-4df1-4d21-b13f-676b6e720712",
+    "from_currency": "NGN",
+    "to_currency": "USDT",
+    "quoted_price": "1615.61",
+    "quoted_currency": "NGN",
+    "from_amount": "16156.10",
+    "to_amount": "10.0",
+    "confirmed": true,
+    "expires_at": "2024-12-16T13:06:30.000Z",
+    "created_at": "2024-12-16T13:06:30.000Z",
+    "updated_at": "2024-12-16T13:06:30.000Z",
+    "user": {
+     "id": "24rhpmow",
+     "sn": "Qw1os7uj7",
+     "email": "test@gmail.com",
+     "reference": null,
+     "first_name": "test",
+     "last_name": "tester",
+     "display_name": "Adigun Efon Exchange",
+     "created_at": "2026-02-09T13:22:14.000Z",
+     "updated_at": "2026-02-13T10:45:42.000Z"
+    }
+   },
+   "user": {
+    "id": "24rhpmow",
+    "sn": "Qw1os7uj7",
+    "email": "test@gmail.com",
+    "reference": null,
+    "first_name": "test",
+    "last_name": "tester",
+    "display_name": "Adigun Efon Exchange",
+    "created_at": "2026-02-09T13:22:14.000Z",
+    "updated_at": "2026-02-13T10:45:42.000Z"
+   }
+  },
+  {
+   "id": "failed000-0000-0000-0000-000000000000",
+   "from_currency": "BTC",
+   "to_currency": "NGN",
+   "from_amount": "0.001",
+   "received_amount": "98000.00",
+   "execution_price": "98,000,000",
+   "status": "failed",
+   "created_at": "2024-12-17T10:00:00.000Z",
+   "updated_at": "2024-12-17T10:00:00.000Z",
+   "swap_quotation": {
+    "id": "q-failed000-0000-0000-0000-000000000000",
+    "from_currency": "BTC",
+    "to_currency": "NGN",
+    "quoted_price": "98000000",
+    "quoted_currency": "NGN",
+    "from_amount": "0.001",
+    "to_amount": "98000.00",
+    "confirmed": true,
+    "expires_at": "2024-12-17T10:00:00.000Z",
+    "created_at": "2024-12-17T10:00:00.000Z",
+    "updated_at": "2024-12-17T10:00:00.000Z",
+    "user": {
+     "id": "24rhpmow",
+     "sn": "Qw1os7uj7",
+     "email": "test@gmail.com",
+     "reference": null,
+     "first_name": "test",
+     "last_name": "tester",
+     "display_name": "Adigun Efon Exchange",
+     "created_at": "2026-02-09T13:22:14.000Z",
+     "updated_at": "2026-02-13T10:45:42.000Z"
+    }
+   },
+   "user": {
+    "id": "24rhpmow",
+    "sn": "Qw1os7uj7",
+    "email": "test@gmail.com",
+    "reference": null,
+    "first_name": "test",
+    "last_name": "tester",
+    "display_name": "Adigun Efon Exchange",
+    "created_at": "2026-02-09T13:22:14.000Z",
+    "updated_at": "2026-02-13T10:45:42.000Z"
+   }
+  }
+ ]
+}

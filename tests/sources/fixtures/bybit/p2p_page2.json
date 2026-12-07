@@ -1,0 +1,47 @@
+{
+  "ret_code": 0,
+  "ret_msg": "SUCCESS",
+  "result": {
+    "count": 3,
+    "items": [
+      {
+        "id": "1899742990873296898",
+        "side": 1,
+        "tokenId": "USDT",
+        "orderType": "ORIGIN",
+        "amount": "30000.000",
+        "currencyId": "NGN",
+        "price": "1500.000",
+        "notifyTokenQuantity": "20.0000",
+        "notifyTokenId": "USDT",
+        "fee": "0",
+        "targetNickName": "test",
+        "targetUserId": "290118",
+        "status": 40,
+        "selfUnreadMsgCount": "0",
+        "createDate": "1741600000000",
+        "transferLastSeconds": "0",
+        "appealLastSeconds": "0",
+        "userId": "1448939",
+        "sellerRealName": "TEST",
+        "buyerRealName": "1111 ",
+        "judgeInfo": {
+          "autoJudgeUnlockTime": "0",
+          "dissentResult": "",
+          "preDissent": "",
+          "postDissent": ""
+        },
+        "unreadMsgCount": "0",
+        "extension": {
+          "isDelayWithdraw": false,
+          "delayTime": "0",
+          "startTime": ""
+        },
+        "bulkOrderFlag": false
+      }
+    ]
+  },
+  "ext_code": "",
+  "ext_info": {},
+  "time_now": "1741774253.9"
+}

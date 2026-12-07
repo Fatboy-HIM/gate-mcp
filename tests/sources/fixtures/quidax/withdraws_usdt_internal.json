@@ -1,0 +1,55 @@
+{
+ "status": "success",
+ "message": "Successful",
+ "data": [
+  {
+   "id": "IT-89c82dcb3930420ab09a81572985a4ab",
+   "reference": "ffff",
+   "type": "internal_transfer",
+   "currency": "usdt",
+   "amount": "1.0000000000000000",
+   "fee": "0.0000000000000000",
+   "total": "1.0000000000000000",
+   "txId": null,
+   "narration": "We love you.",
+   "status": "done",
+   "reason": null,
+   "wallet": {
+    "id": null,
+    "currency": "usdt",
+    "balance": "3.453800",
+    "locked": "0.0000000000",
+    "staked": "0.0000000000",
+    "converted_balance": "4786.759572",
+    "reference_currency": "NGN",
+    "is_crypto": "1",
+    "created_at": "2026-02-10T11:48:38.000Z",
+    "updated_at": "2026-02-23T10:53:41.000Z",
+    "deposit_address": "bc1qel75acv9tdwqdx86tla6yyxagp2fvq2tntxntp",
+    "destination_tag": null
+   },
+   "user": {
+    "id": "24rhpmow",
+    "sn": "Qw1os7uj7",
+    "email": "test@gmail.com",
+    "reference": null,
+    "first_name": "test",
+    "last_name": "tester",
+    "display_name": "Adigun Efon Exchange",
+    "created_at": "2026-02-09T13:22:14.000Z",
+    "updated_at": "2026-02-13T10:45:42.000Z"
+   },
+   "recipient": {
+    "type": "internal_transfer",
+    "details": {
+     "address": "test90999@gmail.com",
+     "name": "Qb3fwf0uk",
+     "destination_tag": "N/A"
+    }
+   },
+   "transaction_note": "Internal Crypto Transfer: We love you.",
+   "created_at": "Wed Feb 11 16:41:11 UTC 2026",
+   "done_at": "Wed Feb 11 16:41:11 UTC 2026"
+  }
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "status": "success",
+ "message": "Successful",
+ "data": [
+  {
+   "id": "f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6",
+   "type": "fiat_deposit",
+   "currency": "NGN",
+   "amount": "150000.0000000000000000",
+   "fee": "100.0000000000000000",
+   "txid": null,
+   "status": "accepted",
+   "reason": null,
+   "user": {
+    "id": "24rhpmow",
+    "sn": "Qw1os7uj7",
+    "email": "test@gmail.com",
+    "reference": null,
+    "first_name": "test",
+    "last_name": "tester",
+    "display_name": "Adigun Efon Exchange",
+    "created_at": "2026-02-09T13:22:14.000Z",
+    "updated_at": "2026-02-13T10:45:42.000Z"
+   },
+   "created_at": "2026-02-12T09:00:00Z",
+   "done_at": "2026-02-12T09:01:30Z"
+  }
+ ]
+}

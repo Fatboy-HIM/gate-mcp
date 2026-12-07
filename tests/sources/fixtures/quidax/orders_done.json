@@ -1,0 +1,150 @@
+{
+ "status": "success",
+ "message": "Successful",
+ "data": [
+  {
+   "id": "b16b0fed0b0f4ca09cdb72648d839259",
+   "reference": null,
+   "market": {
+    "id": "trxusdt",
+    "base_unit": "TRX",
+    "quote_unit": "USDT"
+   },
+   "side": "buy",
+   "price": {
+    "unit": "TRX",
+    "amount": "0.2803200000000000"
+   },
+   "volume": {
+    "unit": "USDT",
+    "amount": "0"
+   },
+   "status": "done",
+   "user": {
+    "id": "23azi7bj",
+    "sn": "QDXXIRPXXKS",
+    "email": "test@gmail.com",
+    "reference": null,
+    "first_name": "Oye",
+    "last_name": "Olalekan",
+    "display_name": "appstate",
+    "created_at": "2021-04-09T09:48:14.000Z",
+    "updated_at": "2024-03-12T10:34:34.000Z"
+   },
+   "trades": null,
+   "order_type": "limit",
+   "avg_price": {
+    "unit": "TRX",
+    "amount": "0.2803200000000000"
+   },
+   "origin_volume": {
+    "unit": "USDT",
+    "amount": "7.1347031900000000"
+   },
+   "executed_volume": {
+    "unit": "USDT",
+    "amount": "7.1347031900000000"
+   },
+   "trades_count": "1",
+   "created_at": "2026-02-16T07:34:05.000Z",
+   "updated_at": "2026-02-16T07:34:05.000Z",
+   "done_at": "2026-02-16T07:34:05.000Z"
+  },
+  {
+   "id": "c27c1fed0b0f4ca09cdb72648d83926a",
+   "reference": null,
+   "market": {
+    "id": "btcngn",
+    "base_unit": "BTC",
+    "quote_unit": "NGN"
+   },
+   "side": "sell",
+   "price": {
+    "unit": "BTC",
+    "amount": "98500000.0000000000000000"
+   },
+   "volume": {
+    "unit": "NGN",
+    "amount": "0"
+   },
+   "status": "done",
+   "user": {
+    "id": "23azi7bj",
+    "sn": "QDXXIRPXXKS",
+    "email": "test@gmail.com",
+    "reference": null,
+    "first_name": "Oye",
+    "last_name": "Olalekan",
+    "display_name": "appstate",
+    "created_at": "2021-04-09T09:48:14.000Z",
+    "updated_at": "2024-03-12T10:34:34.000Z"
+   },
+   "trades": null,
+   "order_type": "limit",
+   "avg_price": {
+    "unit": "BTC",
+    "amount": "98500000.0000000000000000"
+   },
+   "origin_volume": {
+    "unit": "NGN",
+    "amount": "0.0150000000000000"
+   },
+   "executed_volume": {
+    "unit": "NGN",
+    "amount": "0.0150000000000000"
+   },
+   "trades_count": "1",
+   "created_at": "2026-02-17T10:00:00.000Z",
+   "updated_at": "2026-02-17T10:00:00.000Z",
+   "done_at": "2026-02-17T10:00:00.000Z"
+  },
+  {
+   "id": "zero00000000000000000000000000000",
+   "reference": null,
+   "market": {
+    "id": "btcngn",
+    "base_unit": "BTC",
+    "quote_unit": "NGN"
+   },
+   "side": "buy",
+   "price": {
+    "unit": "BTC",
+    "amount": "0"
+   },
+   "volume": {
+    "unit": "NGN",
+    "amount": "0"
+   },
+   "status": "done",
+   "user": {
+    "id": "23azi7bj",
+    "sn": "QDXXIRPXXKS",
+    "email": "test@gmail.com",
+    "reference": null,
+    "first_name": "Oye",
+    "last_name": "Olalekan",
+    "display_name": "appstate",
+    "created_at": "2021-04-09T09:48:14.000Z",
+    "updated_at": "2024-03-12T10:34:34.000Z"
+   },
+   "trades": null,
+   "order_type": "limit",
+   "avg_price": {
+    "unit": "BTC",
+    "amount": "0"
+   },
+   "origin_volume": {
+    "unit": "NGN",
+    "amount": "0"
+   },
+   "executed_volume": {
+    "unit": "NGN",
+    "amount": "0"
+   },
+   "trades_count": "1",
+   "created_at": "2026-02-17T11:00:00.000Z",
+   "updated_at": "2026-02-17T11:00:00.000Z",
+   "done_at": "2026-02-17T11:00:00.000Z"
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+  "retCode": 0,
+  "retMsg": "OK",
+  "result": {
+    "nextPageCursor": "",
+    "category": "spot",
+    "list": [
+      {
+        "symbol": "USDCUSDT",
+        "orderType": "Limit",
+        "underlyingPrice": "",
+        "orderLinkId": "",
+        "side": "Buy",
+        "indexPrice": "",
+        "orderId": "0a065341-7b52-4ca9-ac2c-37e31ac55c96",
+        "stopOrderType": "UNKNOWN",
+        "leavesQty": "0",
+        "execTime": "1672200000000",
+        "feeCurrency": "USDC",
+        "isMaker": false,
+        "execFee": "0.02",
+        "feeRate": "0.001",
+        "execId": "b2222222-0f18-5866-9415-cf319b5dab3b",
+        "tradeIv": "",
+        "blockTradeId": "",
+        "markPrice": "1.0003",
+        "execPrice": "1.0001",
+        "markIv": "",
+        "orderQty": "20",
+        "orderPrice": "1.0001",
+        "execValue": "20.0020",
+        "execType": "Trade",
+        "execQty": "20",
+        "closedSize": "",
+        "extraFees": "",
+        "seq": 4688002127
+      }
+    ]
+  },
+  "retExtInfo": {},
+  "time": 1672283754999
+}

@@ -1,0 +1,11 @@
+{
+  "retCode": 0,
+  "retMsg": "OK",
+  "result": {
+    "nextPageCursor": "",
+    "category": "spot",
+    "list": []
+  },
+  "retExtInfo": {},
+  "time": 1672283754999
+}

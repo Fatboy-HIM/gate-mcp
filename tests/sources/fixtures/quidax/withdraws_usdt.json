@@ -1,0 +1,56 @@
+{
+ "status": "success",
+ "message": "Successful",
+ "data": [
+  {
+   "id": "wd-9f8e7d6c5b4a39281706f5e4d3c2b1a0",
+   "reference": null,
+   "type": "coin_address",
+   "currency": "usdt",
+   "amount": "50.0000000000000000",
+   "fee": "1.0000000000000000",
+   "total": "51.0000000000000000",
+   "txId": "0xabc123def4567890abc123def4567890abc123def4567890abc123def4567890",
+   "narration": null,
+   "status": "done",
+   "reason": null,
+   "wallet": {
+    "id": null,
+    "currency": "usdt",
+    "balance": "3.453800",
+    "locked": "0.0000000000",
+    "staked": "0.0000000000",
+    "converted_balance": "4786.759572",
+    "reference_currency": "NGN",
+    "is_crypto": "1",
+    "created_at": "2026-02-10T11:48:38.000Z",
+    "updated_at": "2026-02-23T10:53:41.000Z",
+    "deposit_address": "bc1qel75acv9tdwqdx86tla6yyxagp2fvq2tntxntp",
+    "destination_tag": null
+   },
+   "user": {
+    "id": "24rhpmow",
+    "sn": "Qw1os7uj7",
+    "email": "test@gmail.com",
+    "reference": null,
+    "first_name": "test",
+    "last_name": "tester",
+    "display_name": "Adigun Efon Exchange",
+    "created_at": "2026-02-09T13:22:14.000Z",
+    "updated_at": "2026-02-13T10:45:42.000Z"
+   },
+   "recipient": {
+    "type": "coin_address",
+    "details": {
+     "address": "TXyz1234567890abcdefghijklmnopqrstu",
+     "name": null,
+     "destination_tag": null,
+     "network": "trc20"
+    }
+   },
+   "transaction_note": null,
+   "created_at": "Thu Feb 12 08:00:00 UTC 2026",
+   "done_at": "Thu Feb 12 08:05:42 UTC 2026"
+  }
+ ]
+}

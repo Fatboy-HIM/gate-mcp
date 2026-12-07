@@ -1,0 +1,74 @@
+{
+ "status": "success",
+ "message": "Successful",
+ "data": [
+  {
+   "id": "45cfe0b0c49f436c806ad764117c71c8",
+   "type": "coin_address",
+   "currency": "USDT",
+   "amount": "2.5000000000000000",
+   "fee": "0.0000000000000000",
+   "txid": "0x57934fb3a05fa7ed300a613816948fc69c452bd3043a60f3e310191a179ff0da",
+   "status": "accepted",
+   "reason": null,
+   "wallet": {
+    "id": "206735f39627480d820912cbf8c50a95",
+    "name": "USDT",
+    "currency": "usdt",
+    "balance": "4.726900",
+    "locked": "0.0000000000",
+    "staked": "0.0000000000",
+    "user": {
+     "id": "24rhpmow",
+     "sn": "Qw1os7uj7",
+     "email": "test@gmail.com",
+     "reference": null,
+     "first_name": "test",
+     "last_name": "tester",
+     "display_name": "Adigun Efon Exchange",
+     "created_at": "2026-02-09T13:22:14.000Z",
+     "updated_at": "2026-02-13T10:45:42.000Z"
+    },
+    "converted_balance": "6590.669401",
+    "reference_currency": "NGN",
+    "is_crypto": true,
+    "created_at": "2026-02-10T11:48:38.000Z",
+    "updated_at": "2026-02-13T09:55:03.000Z",
+    "blockchain_enabled": true,
+    "default_network": "bep20",
+    "deposit_address": "bc1qel75acv9tdwqdx86tla6yyxagp2fvq2tntxntp",
+    "destination_tag": null
+   },
+   "user": {
+    "id": "24rhpmow",
+    "sn": "Qw1os7uj7",
+    "email": "test@gmail.com",
+    "reference": null,
+    "first_name": "test",
+    "last_name": "tester",
+    "display_name": "Adigun Efon Exchange",
+    "created_at": "2026-02-09T13:22:14.000Z",
+    "updated_at": "2026-02-13T10:45:42.000Z"
+   },
+   "created_at": "2026-02-10T11:48:57Z",
+   "done_at": null,
+   "payment_transaction": {
+    "status": "confirmed",
+    "confirmations": 1,
+    "required_confirmations": 1
+   },
+   "payment_address": {
+    "id": "5aa8fa21383743a1b9a0bdb3b00ad8cd",
+    "reference": null,
+    "currency": "USDT",
+    "address": "0xf145464EB467582b4dE10B20edAff9F164F42d06",
+    "network": null,
+    "user": null,
+    "destination_tag": null,
+    "total_payments": "4.0000000010000000",
+    "created_at": "2026-02-10T11:35:12.000Z",
+    "updated_at": "2026-02-10T11:35:12.000Z"
+   }
+  }
+ ]
+}
