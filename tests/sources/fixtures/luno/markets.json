@@ -1,0 +1,89 @@
+{
+ "markets": [
+  {
+   "allow_unified_assets": true,
+   "allowed_settlement_assets": [
+    "NGN"
+   ],
+   "base_currency": "XBT",
+   "counter_currency": "NGN",
+   "fee_scale": 8,
+   "market_id": "XBTNGN",
+   "max_price": "100000000.00",
+   "max_volume": "100.000000",
+   "min_price": "0.01",
+   "min_volume": "0.0001",
+   "price_scale": 2,
+   "trading_status": "ACTIVE",
+   "volume_scale": 6
+  },
+  {
+   "allow_unified_assets": true,
+   "allowed_settlement_assets": [
+    "NGN"
+   ],
+   "base_currency": "ETH",
+   "counter_currency": "NGN",
+   "fee_scale": 8,
+   "market_id": "ETHNGN",
+   "max_price": "100000000.00",
+   "max_volume": "100.000000",
+   "min_price": "0.01",
+   "min_volume": "0.0001",
+   "price_scale": 2,
+   "trading_status": "ACTIVE",
+   "volume_scale": 6
+  },
+  {
+   "allow_unified_assets": true,
+   "allowed_settlement_assets": [
+    "ZAR"
+   ],
+   "base_currency": "XBT",
+   "counter_currency": "ZAR",
+   "fee_scale": 8,
+   "market_id": "XBTZAR",
+   "max_price": "100000000.00",
+   "max_volume": "100.000000",
+   "min_price": "0.01",
+   "min_volume": "0.0001",
+   "price_scale": 2,
+   "trading_status": "ACTIVE",
+   "volume_scale": 6
+  },
+  {
+   "allow_unified_assets": true,
+   "allowed_settlement_assets": [
+    "EUR"
+   ],
+   "base_currency": "XBT",
+   "counter_currency": "EUR",
+   "fee_scale": 8,
+   "market_id": "XBTEUR",
+   "max_price": "100000000.00",
+   "max_volume": "100.000000",
+   "min_price": "0.01",
+   "min_volume": "0.0001",
+   "price_scale": 2,
+   "trading_status": "ACTIVE",
+   "volume_scale": 6
+  },
+  {
+   "allow_unified_assets": true,
+   "allowed_settlement_assets": [
+    "XBT"
+   ],
+   "base_currency": "ETH",
+   "counter_currency": "XBT",
+   "fee_scale": 8,
+   "market_id": "ETHXBT",
+   "max_price": "100000000.00",
+   "max_volume": "100.000000",
+   "min_price": "0.01",
+   "min_volume": "0.0001",
+   "price_scale": 2,
+   "trading_status": "ACTIVE",
+   "volume_scale": 6
+  }
+ ]
+}

@@ -10,7 +10,8 @@ Docs this connector was built from (read 2026-12):
 
 Per transaction the connector looks at ALL supplied addresses together:
   * no input of ours            -> DEPOSIT   of the sum paid to our addresses
-  * input(s) of ours, and every output goes back to our addresses -> TRANSFER (own-wallet move/consolidation)
+  * input(s) of ours, and every output goes back to our addresses -> TRANSFER (own-wallet move; the amount
+                                  that reached an address which did not fund the tx, change excluded)
   * input(s) of ours, some output to a foreign address            -> WITHDRAWAL of the foreign outputs
     (change returning to our addresses is not counted); the miner fee is attached when every input is ours.
 Only confirmed transactions are imported. Incoming outputs below ``dust_min`` BTC (default 0.00001 =
@@ -264,10 +265,13 @@ class BitcoinConnector(Connector):
         fee_ours = fee_sats if (fee_sats and not in_foreign and not coinbase) else None
         fee_kw = dict(fee_asset="BTC", fee_qty=_btc(fee_ours)) if fee_ours else {}
         if not out_foreign:                                   # everything stayed in our wallet(s)
-            moved = sum(out_own.values())
+            # Pay-to-other-own-address: count what reached addresses that did not fund the tx; the rest is
+            # change. A pure consolidation / self-send (no such address) counts every output.
+            dest = {a: v for a, v in out_own.items() if a not in in_own} or out_own
+            moved = sum(dest.values())
             if moved <= 0:
                 return None
-            counter = max(out_own, key=out_own.get)
+            counter = max(dest, key=dest.get)
             return LedgerEvent(kind=Kind.TRANSFER, account_id=account, base_qty=_btc(moved), address=counter,
                                **fee_kw, **base)
         sent = sum(out_foreign.values())

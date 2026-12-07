@@ -1,0 +1,15 @@
+{
+  "ipRestrict": false,
+  "createTime": 1623840271000,
+  "enableReading": true,
+  "enableWithdrawals": true,
+  "enableInternalTransfer": true,
+  "enableMargin": false,
+  "enableFutures": false,
+  "permitsUniversalTransfer": false,
+  "enableVanillaOptions": false,
+  "enableFixApiTrade": false,
+  "enableFixReadOnly": true,
+  "enableSpotAndMarginTrading": true,
+  "enablePortfolioMarginTrading": false
+}

@@ -1,0 +1,19 @@
+{
+  "code": "00000",
+  "msg": "success",
+  "requestTime": 1695865274510,
+  "data": {
+    "userId": "8888000111",
+    "inviterId": "0",
+    "channelCode": "",
+    "channel": "",
+    "ips": "",
+    "authorities": [
+      "stor",
+      "wtor"
+    ],
+    "parentId": 8888000111,
+    "traderType": "not_trader",
+    "regisTime": "1600000000000"
+  }
+}

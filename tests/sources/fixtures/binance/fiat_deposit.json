@@ -1,0 +1,19 @@
+{
+  "code": "000000",
+  "message": "success",
+  "data": [
+    {
+      "orderNo": "7d76d611-0568-4f43-afb6-24cac7767365",
+      "fiatCurrency": "EUR",
+      "indicatedAmount": "100.00",
+      "amount": "99.50",
+      "totalFee": "0.50",
+      "method": "BankAccount",
+      "status": "Successful",
+      "createTime": 1698870000000,
+      "updateTime": 1698871000000
+    }
+  ],
+  "total": 1,
+  "success": true
+}

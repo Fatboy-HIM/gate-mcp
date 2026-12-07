@@ -1,0 +1,47 @@
+{
+  "code": "00000",
+  "msg": "success",
+  "requestTime": 1695865274510,
+  "data": [
+    {
+      "userId": "8888000111",
+      "symbol": "BTCUSDT",
+      "orderId": "1094000000000000003",
+      "tradeId": "1095000000000000003",
+      "orderType": "market",
+      "side": "buy",
+      "priceAvg": "13000",
+      "size": "0.0007",
+      "amount": "9.1",
+      "feeDetail": {
+        "deduction": "no",
+        "feeCoin": "BTC",
+        "totalDeductionFee": "",
+        "totalFee": "-0.0000007"
+      },
+      "tradeScope": "taker",
+      "cTime": "1695865232579",
+      "uTime": "1695865233033"
+    },
+    {
+      "userId": "8888000111",
+      "symbol": "USDCUSDT",
+      "orderId": "1094000000000000002",
+      "tradeId": "1095000000000000002",
+      "orderType": "market",
+      "side": "sell",
+      "priceAvg": "1500.5",
+      "size": "10",
+      "amount": "15005",
+      "feeDetail": {
+        "deduction": "no",
+        "feeCoin": "USDT",
+        "totalDeductionFee": "",
+        "totalFee": "-15.005"
+      },
+      "tradeScope": "taker",
+      "cTime": "1695865100000",
+      "uTime": "1695865100454"
+    }
+  ]
+}

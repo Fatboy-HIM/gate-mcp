@@ -1,0 +1,27 @@
+{
+  "status": "1",
+  "message": "OK",
+  "result": [
+    {
+      "blockNumber": "1006",
+      "timeStamp": "1767830400",
+      "hash": "0x3333333333333333333333333333333333333333333333333333333333333333",
+      "nonce": "2",
+      "blockHash": "0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "from": "0x1111111111111111111111111111111111111111",
+      "contractAddress": "0x55d398326f99059ff775485246999027b3197955",
+      "to": "0x2222222222222222222222222222222222222222",
+      "value": "10000000000000000000",
+      "tokenName": "Tether USD",
+      "tokenSymbol": "USDT",
+      "tokenDecimal": "18",
+      "transactionIndex": "7",
+      "gas": "60000",
+      "gasPrice": "3000000000",
+      "gasUsed": "50000",
+      "cumulativeGasUsed": "200000",
+      "input": "deprecated",
+      "confirmations": "900"
+    }
+  ]
+}

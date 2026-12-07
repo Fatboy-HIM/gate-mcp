@@ -1,0 +1,20 @@
+{
+ "transfers": [
+  {
+   "amount": "0.02000000",
+   "created_at": 1700001000000,
+   "fee": "0.00000000",
+   "id": "800001",
+   "inbound": true,
+   "transaction_id": "fe4d49620bfd6778de38e9609f491c3327b882749541dbd44d7651c533a99a1c"
+  },
+  {
+   "amount": "0.00300000",
+   "created_at": 1700030000000,
+   "fee": "0.00005000",
+   "id": "800002",
+   "inbound": false,
+   "transaction_id": "aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44ee55ff66aa11bb22cc33dd44"
+  }
+ ]
+}

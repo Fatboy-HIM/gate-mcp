@@ -1,0 +1,58 @@
+{
+ "trades": [
+  {
+   "base": "0.01000000",
+   "client_order_id": "",
+   "counter": "14995000.00",
+   "fee_base": "0.00002500",
+   "fee_counter": "0.00",
+   "is_buy": true,
+   "order_id": "BXMC2CJ7HNB88U4",
+   "pair": "XBTNGN",
+   "price": "1499500000.00",
+   "rebate_base": "0.00000000",
+   "rebate_counter": "0.00",
+   "sequence": 1,
+   "timestamp": 1700000000000,
+   "trade_id": "T-1001",
+   "type": "BID",
+   "volume": "0.01000000"
+  },
+  {
+   "base": "0.00500000",
+   "client_order_id": "",
+   "counter": "7600000.00",
+   "fee_base": "0.00000000",
+   "fee_counter": "19000.00",
+   "is_buy": false,
+   "order_id": "BXMC2CJ7HNB88U4",
+   "pair": "XBTNGN",
+   "price": "1520000000.00",
+   "rebate_base": "0.00000000",
+   "rebate_counter": "0.00",
+   "sequence": 2,
+   "timestamp": 1700003600000,
+   "trade_id": "T-1002",
+   "type": "ASK",
+   "volume": "0.00500000"
+  },
+  {
+   "base": "0.00100000",
+   "client_order_id": "",
+   "counter": "1530000.00",
+   "fee_base": "0.00000000",
+   "fee_counter": "3825.00",
+   "is_buy": true,
+   "order_id": "BXMC2CJ7HNB88U4",
+   "pair": "XBTNGN",
+   "price": "1530000000.00",
+   "rebate_base": "0.00000000",
+   "rebate_counter": "0.00",
+   "sequence": 3,
+   "timestamp": 1700007200000,
+   "trade_id": "T-1003",
+   "type": "ASK",
+   "volume": "0.00100000"
+  }
+ ]
+}

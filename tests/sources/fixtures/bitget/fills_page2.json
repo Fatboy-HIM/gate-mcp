@@ -1,0 +1,27 @@
+{
+  "code": "00000",
+  "msg": "success",
+  "requestTime": 1695865274999,
+  "data": [
+    {
+      "userId": "8888000111",
+      "symbol": "USDCUSDT",
+      "orderId": "1094000000000000001",
+      "tradeId": "1095000000000000001",
+      "orderType": "market",
+      "side": "buy",
+      "priceAvg": "1499",
+      "size": "20",
+      "amount": "29980",
+      "feeDetail": {
+        "deduction": "no",
+        "feeCoin": "USDC",
+        "totalDeductionFee": "",
+        "totalFee": "-0.02"
+      },
+      "tradeScope": "maker",
+      "cTime": "1695800000000",
+      "uTime": "1695800000454"
+    }
+  ]
+}

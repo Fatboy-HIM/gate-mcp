@@ -1,0 +1,44 @@
+{
+  "code": "00000",
+  "msg": "success",
+  "requestTime": 1695865274999,
+  "data": {
+    "orderList": [
+      {
+        "orderId": "3333000000000000001",
+        "orderNo": "NO3333000000000000001",
+        "advNo": "1",
+        "price": "1500",
+        "count": "10",
+        "side": "buy",
+        "fiat": "NGN",
+        "coin": "USDT",
+        "withdrawTime": "",
+        "representTime": "",
+        "paymentTime": "",
+        "releaseTime": "",
+        "amount": "15000",
+        "buyerRealName": "",
+        "sellerRealName": "ADA OKAFOR",
+        "status": "Paid",
+        "paymentInfo": {
+          "paymethodName": "OPay",
+          "paymethodId": "1",
+          "paymethodInfo": [
+            {
+              "name": "Account",
+              "required": "yes",
+              "type": "number",
+              "value": "11****"
+            }
+          ]
+        },
+        "utime": "1695800005000",
+        "ctime": "1695800000000",
+        "cTime": "1695800000000",
+        "uTime": "1695800005000"
+      }
+    ],
+    "minOrderId": "3333000000000000001"
+  }
+}

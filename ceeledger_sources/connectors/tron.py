@@ -324,6 +324,8 @@ class TronConnector(Connector):
                 if dec is None:
                     raise SourceError(f"TRC20 record {rec.get('transaction_id')} has no token_info.decimals")
                 symbol = (allow.get(token) or info.get("symbol") or "").upper() or "UNKNOWN"
+                if token not in allow and symbol in set(allow.values()):
+                    symbol = f"{symbol}({token[:6]})"      # look-alike of a listed symbol, keep it apart
                 # TronGrid exposes no log index; identical records inside one tx get a counter.
                 ident = (rec["transaction_id"], token, rec["from"], rec["to"], rec["value"])
                 n = counts.get(ident, 0)

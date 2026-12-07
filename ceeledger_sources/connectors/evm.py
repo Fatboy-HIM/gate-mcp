@@ -377,6 +377,8 @@ class EvmConnector(Connector):
             counts[ident] = n + 1
             ext = f"{cid}:{r['hash']}:{contract}" + (f":{n}" if n else "")
             symbol = (canon or r.get("tokenSymbol") or "").upper() or "UNKNOWN"
+            if canon is None and symbol in set(allow.values()):
+                symbol = f"{symbol}({contract[:8]})"        # look-alike of a listed symbol, keep it apart
             ev = self._build(cid, net, ext=ext, txid=r["hash"], ts=ts, frm=r["from"].lower(), to=r["to"].lower(),
                              own=own, asset=symbol, qty=_scale(r["value"], int(r["tokenDecimal"] or 0)),
                              fee=None, fee_asset=None, raw=r)

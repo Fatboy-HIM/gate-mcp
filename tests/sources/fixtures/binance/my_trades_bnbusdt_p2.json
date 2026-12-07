@@ -1,0 +1,17 @@
+[
+  {
+    "symbol": "BNBUSDT",
+    "id": 28459,
+    "orderId": 128693,
+    "orderListId": -1,
+    "price": "300.10000000",
+    "qty": "0.12345678",
+    "quoteQty": "37.04999998",
+    "commission": "0.01000000",
+    "commissionAsset": "BNB",
+    "time": 1699012800000,
+    "isBuyer": true,
+    "isMaker": false,
+    "isBestMatch": true
+  }
+]

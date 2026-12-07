@@ -1,0 +1,19 @@
+{
+  "code": "000000",
+  "message": "success",
+  "data": [
+    {
+      "orderNo": "8e87e722-1679-5054-bfc7-35bda8878476",
+      "fiatCurrency": "EUR",
+      "indicatedAmount": "40.00",
+      "amount": "39.00",
+      "totalFee": "1.00",
+      "method": "BankAccount",
+      "status": "Expired",
+      "createTime": 1698880000000,
+      "updateTime": 1698881000000
+    }
+  ],
+  "total": 1,
+  "success": true
+}

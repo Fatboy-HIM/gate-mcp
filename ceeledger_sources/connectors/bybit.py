@@ -54,7 +54,7 @@ _RISKY_PERMISSIONS = {
 # retCode -> how we classify it (docs: https://bybit-exchange.github.io/docs/v5/error)
 _AUTH_CODES = {10003, 10004, 10007, 10010, 10002, 10009, 33004}
 _PERM_CODES = {10005}
-_RATE_CODES = {10006, 10018}
+_RATE_CODES = {10006}
 
 # Quote suffixes used to split a spot symbol such as BTCUSDT (Bybit returns no base/quote fields
 # on /v5/execution/list). Longest suffix wins.

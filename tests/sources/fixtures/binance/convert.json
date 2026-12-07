@@ -1,0 +1,32 @@
+{
+  "list": [
+    {
+      "quoteId": "f3b91c525b2644c7bc1e1cd31b6e1aa6",
+      "orderId": 940708407462087200,
+      "orderStatus": "SUCCESS",
+      "fromAsset": "USDT",
+      "fromAmount": "20",
+      "toAsset": "BNB",
+      "toAmount": "0.06154036",
+      "ratio": "0.00307702",
+      "inverseRatio": "324.99",
+      "createTime": 1698900000000
+    },
+    {
+      "quoteId": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "orderId": 940708407462087201,
+      "orderStatus": "FAIL",
+      "fromAsset": "BTC",
+      "fromAmount": "0.001",
+      "toAsset": "USDT",
+      "toAmount": "35",
+      "ratio": "35000",
+      "inverseRatio": "0.0000285714",
+      "createTime": 1698910000000
+    }
+  ],
+  "startTime": 1698796800000,
+  "endTime": 1701388800000,
+  "limit": 1000,
+  "moreData": false
+}

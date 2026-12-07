@@ -1,0 +1,4 @@
+{
+ "error_code": "ErrApiKeyRevoked",
+ "error": "Your API key has been revoked."
+}

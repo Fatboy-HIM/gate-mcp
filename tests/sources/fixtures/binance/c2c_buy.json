@@ -1,0 +1,50 @@
+{
+  "code": "000000",
+  "message": "success",
+  "data": [
+    {
+      "orderNumber": "20219644646554779648",
+      "advNo": "11218246497340923904",
+      "tradeType": "BUY",
+      "asset": "USDT",
+      "fiat": "NGN",
+      "fiatSymbol": "₦",
+      "amount": "500.00000000",
+      "totalPrice": "775000.00000000",
+      "unitPrice": "1550.00",
+      "orderStatus": "COMPLETED",
+      "createTime": 1698840000000,
+      "commission": "0",
+      "counterPartNickName": "Ade***",
+      "payMethodName": "Bank Transfer",
+      "additionalKycVerify": 0,
+      "takerCommissionRate": "0",
+      "takerCommission": "0",
+      "takerAmount": "500",
+      "advertisementRole": "TAKER"
+    },
+    {
+      "orderNumber": "20219644646554779700",
+      "advNo": "11218246497340923999",
+      "tradeType": "BUY",
+      "asset": "USDT",
+      "fiat": "NGN",
+      "fiatSymbol": "₦",
+      "amount": "100.00000000",
+      "totalPrice": "155000.00000000",
+      "unitPrice": "1550.00",
+      "orderStatus": "CANCELLED",
+      "createTime": 1698930000000,
+      "commission": "0",
+      "counterPartNickName": "Chi***",
+      "payMethodName": "OPay",
+      "additionalKycVerify": 0,
+      "takerCommissionRate": "0",
+      "takerCommission": "0",
+      "takerAmount": "100",
+      "advertisementRole": "TAKER"
+    }
+  ],
+  "total": 2,
+  "success": true
+}

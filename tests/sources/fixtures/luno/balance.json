@@ -1,0 +1,40 @@
+{
+ "balance": [
+  {
+   "account_id": "237592692",
+   "account_type": "TRANSACTIONAL",
+   "asset": "XBT",
+   "balance": "0.01500000",
+   "name": "Bitcoin Wallet",
+   "reserved": "0.00000000",
+   "unconfirmed": "0.00000000"
+  },
+  {
+   "account_id": "237592700",
+   "account_type": "TRANSACTIONAL",
+   "asset": "NGN",
+   "balance": "15000.50",
+   "name": "Naira Wallet",
+   "reserved": "0.00",
+   "unconfirmed": "0.00"
+  },
+  {
+   "account_id": "237592711",
+   "account_type": "TRANSACTIONAL",
+   "asset": "ZAR",
+   "balance": "0.00",
+   "name": "Rand Wallet",
+   "reserved": "0.00",
+   "unconfirmed": "0.00"
+  },
+  {
+   "account_id": "237592722",
+   "account_type": "TRANSACTIONAL",
+   "asset": "ETH",
+   "balance": "0.00000000",
+   "name": "Ethereum Wallet",
+   "reserved": "0.00000000",
+   "unconfirmed": "0.00000000"
+  }
+ ]
+}

@@ -121,11 +121,12 @@ def test_no_write_paths_ever_requested():
 
 
 # ---------------------------------------------------------------- verify
-def test_verify_ok_flags_unscoped_key():
+def test_verify_ok_warns_that_scope_is_unknowable():
     c, t = make(router())
     v = c.verify()
     assert v.ok and v.account_label == "testapp"
-    assert "unscoped_key" in v.risky_permissions
+    assert v.risky_permissions == []                  # nothing "found": CLI must not hard-fail every user
+    assert any("cannot prove" in w for w in v.warnings) and any("IP" in w for w in v.warnings)
     assert len(t.requests) == 1 and path(t.requests[0]) == "/users/me"
 
 

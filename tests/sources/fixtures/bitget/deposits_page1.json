@@ -1,0 +1,35 @@
+{
+  "code": "00000",
+  "msg": "success",
+  "requestTime": 1695865274510,
+  "data": [
+    {
+      "orderId": "1111000000000000003",
+      "tradeId": "04bf3fbad2fc85b107a42cfdc5ff83110092b606ca754efa0f032f8b94b3262e",
+      "coin": "USDT",
+      "type": "deposit",
+      "size": "999.05",
+      "status": "success",
+      "fromAddress": "TJ7hhYhVhaxNx6BPyq7yFpqZrQULL3JSdb",
+      "toAddress": "TDGYpm5zPacnEqKV34TJPuhJhHom9hcXAy",
+      "chain": "TRC20",
+      "dest": "on_chain",
+      "cTime": "1695865000000",
+      "uTime": "1695865060000"
+    },
+    {
+      "orderId": "1111000000000000002",
+      "tradeId": "aaaabad2fc85b107a42cfdc5ff83110092b606ca754efa0f032f8b94b3262e",
+      "coin": "USDT",
+      "type": "deposit",
+      "size": "50",
+      "status": "pending",
+      "fromAddress": "TJ7hhYhVhaxNx6BPyq7yFpqZrQULL3JSdb",
+      "toAddress": "TDGYpm5zPacnEqKV34TJPuhJhHom9hcXAy",
+      "chain": "TRC20",
+      "dest": "on_chain",
+      "cTime": "1695860000000",
+      "uTime": "1695860060000"
+    }
+  ]
+}

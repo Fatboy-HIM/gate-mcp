@@ -213,10 +213,10 @@ class QuidaxConnector(Connector):
             ok=True,
             account_label=str(label),
             permissions_found=["read:account"],
-            risky_permissions=["unscoped_key"],
+            risky_permissions=[],   # unknowable: Quidax exposes no scope information, so nothing is "found"
             warnings=[
-                "Quidax documents no permission scopes for API keys: this key is probably able to trade "
-                "and withdraw as well as read. CeeLedger only ever sends GET requests.",
+                "Quidax documents no permission scopes for API keys, so CeeLedger cannot prove this key is "
+                "read-only; assume it can trade and withdraw. CeeLedger only ever sends GET requests.",
                 "Strongly recommended: restrict the key to the CeeLedger server IP in API management, and "
                 "delete the key once the import is done if you do not need continuous sync.",
             ],

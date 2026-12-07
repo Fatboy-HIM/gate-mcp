@@ -1,0 +1,78 @@
+{
+  "code": "00000",
+  "msg": "success",
+  "requestTime": 1695865274510,
+  "data": {
+    "orderList": [
+      {
+        "orderId": "3333000000000000003",
+        "orderNo": "NO3333000000000000003",
+        "advNo": "1",
+        "price": "1500",
+        "count": "100",
+        "side": "sell",
+        "fiat": "NGN",
+        "coin": "USDT",
+        "withdrawTime": "",
+        "representTime": "",
+        "paymentTime": "",
+        "releaseTime": "",
+        "amount": "150000",
+        "buyerRealName": "",
+        "sellerRealName": "ADA OKAFOR",
+        "status": "completed",
+        "paymentInfo": {
+          "paymethodName": "OPay",
+          "paymethodId": "1",
+          "paymethodInfo": [
+            {
+              "name": "Account",
+              "required": "yes",
+              "type": "number",
+              "value": "11****"
+            }
+          ]
+        },
+        "utime": "1695865005000",
+        "ctime": "1695865000000",
+        "cTime": "1695865000000",
+        "uTime": "1695865005000"
+      },
+      {
+        "orderId": "3333000000000000002",
+        "orderNo": "NO3333000000000000002",
+        "advNo": "1",
+        "price": "1500",
+        "count": "20",
+        "side": "buy",
+        "fiat": "NGN",
+        "coin": "USDT",
+        "withdrawTime": "",
+        "representTime": "",
+        "paymentTime": "",
+        "releaseTime": "",
+        "amount": "30000",
+        "buyerRealName": "",
+        "sellerRealName": "ADA OKAFOR",
+        "status": "cancelled",
+        "paymentInfo": {
+          "paymethodName": "Bank Transfer",
+          "paymethodId": "1",
+          "paymethodInfo": [
+            {
+              "name": "Account",
+              "required": "yes",
+              "type": "number",
+              "value": "11****"
+            }
+          ]
+        },
+        "utime": "1695860005000",
+        "ctime": "1695860000000",
+        "cTime": "1695860000000",
+        "uTime": "1695860005000"
+      }
+    ],
+    "minOrderId": "3333000000000000002"
+  }
+}

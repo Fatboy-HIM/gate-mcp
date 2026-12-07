@@ -1,0 +1,32 @@
+[
+  {
+    "symbol": "BNBUSDT",
+    "id": 28457,
+    "orderId": 128691,
+    "orderListId": -1,
+    "price": "4.00000100",
+    "qty": "12.00000000",
+    "quoteQty": "48.000012",
+    "commission": "0.01000000",
+    "commissionAsset": "BNB",
+    "time": 1698840000000,
+    "isBuyer": true,
+    "isMaker": false,
+    "isBestMatch": true
+  },
+  {
+    "symbol": "BNBUSDT",
+    "id": 28458,
+    "orderId": 128692,
+    "orderListId": -1,
+    "price": "4.12500000",
+    "qty": "12.00000000",
+    "quoteQty": "49.500000",
+    "commission": "0.04950000",
+    "commissionAsset": "USDT",
+    "time": 1698926400000,
+    "isBuyer": false,
+    "isMaker": false,
+    "isBestMatch": true
+  }
+]

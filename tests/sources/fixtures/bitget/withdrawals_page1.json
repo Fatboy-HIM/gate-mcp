@@ -1,0 +1,43 @@
+{
+  "code": "00000",
+  "msg": "success",
+  "requestTime": 1695865274510,
+  "data": [
+    {
+      "orderId": "2222000000000000002",
+      "tradeId": "tx-abc",
+      "coin": "USDT",
+      "clientOid": "",
+      "type": "withdraw",
+      "dest": "on_chain",
+      "size": "200",
+      "fee": "1",
+      "status": "success",
+      "fromAddress": "8888000111",
+      "toAddress": "TXyz1234567890abcdefghijklmnopqrst",
+      "chain": "TRC20",
+      "confirm": "20",
+      "tag": "",
+      "cTime": "1695865000000",
+      "uTime": "1695865120000"
+    },
+    {
+      "orderId": "2222000000000000001",
+      "tradeId": "",
+      "coin": "USDT",
+      "clientOid": "",
+      "type": "withdraw",
+      "dest": "on_chain",
+      "size": "10",
+      "fee": "1",
+      "status": "fail",
+      "fromAddress": "8888000111",
+      "toAddress": "TXyz1234567890abcdefghijklmnopqrst",
+      "chain": "TRC20",
+      "confirm": "20",
+      "tag": "",
+      "cTime": "1695860000000",
+      "uTime": "1695860120000"
+    }
+  ]
+}

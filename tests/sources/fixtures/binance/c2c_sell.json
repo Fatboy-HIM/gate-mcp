@@ -1,0 +1,29 @@
+{
+  "code": "000000",
+  "message": "success",
+  "data": [
+    {
+      "orderNumber": "20219644646554780001",
+      "advNo": "11218246497340924000",
+      "tradeType": "SELL",
+      "asset": "USDT",
+      "fiat": "NGN",
+      "fiatSymbol": "₦",
+      "amount": "200.50000000",
+      "totalPrice": "311775.00000000",
+      "unitPrice": "1555.0",
+      "orderStatus": "COMPLETED",
+      "createTime": 1699000000000,
+      "commission": "0.20050000",
+      "counterPartNickName": "Emeka***",
+      "payMethodName": "Bank Transfer",
+      "additionalKycVerify": 0,
+      "takerCommissionRate": "0",
+      "takerCommission": "0",
+      "takerAmount": "0",
+      "advertisementRole": "MAKER"
+    }
+  ],
+  "total": 1,
+  "success": true
+}

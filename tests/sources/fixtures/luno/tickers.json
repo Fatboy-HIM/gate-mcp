@@ -1,0 +1,13 @@
+{
+ "tickers": [
+  {
+   "ask": "1500000000.00",
+   "bid": "1499000000.00",
+   "last_trade": "1499500000.00",
+   "pair": "XBTNGN",
+   "rolling_24_hour_volume": "1.2",
+   "status": "ACTIVE",
+   "timestamp": 1700000000000
+  }
+ ]
+}
