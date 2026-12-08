@@ -7,6 +7,9 @@ Rules that every connector must follow:
   * ``external_id`` must be stable across syncs (order id, trade id, tx id). The sync layer
     de-duplicates on ``(source, kind, external_id)``.
   * Keep the exchange's original record in ``raw`` so nothing is lost.
+  * ``dedupe_key`` is only unique within ONE connection. Trade ids are often per-symbol, and a
+    user can connect two accounts at the same venue. The app that stores events must scope
+    the key by its own connection id as well: (connection_id, source, kind, external_id).
 """
 from __future__ import annotations
 
