@@ -92,7 +92,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
       <div className="banner">Draft figures only. Cee Ledger does not give tax advice. Tax rules in use: {info.rulepack}.</div>
       <div className="shell">
         <aside className="rail">
-          <div className="brand"><img src="/ceetrine-wordmark.png" alt="Ceetrine" /><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
+          <div className="brand"><img src="/ceetrine-mark.png" alt="" width={46} height={16} /><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
           <nav aria-label="Main">
             {visible.map((p) => (
               <a key={p.k} href={"#" + p.k} aria-current={current.k === p.k ? "page" : undefined}>

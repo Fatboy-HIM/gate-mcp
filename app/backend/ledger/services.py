@@ -12,7 +12,7 @@ from django.utils import timezone
 
 from taxengine import (
     Candidate, Disposal, Method, RateTable, apply_loss_carry_forward, compute, expected_disposal_wht,
-    fingerprint, net_by_year, plan_exact_matches, proof_signature, prove, purchase, received_with_fmv, tax_on, to_kobo,
+    fingerprint, net_by_year, plan_exact_matches, proof_signature, prove, purchase, received_with_fmv, score_candidate, tax_on, to_kobo,
 )
 from taxengine.gains import missing_rate_dates
 
@@ -289,6 +289,21 @@ def batch_link_exact(ws, user, sale_ids):
                          {"pairs": [[int(s), int(c)] for s, c in plan]})
     linked = {int(s) for s, _ in plan}
     return {"linked": len(plan), "left_for_review": [s.pk for s in sales if s.pk not in linked], "unknown_ids": sorted(set(sale_ids) - {s.pk for s in sales})}
+
+
+def credit_candidates(ws, sale, show_all=False):
+    """Unlinked bank credits that could be the payment for this sale, best first.
+    By default only credits the scoring accepts (close in amount and in time); show_all lists the nearest credits by date."""
+    if sale.workspace_id != ws.pk or sale.kind != "p2p_sale":
+        raise Refused("Pick a peer-to-peer sale from this workspace.", "kind")
+    rows = []
+    for c in ws.transactions.filter(kind="bank_in", match_as_credit__isnull=True, resolution__isnull=True).select_related("account"):
+        score, diff, days = score_candidate(sale.fiat_amount, sale.occurred_on, Candidate(str(c.pk), c.fiat_amount, c.occurred_on))
+        if score > 0 or show_all:
+            rows.append({"id": c.pk, "on": c.occurred_on, "amount": c.fiat_amount, "difference": diff, "days": days, "score": score.quantize(Decimal("0.01")),
+                         "account": c.account.name, "description": c.description, "reference": c.reference})
+    rows.sort(key=lambda r: (r["difference"] != 0, -r["score"], abs(r["days"])) if not show_all else (abs(r["days"]), abs(r["difference"])))
+    return to_json(rows[:30])
 
 
 # ── fingerprint and sign-off ──

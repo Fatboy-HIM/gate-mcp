@@ -291,3 +291,23 @@ def test_rates_import_is_staff_only_and_validates(db, users, api):
     assert api(users[0]).post("/api/rates/", {"rates": [{"on": "2026-11-27", "naira_per_usd": "0"}]}, format="json").status_code == 400
     assert api(users[0]).post("/api/rates/", {"rates": [{"on": "nope", "naira_per_usd": "1"}]}, format="json").status_code == 400
     assert api(users[0]).post("/api/rates/", {"rates": [{"on": "2026-11-27", "naira_per_usd": 1500.5}]}, format="json").status_code == 400
+
+
+def test_credit_candidates_rank_the_nearest_credit_first_and_stay_with_the_owner(ws, accounts, rates, users, api):
+    clean_book(ws, accounts)
+    sale = mk(ws, accounts["bin"], "p2p_sale", "2026-11-01", asset="USDT", units=D("220"), fiat_amount=D("398640"), reference="B41092")
+    near = mk(ws, accounts["gtb"], "bank_in", "2026-11-01", fiat_amount=D("399000"))
+    exact = mk(ws, accounts["gtb"], "bank_in", "2026-11-02", fiat_amount=D("398640"))
+    far = mk(ws, accounts["gtb"], "bank_in", "2026-06-01", fiat_amount=D("5000"))
+    owner, acc = api(users[0]), api(users[1])
+    rows = owner.get(url(ws, "sales/%d/credits/" % sale.pk)).json()
+    assert [r["id"] for r in rows] == [exact.pk, near.pk]  # the unrelated credit is not offered
+    assert rows[0]["difference"] == "0.00" and rows[1]["difference"] == "360.00"
+    everything = owner.get(url(ws, "sales/%d/credits/?all=1" % sale.pk)).json()
+    assert {exact.pk, near.pk, far.pk} <= {r["id"] for r in everything}  # the full list also has credits the scoring rejects
+    assert acc.get(url(ws, "sales/%d/credits/" % sale.pk)).status_code == 403
+    # a linked credit is no longer offered
+    assert owner.post(url(ws, "matches/"), {"sale": sale.pk, "credit": exact.pk}, format="json").status_code == 201
+    assert [r["id"] for r in owner.get(url(ws, "sales/%d/credits/" % sale.pk)).json()] == [near.pk]
+    # only sales have candidates
+    assert owner.get(url(ws, "sales/%d/credits/" % near.pk)).status_code == 400

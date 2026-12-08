@@ -4,6 +4,7 @@ import type { BatchResult, ReviewItem, ReviewResponse } from "./types";
 import { naira } from "./money";
 import { BATCHABLE, TYPE_LABEL } from "./review";
 import { BatchBar } from "./BatchBar";
+import { CreditPicker } from "./CreditPicker";
 import { Chip, Empty, Loading, LoadError, formatDate, message, plural, prefersReducedMotion, useFlip, useLoad } from "./ui";
 
 const WHY: Record<ReviewItem["type"], string> = {
@@ -16,7 +17,7 @@ const WHY: Record<ReviewItem["type"], string> = {
 };
 
 const NEXT: Record<ReviewItem["type"], string> = {
-  sale: "Link it to a bank credit. Link exact match works when one unlinked credit has the same amount and arrives the same day or the next. Otherwise the sale stays here for you to check.",
+  sale: "Link it to a bank credit. Link exact match works when one unlinked credit has the same amount and arrives the same day or the next. If not, choose the credit yourself from your bank statement.",
   debit: "Mark it as a business expense, or leave it here until you know what it was.",
   rate: "Ask your administrator to load the rate for this date, or to load a substitute rate and disclose it as one.",
   basis: "Add the missing purchase, or import the exchange history that contains it.",
@@ -34,6 +35,7 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
   const [chk, setChk] = useState<Record<string, boolean>>({});
   const [sel, setSel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
   const queueRef = useRef<HTMLUListElement>(null);
   const detailRef = useRef<HTMLElement>(null);
   const items = data?.items ?? [];
@@ -176,6 +178,7 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
                       <button className="btn gold" disabled={busy} onClick={() => run(cur.type === "sale" ? "link_exact" : "categorise", [cur.tx as number])}>
                         {cur.type === "sale" ? "Link exact match" : "Mark as business expense"}
                       </button>
+                      {cur.type === "sale" && <button className="btn" disabled={busy} onClick={() => setPicking(true)}>Choose a bank credit</button>}
                     </div>
                   ) : <p className="label" style={{ marginTop: 16 }}>The account owner links and categorises items. You can review them here.</p>
                 )}
@@ -183,6 +186,13 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
             </section>
           )}
         </div>
+      )}
+      {cur && cur.type === "sale" && cur.tx != null && (
+        <CreditPicker
+          open={picking} onClose={() => setPicking(false)} ws={ws}
+          sale={{ tx: cur.tx, amount: cur.stake, when: cur.when, label: headline(cur) }}
+          onLinked={(text) => { toast(text); reload(); onChanged(); }}
+        />
       )}
       {canAct && picked.length > 0 && (
         <BatchBar picked={picked} busy={busy} onLinkExact={(ids) => run("link_exact", ids)} onCategorise={(ids) => run("categorise", ids)} onClear={() => setChk({})} />

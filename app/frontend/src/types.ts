@@ -81,3 +81,5 @@ export interface AuditResponse {
   verify: { intact: boolean; entries: number; first_bad_seq: number | null };
   entries: { seq: number; ts: string; actor: string; action: string; hash: string }[];
 }
+
+export interface CreditCandidate { id: number; on: string; amount: string; difference: string; days: number; score: string; account: string; description: string; reference: string }

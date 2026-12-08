@@ -236,6 +236,16 @@ def link_one(request, pk):
 
 
 @api_view(["GET"])
+@handled
+def sale_credits(request, pk, tx):
+    ws, _ = member(request, pk, roles=["owner"])
+    sale = ws.transactions.filter(pk=tx).first()
+    if sale is None:
+        raise NotFound("That sale is not in this workspace.")
+    return Response(services.credit_candidates(ws, sale, show_all=request.query_params.get("all") == "1"))
+
+
+@api_view(["GET"])
 def gains(request, pk):
     ws, _ = member(request, pk)
     return Response(services.gains_report(ws))
