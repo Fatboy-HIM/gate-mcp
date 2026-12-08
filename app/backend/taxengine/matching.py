@@ -88,3 +88,57 @@ def plan_exact_matches(sales: Sequence[Candidate], credits: Sequence[Candidate])
             used.add(best.id)
             plan.append((s.id, best.id))
     return plan
+
+
+# ── bank debits: what was this money for? ──
+# A suggestion is made only when the evidence points one way. Anything unclear is left for a person.
+import re  # noqa: E402
+
+LABEL_CHARGES = "Bank charges"
+LABEL_OWN = "Moved between my own accounts"
+LABEL_BUY = "Paid for crypto"
+
+# Specific phrases only. A bare "fee" would catch school fees and rent agent fees, which are not bank charges.
+_CHARGE = re.compile(r"(?i)(sms\s*(alert|charge|fee|notification)|stamp\s*duty|\bvat\b|(account|acct|card)\s*maint|\bcot\b|commission\s*on\s*turnover"
+                     r"|\bemtl\b|electronic\s*money\s*transfer\s*levy|(nip|transfer|ussd)\s*(charge|fee)|card\s*(issuance|replacement)\s*fee)")
+
+
+@dataclass(frozen=True)
+class Money:
+    """One side of a possible pairing: a naira amount (always positive) on a day, in an account."""
+    id: str
+    amount: Decimal
+    on: date
+    account: str = ""
+    text: str = ""
+
+    def __post_init__(self):
+        object.__setattr__(self, "amount", abs(dec(self.amount)))
+
+
+def suggest_debit_labels(debits: Sequence[Money], purchases: Sequence[Money], other_credits: Sequence[Money]) -> Dict[str, Tuple[str, str]]:
+    """Return {debit id: (label, reason in plain words)} for the debits the evidence settles.
+
+    - a charge phrase in the narration (SMS alert, stamp duty, VAT ...): bank charges
+    - one credit of the same amount in a different account within a day: a move between your own accounts
+    - one crypto purchase of the same amount within three days: payment for crypto
+    Each credit or purchase is used once, and two equally good candidates mean no suggestion."""
+    out: Dict[str, Tuple[str, str]] = {}
+    used_c: set = set()
+    used_p: set = set()
+    for d in sorted(debits, key=lambda x: (x.on, x.id)):
+        if _CHARGE.search(d.text or ""):
+            out[d.id] = (LABEL_CHARGES, "The narration reads like a bank charge.")
+            continue
+        own = [c for c in other_credits if c.id not in used_c and c.amount == d.amount and c.account != d.account and abs((c.on - d.on).days) <= 1]
+        if len(own) == 1:
+            used_c.add(own[0].id)
+            out[d.id] = (LABEL_OWN, "The same amount arrived in %s on %s." % (own[0].account or "another account", own[0].on.isoformat()))
+            continue
+        if own:
+            continue
+        buys = [p for p in purchases if p.id not in used_p and p.amount == d.amount and abs((p.on - d.on).days) <= 3]
+        if len(buys) == 1:
+            used_p.add(buys[0].id)
+            out[d.id] = (LABEL_BUY, "A crypto purchase of the same amount was recorded on %s." % buys[0].on.isoformat())
+    return out

@@ -12,11 +12,12 @@ from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 from rest_framework import serializers
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, parser_classes
 from rest_framework.exceptions import NotFound, PermissionDenied
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
-from . import audit, security, services
+from . import audit, security, services, statements
 from .models import Account, Membership, NafemRate, Transaction, Workspace
 
 STATUS = {"role": 403, "reauth": 403, "locked": 409, "stale": 409, "same_person": 409, "blocked": 409, "already_linked": 409, "not_prepared": 409,
@@ -360,3 +361,41 @@ def import_rates(request):
                                                             "is_substitute": bool(r.get("is_substitute", False))})
         made += 1
     return Response({"loaded": made})
+
+
+def _flag(v):
+    return str(v).lower() in ("1", "true", "yes", "on")
+
+
+@api_view(["POST"])
+@parser_classes([MultiPartParser, FormParser])
+@handled
+def statement_import(request, pk):
+    """Read a bank statement (PDF, CSV or Excel). Without commit=1 it only previews; with it, new rows are saved."""
+    ws, role = member(request, pk, roles=["owner"], denied="Only the owner can import statements.")
+    f = request.FILES.get("file")
+    if f is None:
+        raise services.Refused("Choose a statement file to import.", "invalid")
+    if f.size > statements.MAX_BYTES:
+        raise services.Refused("The file is larger than %d MB. Export a shorter period." % (statements.MAX_BYTES // 1024 // 1024), "too_large")
+    acct = ws.accounts.filter(pk=request.data.get("account") or 0).first()
+    if acct is None:
+        raise services.Refused("Choose the account this statement belongs to.", "invalid")
+    order = request.data.get("date_order")
+    try:
+        parsed = statements.read_statement(f.read(), request.data.get("password") or None, {"mdy": True, "dmy": False}.get(order))
+    except statements.StatementError as e:
+        return Response({"error": str(e), "code": e.code}, status=422)
+    return Response(services.import_statement(ws, request.user, acct, parsed, _flag(request.data.get("commit")), _flag(request.data.get("include_possible"))))
+
+
+@api_view(["GET", "POST"])
+@handled
+def debit_suggestions(request, pk):
+    ws, role = member(request, pk, roles=["owner"], denied="Only the owner can categorise debits.")
+    if request.method == "POST":
+        ids = request.data.get("ids")
+        if not isinstance(ids, list) or not ids or not all(isinstance(i, int) for i in ids) or len(ids) > 500:
+            raise services.Refused("Send ids as a list of up to 500 transaction ids.", "invalid")
+        return Response(services.apply_debit_suggestions(ws, request.user, ids))
+    return Response(services.debit_suggestions(ws))

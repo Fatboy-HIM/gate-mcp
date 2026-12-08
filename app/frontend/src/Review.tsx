@@ -5,6 +5,7 @@ import { naira } from "./money";
 import { BATCHABLE, TYPE_LABEL } from "./review";
 import { BatchBar } from "./BatchBar";
 import { CreditPicker } from "./CreditPicker";
+import { DebitSuggestions } from "./DebitSuggestions";
 import { Chip, Empty, Loading, LoadError, formatDate, message, plural, prefersReducedMotion, useFlip, useLoad } from "./ui";
 
 const WHY: Record<ReviewItem["type"], string> = {
@@ -88,6 +89,7 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
         These are the transactions the books cannot yet explain. Items marked Blocks pack must be cleared before the filing pack can be prepared.
         The filing pack is the set of figures your accountant approves before the return is filed. Amounts are the value of the transactions, not tax owed.
       </p>
+      {canAct && <DebitSuggestions ws={ws} toast={toast} onChanged={() => { reload(); onChanged(); }} />}
       <section className="summary" aria-label="Review summary">
         <div>
           <div className="label">Value of flagged transactions</div>

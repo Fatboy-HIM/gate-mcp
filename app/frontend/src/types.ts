@@ -83,3 +83,11 @@ export interface AuditResponse {
 }
 
 export interface CreditCandidate { id: number; on: string; amount: string; difference: string; days: number; score: string; account: string; description: string; reference: string }
+
+export interface ImportRow { line: number; on: string; description: string; reference: string; amount: string; status: "new" | "duplicate" | "possible" | "empty"; balance_break: boolean }
+export interface ImportResult {
+  kind: "pdf" | "csv" | "xlsx"; rows_total: number; rows: ImportRow[]; counts: { new: number; duplicate: number; possible: number; empty: number };
+  warnings: string[]; skipped_lines: number; opening: string | null; closing: string | null; balance_breaks: number[];
+  first: string | null; last: string | null; money_in: string; money_out: string; committed: boolean; added: number;
+}
+export interface DebitSuggestion { id: number; on: string; amount: string; description: string; label: string; reason: string }

@@ -19,6 +19,6 @@ from .withholding import (  # noqa: F401
     WHT_DISPOSAL_RATE, WHT_INCOME_RATE, STAMP_DUTY_RATE, WHT_CATEGORIES,
     expected_disposal_wht, reconcile_wht, net_units_after_stamp_duty,
 )
-from .matching import score_candidate, plan_exact_matches, Candidate  # noqa: F401
+from .matching import score_candidate, plan_exact_matches, Candidate, Money, suggest_debit_labels, LABEL_BUY, LABEL_CHARGES, LABEL_OWN  # noqa: F401
 from .proof import prove, proof_signature, Proof  # noqa: F401
 from .integrity import canonical_json, fingerprint, chain_hash, verify_chain, GENESIS  # noqa: F401

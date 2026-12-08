@@ -35,7 +35,8 @@ export function readCookie(name: string, source: string = document.cookie): stri
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const form = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !form) headers["Content-Type"] = "application/json"; // a form sets its own, with the boundary
   if (method !== "GET") {
     // Django's CSRF check wants the cookie value echoed back in a header on every unsafe request.
     const token = readCookie("csrftoken");
@@ -45,7 +46,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
     method,
     headers,
     credentials: "same-origin",
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body),
   });
   const text = await res.text();
   let data: unknown = null;
@@ -64,6 +65,7 @@ export const api = {
   get: <T,>(p: string) => request<T>("GET", p),
   post: <T,>(p: string, b?: unknown) => request<T>("POST", p, b ?? {}),
   patch: <T,>(p: string, b: unknown) => request<T>("PATCH", p, b),
+  upload: <T,>(p: string, form: FormData) => request<T>("POST", p, form),
   /** Save a file the server sends (an export). Errors come back as ApiError, the same as any other call. */
   async download(path: string, fallbackName: string) {
     const res = await fetch("/api" + path, { credentials: "same-origin", headers: { Accept: "*/*" } });

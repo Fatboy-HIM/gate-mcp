@@ -17,7 +17,7 @@ function mockApi(batch: unknown = { categorised: 1 }) {
   const calls: { url: string; body?: string }[] = [];
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, body: init?.body as string | undefined });
-    const data = url.endsWith("/review/") ? { items, total_stake_ngn: "621000.00" } : batch;
+    const data = url.endsWith("/review/") ? { items, total_stake_ngn: "621000.00" } : url.endsWith("/debit-suggestions/") ? [] : batch;
     return new Response(JSON.stringify(data), { status: 200 });
   }));
   return calls;

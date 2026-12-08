@@ -11,6 +11,7 @@ import { ReauthProvider } from "./reauth";
 import { Review } from "./Review";
 import { SecuritySetup } from "./SecurityPanel";
 import { applyDensity, readDensity, Settings } from "./Settings";
+import { Import } from "./Import";
 import { SignOff } from "./SignOff";
 import { Callout, Card, LoadError, Loading, message } from "./ui";
 
@@ -18,6 +19,7 @@ interface PageDef { k: string; l: string; only?: "accountant" }
 
 const PAGES: PageDef[] = [
   { k: "review", l: "Review queue" },
+  { k: "import", l: "Import statement" },
   { k: "gains", l: "Gains and tax" },
   { k: "proof", l: "Balance proof" },
   { k: "signoff", l: "Sign-off" },
@@ -111,6 +113,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
             <button className="btn sm" onClick={onSignOut}>Sign out</button>
           </div>
           {current.k === "review" && <Review key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
+          {current.k === "import" && <Import ws={id} role={role} toast={toast} onChanged={changed} />}
           {current.k === "gains" && <Gains key={version} ws={id} />}
           {current.k === "proof" && <BalanceProof key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
           {current.k === "signoff" && <SignOff ws={id} info={info} role={role} blockers={blockers} toast={toast} onChanged={changed} />}

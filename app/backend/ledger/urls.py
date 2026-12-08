@@ -16,6 +16,8 @@ urlpatterns = [
     path("workspaces/", v.workspaces),
     path("workspaces/<int:pk>/", v.workspace_detail),
     path("workspaces/<int:pk>/transactions/", v.transactions),
+    path("workspaces/<int:pk>/statement-import/", v.statement_import),
+    path("workspaces/<int:pk>/debit-suggestions/", v.debit_suggestions),
     path("workspaces/<int:pk>/review/", v.review),
     path("workspaces/<int:pk>/review/batch/", v.review_batch),
     path("workspaces/<int:pk>/matches/", v.link_one),

@@ -4,6 +4,8 @@ All money is Decimal. Anything that changes the books writes an audit entry in t
 and nothing changes once a workspace is locked by an approved sign-off.
 """
 import dataclasses
+import hashlib
+import re
 from datetime import date, datetime
 from decimal import Decimal
 
@@ -11,8 +13,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from taxengine import (
-    Candidate, Disposal, Method, RateTable, apply_loss_carry_forward, compute, expected_disposal_wht,
-    fingerprint, net_by_year, plan_exact_matches, proof_signature, prove, purchase, received_with_fmv, score_candidate, tax_on, to_kobo,
+    LABEL_BUY, Candidate, Disposal, Method, Money, RateTable, apply_loss_carry_forward, compute, expected_disposal_wht,
+    fingerprint, net_by_year, plan_exact_matches, proof_signature, prove, purchase, received_with_fmv, score_candidate, suggest_debit_labels, tax_on, to_kobo,
 )
 from taxengine.gains import missing_rate_dates
 
@@ -304,6 +306,102 @@ def credit_candidates(ws, sale, show_all=False):
                          "account": c.account.name, "description": c.description, "reference": c.reference})
     rows.sort(key=lambda r: (r["difference"] != 0, -r["score"], abs(r["days"])) if not show_all else (abs(r["days"]), abs(r["difference"])))
     return to_json(rows[:30])
+
+
+# ── bank statement import ──
+PREVIEW_ROWS = 300
+
+
+def _statement_ref(account, row, n):
+    text = re.sub(r"\s+", " ", row.description).strip().lower()
+    return hashlib.sha256(("%s|%s|%s|%s|%s|%d" % (account.pk, row.on, row.amount, row.reference.strip().lower(), text, n)).encode()).hexdigest()[:32]
+
+
+def import_statement(ws, user, account, parsed, commit=False, include_possible=False):
+    """Preview or save the rows of a parsed statement as bank rows in one account.
+
+    A row seen before (same account, date, amount, reference and narration; the nth identical row is its own row)
+    is skipped, so loading an overlapping statement twice adds nothing. A row that matches one typed in by hand
+    (same account, date and amount) is held back as 'possible' unless the person says to include it."""
+    if account.workspace_id != ws.pk or account.kind != Account.Kind.BANK or account.archived:
+        raise Refused("Choose one of your naira bank or wallet accounts.", "scope")
+    if commit:
+        ensure_unlocked(ws)
+    seen, rows = {}, []
+    for r in parsed.rows:
+        key = (r.on, r.amount, r.reference.strip().lower(), re.sub(r"\s+", " ", r.description).strip().lower())
+        seen[key] = seen.get(key, 0) + 1
+        rows.append((r, _statement_ref(account, r, seen[key])))
+    known = set(ws.transactions.filter(source="statement", source_ref__in=[ref for _, ref in rows]).values_list("source_ref", flat=True))
+    by_hand = set(ws.transactions.filter(account=account, source="").values_list("occurred_on", "fiat_amount"))
+    out, to_add = [], []
+    for r, ref in rows:
+        if r.amount == 0:
+            status = "empty"
+        elif ref in known:
+            status = "duplicate"
+        elif (r.on, r.amount) in by_hand:
+            status = "possible"
+        else:
+            status = "new"
+        if status == "new" or (status == "possible" and include_possible):
+            to_add.append((r, ref))
+        out.append({"line": r.line, "on": r.on, "description": r.description, "reference": r.reference, "amount": r.amount, "status": status,
+                    "balance_break": r.line in parsed.balance_breaks})
+    counts = {k: sum(1 for o in out if o["status"] == k) for k in ("new", "duplicate", "possible", "empty")}
+    result = {"kind": parsed.kind, "rows_total": len(out), "rows": out[:PREVIEW_ROWS], "counts": counts, "warnings": parsed.warnings, "skipped_lines": parsed.skipped,
+              "opening": parsed.opening, "closing": parsed.closing, "balance_breaks": parsed.balance_breaks,
+              "first": min((r.on for r, _ in rows), default=None), "last": max((r.on for r, _ in rows), default=None),
+              "money_in": sum((r.amount for r, _ in rows if r.amount > 0), Decimal(0)), "money_out": sum((-r.amount for r, _ in rows if r.amount < 0), Decimal(0)),
+              "committed": False, "added": 0}
+    if commit and to_add:
+        with transaction.atomic():
+            Transaction.objects.bulk_create([
+                Transaction(workspace=ws, account=account, occurred_on=r.on, kind="bank_in" if r.amount > 0 else "bank_out", description=r.description[:200],
+                            reference=r.reference[:80], fiat_amount=r.amount, source="statement", source_ref=ref) for r, ref in to_add])
+            audit.append(ws, user, "Imported %d bank row%s into %s from a %s statement" % (len(to_add), "" if len(to_add) == 1 else "s", account.name, parsed.kind.upper()),
+                         {"account": account.pk, "added": len(to_add), "duplicates": counts["duplicate"], "held_back": 0 if include_possible else counts["possible"],
+                          "first": result["first"], "last": result["last"]})
+    result["committed"] = bool(commit)
+    result["added"] = len(to_add) if commit else 0
+    return to_json(result)
+
+
+# ── what was this debit for? ──
+def _debit_suggestions(ws):
+    debits = list(ws.transactions.filter(kind="bank_out", label="", resolution__isnull=True))
+    if not debits:
+        return debits, {}
+    taken = [(t.fiat_amount, t.occurred_on) for t in ws.transactions.filter(kind="bank_out", label=LABEL_BUY)]
+    buys = []
+    for t in ws.transactions.filter(kind="buy", fiat_amount__gt=0):
+        hit = next((x for x in taken if x[0] == -t.fiat_amount and abs((x[1] - t.occurred_on).days) <= 3), None)
+        if hit:
+            taken.remove(hit)  # a purchase already explains one debit
+        else:
+            buys.append(Money(str(t.pk), t.fiat_amount, t.occurred_on))
+    credits = [Money(str(t.pk), t.fiat_amount, t.occurred_on, str(t.account_id)) for t in ws.transactions.filter(kind="bank_in")]
+    ds = [Money(str(t.pk), t.fiat_amount, t.occurred_on, str(t.account_id), t.description) for t in debits]
+    return debits, suggest_debit_labels(ds, buys, credits)
+
+
+def debit_suggestions(ws):
+    debits, found = _debit_suggestions(ws)
+    return to_json([{"id": t.pk, "on": t.occurred_on, "amount": -t.fiat_amount, "description": t.description, "label": found[str(t.pk)][0], "reason": found[str(t.pk)][1]}
+                    for t in debits if str(t.pk) in found])
+
+
+def apply_debit_suggestions(ws, user, ids):
+    ensure_unlocked(ws)
+    _, found = _debit_suggestions(ws)
+    todo = [i for i in dict.fromkeys(ids) if str(i) in found]
+    with transaction.atomic():
+        for i in todo:
+            Transaction.objects.filter(pk=i, workspace=ws, label="").update(label=found[str(i)][0])
+        if todo:
+            audit.append(ws, user, "Applied suggested categories to %d bank debit%s" % (len(todo), "" if len(todo) == 1 else "s"),
+                         {"labels": {str(i): found[str(i)][0] for i in todo}})
+    return {"applied": len(todo), "skipped": [i for i in ids if i not in todo]}
 
 
 # ── fingerprint and sign-off ──
