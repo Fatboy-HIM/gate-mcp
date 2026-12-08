@@ -110,6 +110,8 @@ def reauth(request):
     if not request.user.check_password(str(request.data.get("password", ""))[:1024]):
         security.log_event(request, request.user, "reauth_failed")
         raise Refused("That password is not right.", "invalid")
+    if security.mfa_enabled(request.user) and not str(request.data.get("code") or "").strip():
+        raise Refused("Enter the six-digit code from your authenticator app as well as your password.", "code_needed")
     if security.mfa_enabled(request.user) and not security.verify_second_factor(request.user, request.data.get("code")):
         security.log_event(request, request.user, "reauth_failed")
         raise Refused("That code is not right. If you just signed in, wait for the next one.", "wrong_code")

@@ -457,3 +457,10 @@ def test_deployment_checks_flag_the_unsafe_combinations(settings):
     assert {"ledger.E001", "ledger.W002", "ledger.W003"} <= ids
     settings.SECURITY_GATE = False
     assert "ledger.W001" in {m.id for m in deployment_security(None)}
+
+
+def test_confirming_with_two_factor_on_asks_for_the_code_in_plain_words(users):
+    enrol(signed_in(users[0]))
+    c = signed_in(users[0])
+    r = reauth(c)
+    assert r.status_code == 400 and r.json()["code"] == "code_needed" and "six-digit code" in r.json()["error"]
