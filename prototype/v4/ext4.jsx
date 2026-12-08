@@ -113,7 +113,7 @@ function BatchBar({ picked, D, act, clear }) {
             <tbody>{rowsWhy.map(({ i, dup }) => <tr key={i.id}><td>{i.tx.desc}</td><td>{TYPE_LABEL[i.type]}</td><td className="r num">{dup ? "Already counted" : fN(i.stake)}</td></tr>)}</tbody>
           </table>
           {rowsWhy.some((x) => x.dup) && <p className="label" style={{ margin: "8px 0 0" }}>One transaction can carry two flags. It is counted once, so the total is not inflated.</p>}
-          {plan.salesN > 0 && <p className="label" style={{ margin: "8px 0 0" }}>“Link exact matches” only links a sale when exactly one unlinked bank credit has the same amount within three days. Sales with an amount difference or more than one candidate stay in the queue.</p>}
+          {plan.salesN > 0 && <p className="label" style={{ margin: "8px 0 0" }}>“Link exact matches” only links a sale when exactly one unlinked bank credit has the same amount on the same day or the next. Sales with an amount difference or more than one candidate stay in the queue.</p>}
         </div>
       )}
     </div>
