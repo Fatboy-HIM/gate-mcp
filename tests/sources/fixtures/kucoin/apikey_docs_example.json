@@ -1,0 +1,15 @@
+{
+  "code": "200000",
+  "data": {
+    "remark": "No ip",
+    "apiKey": "68d4a2645******3841d",
+    "apiVersion": 3,
+    "permission": "General,Futures,Unified,Spot,Earn,InnerTransfer,Margin",
+    "createdAt": 1758765668000,
+    "uid": 165000215,
+    "isMaster": true,
+    "region": "PW",
+    "kycStatus": 1,
+    "siteType": "global"
+  }
+}

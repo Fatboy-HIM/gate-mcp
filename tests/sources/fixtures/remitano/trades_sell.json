@@ -1,0 +1,22 @@
+[
+ {
+  "ref": "REM-2001",
+  "price": 1570.0,
+  "coin_currency": "usdt",
+  "coin_amount": 50.0,
+  "status": "released",
+  "fiat_amount": 78500.0,
+  "created_at": "2026-03-05T12:00:00.000Z",
+  "currency": "ngn"
+ },
+ {
+  "ref": "REM-2002",
+  "price": 1571.0,
+  "coin_currency": "btc",
+  "coin_amount": 0.0015,
+  "status": "disputed",
+  "fiat_amount": 2356.5,
+  "created_at": "2026-03-06T12:00:00.000Z",
+  "currency": "ngn"
+ }
+]

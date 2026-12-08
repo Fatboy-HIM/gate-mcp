@@ -1,0 +1,23 @@
+{
+  "code": "200000",
+  "data": {
+    "currentPage": 1,
+    "pageSize": 50,
+    "totalNum": 1,
+    "totalPage": 1,
+    "items": [
+      {
+        "id": "9",
+        "currency": "DOGE",
+        "amount": "10",
+        "fee": "0",
+        "balance": "0",
+        "accountType": "TRADE",
+        "bizType": "Trade_Exchange",
+        "direction": "in",
+        "createdAt": 1732602254928,
+        "context": ""
+      }
+    ]
+  }
+}

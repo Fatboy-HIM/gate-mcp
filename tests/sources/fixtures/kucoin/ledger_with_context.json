@@ -1,0 +1,47 @@
+{
+  "code": "200000",
+  "data": {
+    "currentPage": 1,
+    "pageSize": 50,
+    "totalNum": 3,
+    "totalPage": 1,
+    "items": [
+      {
+        "id": "1",
+        "currency": "USDT",
+        "amount": "1",
+        "fee": "0",
+        "balance": "0",
+        "accountType": "TRADE",
+        "bizType": "Trade_Exchange",
+        "direction": "out",
+        "createdAt": 1732602254928,
+        "context": "{\"orderId\":\"o1\",\"tradeId\":\"t1\",\"symbol\":\"DOGE-USDT\"}"
+      },
+      {
+        "id": "2",
+        "currency": "USDT",
+        "amount": "1",
+        "fee": "0",
+        "balance": "0",
+        "accountType": "TRADE",
+        "bizType": "Deposit",
+        "direction": "in",
+        "createdAt": 1732602254929,
+        "context": ""
+      },
+      {
+        "id": "3",
+        "currency": "BTC",
+        "amount": "1",
+        "fee": "0",
+        "balance": "0",
+        "accountType": "TRADE",
+        "bizType": "SUB_TRANSFER",
+        "direction": "out",
+        "createdAt": 1728658481484,
+        "context": ""
+      }
+    ]
+  }
+}

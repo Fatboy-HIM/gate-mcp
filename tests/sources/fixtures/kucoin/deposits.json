@@ -1,0 +1,63 @@
+{
+  "code": "200000",
+  "data": {
+    "currentPage": 1,
+    "pageSize": 50,
+    "totalNum": 3,
+    "totalPage": 1,
+    "items": [
+      {
+        "id": "69425929fc86870007ecd8b1",
+        "currency": "USDT",
+        "chain": "trx",
+        "status": "SUCCESS",
+        "subStatus": null,
+        "url": null,
+        "address": "***",
+        "memo": "",
+        "isInner": true,
+        "amount": "3.00000000",
+        "fee": "0.00000000",
+        "walletTxId": null,
+        "createdAt": 1765955881000,
+        "updatedAt": 1765955881000,
+        "remark": "Study",
+        "arrears": false,
+        "needSubmitWht": null
+      },
+      {
+        "id": "69425356fc8d21000734603a",
+        "currency": "USDT",
+        "chain": "trx",
+        "status": "SUCCESS",
+        "subStatus": null,
+        "url": null,
+        "address": "***",
+        "memo": "",
+        "isInner": false,
+        "amount": "1.50000000",
+        "fee": "0.00000000",
+        "walletTxId": "53c3c6c9000d3c8292781a152d8cf603accb5a4f2f86d123f0ea45a393ae7fd0",
+        "createdAt": 1765954390000,
+        "updatedAt": 1765954390000,
+        "remark": "Deposit",
+        "arrears": false,
+        "needSubmitWht": null
+      },
+      {
+        "id": "69425356fc8d21000734603b",
+        "currency": "BTC",
+        "chain": "btc",
+        "status": "PROCESSING",
+        "address": "***",
+        "memo": "",
+        "isInner": false,
+        "amount": "0.00100000",
+        "fee": "0",
+        "walletTxId": "abc",
+        "createdAt": 1765954990000,
+        "updatedAt": 1765954990000
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+[
+ {
+  "ref": "REM-1001",
+  "price": 1560.5,
+  "coin_currency": "usdt",
+  "coin_amount": 100.25,
+  "status": "released",
+  "fiat_amount": 156440.125,
+  "created_at": "2026-03-03T10:00:00.000Z",
+  "currency": "ngn"
+ },
+ {
+  "ref": "REM-1002",
+  "price": 1555.0,
+  "coin_currency": "usdt",
+  "coin_amount": 20.0,
+  "status": "cancelled",
+  "fiat_amount": 31100.0,
+  "created_at": "2026-03-04T08:30:00.000Z",
+  "currency": "ngn"
+ }
+]

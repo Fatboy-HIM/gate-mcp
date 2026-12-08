@@ -1,0 +1,20 @@
+{
+  "code": "200000",
+  "data": {
+    "remark": "sub",
+    "apiKey": "k",
+    "apiVersion": 2,
+    "permission": "General",
+    "ipWhitelist": "",
+    "createdAt": 1758765668000,
+    "expiredAt": 1893456000000,
+    "uid": 2,
+    "parentUid": 1,
+    "isMaster": false,
+    "subName": "sub1",
+    "region": "NG",
+    "kycStatus": 1,
+    "siteType": "global",
+    "thirdPartyApp": "SomeApp"
+  }
+}

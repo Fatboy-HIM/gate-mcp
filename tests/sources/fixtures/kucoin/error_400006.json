@@ -1,0 +1,4 @@
+{
+  "code": "400006",
+  "msg": "The requested ip address is not on the api whitelist"
+}

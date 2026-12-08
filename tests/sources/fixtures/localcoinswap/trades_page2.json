@@ -1,0 +1,167 @@
+{
+ "active_page": 2,
+ "count": 5,
+ "next": "https://api.localcoinswap.com/api/v2/trades/list/?limit=2&offset=4",
+ "previous": "x",
+ "offset": 2,
+ "limit": 2,
+ "total_pages": 3,
+ "results": [
+  {
+   "status": "COMPLETED",
+   "uuid": "0a1b2c3d-2222-4a63-9d18-f181c4be29c2",
+   "offer": {
+    "uuid": "6ab3a6f8-5a70-41d2-80c9-8f91b27f85bd",
+    "slug": "sell-usdt-for-ngn-in-nigeria",
+    "is_active": true,
+    "created_by": {
+     "username": "ada_trader",
+     "activity_status": "active",
+     "activity_tooltip": "online",
+     "last_seen": 1793817600,
+     "is_legacy": false,
+     "user_uuid": "e98f2078-a4e7-4f59-908f-b5513be95bd6"
+    },
+    "trading_type": {
+     "id": 2,
+     "slug": "sell",
+     "name": "sell"
+    },
+    "coin_currency": {
+     "title": "Bitcoin",
+     "symbol": "BTC",
+     "token_standard": null,
+     "symbol_filename": null,
+     "is_crypto": true,
+     "slug": "BTC"
+    },
+    "fiat_currency": {
+     "title": "Nigerian Naira",
+     "symbol": "NGN",
+     "token_standard": null,
+     "symbol_filename": null,
+     "is_crypto": false,
+     "slug": "nigerian-naira"
+    },
+    "payment_method": {
+     "name": "Gift Card",
+     "slug": "bank-transfers"
+    },
+    "country_code": "NG"
+   },
+   "buyer": {
+    "username": "hal_f",
+    "activity_status": "active",
+    "activity_tooltip": "online",
+    "last_seen": 1793817600,
+    "is_legacy": false,
+    "user_uuid": "11ae74df-3dcb-4752-9114-c8b7774faa49"
+   },
+   "seller": {
+    "username": "ada_trader",
+    "activity_status": "active",
+    "activity_tooltip": "online",
+    "last_seen": 1793817600,
+    "is_legacy": false,
+    "user_uuid": "e98f2078-a4e7-4f59-908f-b5513be95bd6"
+   },
+   "fiat_amount": "300000.000000000000000000",
+   "coin_amount": "0.003000000000000000",
+   "time_created": 1772529245,
+   "coin_currency": {
+    "title": "Bitcoin",
+    "symbol": "BTC",
+    "token_standard": null,
+    "symbol_filename": null,
+    "is_crypto": true,
+    "slug": "BTC"
+   },
+   "fiat_currency": {
+    "title": "Nigerian Naira",
+    "symbol": "NGN",
+    "token_standard": null,
+    "symbol_filename": null,
+    "is_crypto": false,
+    "slug": "nigerian-naira"
+   }
+  },
+  {
+   "status": "DISPUTE_RESOLVE_SELLER",
+   "uuid": "0a1b2c3d-3333-4a63-9d18-f181c4be29c2",
+   "offer": {
+    "uuid": "6ab3a6f8-5a70-41d2-80c9-8f91b27f85bd",
+    "slug": "sell-usdt-for-ngn-in-nigeria",
+    "is_active": true,
+    "created_by": {
+     "username": "ada_trader",
+     "activity_status": "active",
+     "activity_tooltip": "online",
+     "last_seen": 1793817600,
+     "is_legacy": false,
+     "user_uuid": "e98f2078-a4e7-4f59-908f-b5513be95bd6"
+    },
+    "trading_type": {
+     "id": 2,
+     "slug": "sell",
+     "name": "sell"
+    },
+    "coin_currency": {
+     "title": "Tether",
+     "symbol": "USDT",
+     "token_standard": "TRC20",
+     "symbol_filename": null,
+     "is_crypto": true,
+     "slug": "USDT"
+    },
+    "fiat_currency": {
+     "title": "Nigerian Naira",
+     "symbol": "NGN",
+     "token_standard": null,
+     "symbol_filename": null,
+     "is_crypto": false,
+     "slug": "nigerian-naira"
+    },
+    "payment_method": {
+     "name": "Bank Transfer",
+     "slug": "bank-transfers"
+    },
+    "country_code": "NG"
+   },
+   "buyer": {
+    "username": "hal_f",
+    "activity_status": "active",
+    "activity_tooltip": "online",
+    "last_seen": 1793817600,
+    "is_legacy": false,
+    "user_uuid": "11ae74df-3dcb-4752-9114-c8b7774faa49"
+   },
+   "seller": {
+    "username": "ada_trader",
+    "activity_status": "active",
+    "activity_tooltip": "online",
+    "last_seen": 1793817600,
+    "is_legacy": false,
+    "user_uuid": "e98f2078-a4e7-4f59-908f-b5513be95bd6"
+   },
+   "fiat_amount": "10000.000000000000000000",
+   "coin_amount": "6.500000000000000000",
+   "time_created": 1772446445,
+   "coin_currency": {
+    "title": "Tether",
+    "symbol": "USDT",
+    "token_standard": "TRC20",
+    "symbol_filename": null,
+    "is_crypto": true,
+    "slug": "USDT"
+   },
+   "fiat_currency": {
+    "title": "Nigerian Naira",
+    "symbol": "NGN",
+    "token_standard": null,
+    "symbol_filename": null,
+    "is_crypto": false,
+    "slug": "nigerian-naira"
+   }
+  }
+ ]
+}

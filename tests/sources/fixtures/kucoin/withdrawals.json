@@ -1,0 +1,55 @@
+{
+  "code": "200000",
+  "data": {
+    "currentPage": 1,
+    "pageSize": 50,
+    "totalNum": 3,
+    "totalPage": 1,
+    "items": [
+      {
+        "currency": "USDT",
+        "chain": "",
+        "status": "SUCCESS",
+        "address": "a435*****@gmail.com",
+        "memo": "",
+        "isInner": true,
+        "amount": "1.00000000",
+        "fee": "0.00000000",
+        "walletTxId": null,
+        "createdAt": 1728555875000,
+        "updatedAt": 1728555875000,
+        "remark": "",
+        "arrears": false
+      },
+      {
+        "currency": "USDT",
+        "chain": "trx",
+        "status": "SUCCESS",
+        "address": "TSv3L1fS7******X4nLP6rqNxYz",
+        "memo": "",
+        "isInner": true,
+        "amount": "6.00000000",
+        "fee": "0.00000000",
+        "walletTxId": null,
+        "createdAt": 1721730920000,
+        "updatedAt": 1721730920000,
+        "remark": "",
+        "arrears": false
+      },
+      {
+        "id": "w-3",
+        "currency": "USDT",
+        "chain": "trx",
+        "status": "FAILURE",
+        "address": "T...",
+        "memo": "",
+        "isInner": false,
+        "amount": "5",
+        "fee": "1",
+        "walletTxId": "0xfe",
+        "createdAt": 1728555999000,
+        "updatedAt": 1728555999000
+      }
+    ]
+  }
+}

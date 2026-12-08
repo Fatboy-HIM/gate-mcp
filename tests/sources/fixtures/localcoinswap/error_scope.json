@@ -1,0 +1,6 @@
+{
+ "message": "This API key does not have the trade scope.",
+ "code": "api_key_scope",
+ "detail": "This API key does not have the trade scope.",
+ "error": true
+}
