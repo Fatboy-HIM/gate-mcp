@@ -1,5 +1,12 @@
 Django>=5.2,<5.3
 djangorestframework>=3.16,<4
+argon2-cffi>=23.1          # password hashing (Argon2id)
+cryptography>=43           # encryption of phone numbers, authenticator secrets and tax IDs
+pyotp>=2.9,<3              # authenticator-app (TOTP) codes
+segno>=1.6,<2              # QR codes for authenticator setup
+# production only: a real web server and PostgreSQL driver
+# gunicorn>=22
+# psycopg[binary]>=3.2
 # test only
 pytest>=8
 pytest-django>=4.9

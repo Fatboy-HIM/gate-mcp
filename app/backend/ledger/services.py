@@ -11,7 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from taxengine import (
-    Candidate, Disposal, Method, MissingRate, RateTable, apply_loss_carry_forward, compute, expected_disposal_wht,
+    Candidate, Disposal, Method, RateTable, apply_loss_carry_forward, compute, expected_disposal_wht,
     fingerprint, net_by_year, plan_exact_matches, proof_signature, prove, purchase, received_with_fmv, tax_on, to_kobo,
 )
 from taxengine.gains import missing_rate_dates
@@ -142,7 +142,7 @@ def gains_report(ws):
 # ── balance proof ──
 def balance_proofs(ws):
     rows = []
-    for acct in ws.accounts.filter(kind=Account.Kind.BANK).order_by("name"):
+    for acct in ws.accounts.filter(kind=Account.Kind.BANK, archived=False).order_by("name"):
         st = acct.statements.order_by("-as_of").first()
         if st is None or acct.opening_as_of is None:
             rows.append({"account": acct.pk, "name": acct.name, "state": "no_statement"})
@@ -352,7 +352,9 @@ def approve(ws, user, role):
         audit.append(ws, user, "Approved the filing pack and locked the books", {"fingerprint": fp[:12]})
 
 
-def reopen(ws, user, reason):
+def reopen(ws, user, role, reason):
+    if role != "accountant":
+        raise Refused("Only the accountant can reopen an approved pack. Ask them to, and give your reason.", "role")
     so = _signoff(ws)
     if not so.locked and so.approved_by_id is None:
         raise Refused("The sign-off is not approved, so there is nothing to reopen.", "not_approved")
@@ -362,6 +364,17 @@ def reopen(ws, user, reason):
         so.approved_by, so.approved_at, so.approved_fp, so.locked = None, None, "", False
         so.save()
         audit.append(ws, user, "Reopened the sign-off. Reason: " + reason.strip(), {})
+
+
+def request_reopen(ws, user, role, reason):
+    if role != "owner":
+        raise Refused("Only the account owner can ask for a reopen.", "role")
+    so = _signoff(ws)
+    if not so.locked:
+        raise Refused("The books are not locked, so there is nothing to reopen.", "not_approved")
+    if len((reason or "").strip()) < MIN_REASON:
+        raise Refused("Give a reason of at least %d characters." % MIN_REASON, "reason_required")
+    audit.append(ws, user, "Asked the accountant to reopen the sign-off. Reason: " + reason.strip(), {})
 
 
 def confirm_rules(ws, user, role):

@@ -1,3 +1,4 @@
+import time
 from datetime import date
 from decimal import Decimal as D
 
@@ -6,6 +7,13 @@ from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
 from ledger.models import Account, Membership, NafemRate, Transaction, Workspace
+
+
+@pytest.fixture(autouse=True)
+def _no_gate(settings):
+    """The setup gate (verified email, 2FA) has its own tests; every other test signs in directly."""
+    settings.SECURITY_GATE = False
+    settings.SMS_BACKEND = "memory"
 
 
 @pytest.fixture
@@ -44,8 +52,12 @@ def mk(ws, account, kind, on, **kw):
 
 @pytest.fixture
 def api():
-    def client(user):
+    def client(user, fresh=True):
         c = APIClient()
         c.force_authenticate(user)
+        if fresh:  # as if the password was confirmed a moment ago
+            s = c.session
+            s["fresh_at"] = int(time.time())
+            s.save()
         return c
     return client

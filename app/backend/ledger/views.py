@@ -1,12 +1,10 @@
 """HTTP API. Each view checks membership first (a stranger gets 404, not 403, so workspace ids do not leak),
 then role, then calls into services."""
-import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 
-from django.contrib.auth import authenticate, login, logout
-from django.core.cache import cache
+from django.contrib.auth import logout
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.http import JsonResponse
@@ -18,11 +16,12 @@ from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.response import Response
 
-from . import audit, services
+from . import audit, security, services
 from .models import Account, Membership, NafemRate, Transaction, Workspace
 
-STATUS = {"role": 403, "locked": 409, "stale": 409, "same_person": 409, "blocked": 409, "already_linked": 409, "not_prepared": 409,
-          "rules": 409, "difference": 409, "not_approved": 409}
+STATUS = {"role": 403, "reauth": 403, "locked": 409, "stale": 409, "same_person": 409, "blocked": 409, "already_linked": 409, "not_prepared": 409,
+          "rules": 409, "difference": 409, "not_approved": 409, "already_on": 409, "not_started": 409, "not_on": 409, "required": 409,
+          "too_soon": 429, "too_many_tries": 429, "too_many": 429, "throttled": 429, "sms_unavailable": 503}
 
 
 def handled(fn):
@@ -35,12 +34,12 @@ def handled(fn):
     return inner
 
 
-def member(request, pk, roles=None):
+def member(request, pk, roles=None, denied="Your role cannot do this."):
     m = (Membership.objects.select_related("workspace").filter(workspace_id=pk, user=request.user, revoked=False).first())
     if m is None or (m.access_ends and m.access_ends < date.today()):
         raise NotFound()
     if roles and m.role not in roles:
-        raise PermissionDenied("Your role cannot do this.")
+        raise PermissionDenied(denied)
     return m.workspace, m.role
 
 
@@ -68,32 +67,6 @@ def csrf(request):
     return JsonResponse({"csrfToken": get_token(request)})
 
 
-def _throttled(request, username):
-    key = "login:%s:%s" % (request.META.get("REMOTE_ADDR", "?"), username.lower()[:80])
-    n = cache.get(key, 0)
-    if n >= 10:
-        return True
-    cache.set(key, n + 1, 60)
-    return False
-
-
-@require_POST
-@csrf_protect
-def login_view(request):
-    try:
-        body = json.loads(request.body or b"{}")
-        username, password = str(body.get("username", "")), str(body.get("password", ""))
-    except (ValueError, AttributeError):
-        return JsonResponse({"error": "Send JSON with a username and password."}, status=400)
-    if _throttled(request, username):
-        return JsonResponse({"error": "Too many attempts. Wait a minute and try again."}, status=429)
-    user = authenticate(request, username=username, password=password)
-    if user is None:
-        return JsonResponse({"error": "Wrong username or password."}, status=400)
-    login(request, user)
-    return JsonResponse({"username": user.get_username()})
-
-
 @require_POST
 @csrf_protect
 def logout_view(request):
@@ -104,7 +77,7 @@ def logout_view(request):
 @api_view(["GET"])
 def me(request):
     ms = Membership.objects.filter(user=request.user, revoked=False).select_related("workspace")
-    return Response({"username": request.user.get_username(),
+    return Response({"username": request.user.get_username(), "setup_needed": security.missing(request.user),
                      "workspaces": [{"id": m.workspace_id, "name": m.workspace.name, "role": m.role} for m in ms]})
 
 
@@ -134,6 +107,17 @@ def workspace_detail(request, pk):
         services.ensure_unlocked(ws)
         d = request.data
         changes = {}
+        if "name" in d:
+            name = str(d["name"]).strip()
+            if not name:
+                raise services.Refused("Give the workspace a name.", "invalid")
+            changes["name"] = name[:120]
+        if "tax_id" in d:
+            changes["tax_id"] = str(d["tax_id"]).strip()[:40]
+        if "taxpayer_type" in d:
+            if d["taxpayer_type"] not in ("individual", "company"):
+                raise services.Refused("Taxpayer type must be individual or company.", "invalid")
+            changes["taxpayer_type"] = d["taxpayer_type"]
         if "method" in d:
             if d["method"] not in ("FIFO", "WAC"):
                 raise services.Refused("Method must be FIFO or WAC.", "invalid")
@@ -156,10 +140,11 @@ def workspace_detail(request, pk):
             changes["other_income_ngn"] = v
         if changes:
             Workspace.objects.filter(pk=ws.pk).update(**changes)
-            audit.append(ws, request.user, "Changed workspace settings", changes)
+            audit.append(ws, request.user, "Changed workspace settings", {k: ("(changed)" if k == "tax_id" else v) for k, v in changes.items()})
             ws.refresh_from_db()
     return Response(services.to_json({
-        "id": ws.pk, "name": ws.name, "role": role, "method": ws.method, "method_locked": ws.method_locked_at is not None,
+        "id": ws.pk, "name": ws.name, "role": role, "tax_id": ws.tax_id if role == "owner" else "", "taxpayer_type": ws.taxpayer_type,
+        "method": ws.method, "method_locked": ws.method_locked_at is not None,
         "deduct_fees": ws.deduct_fees, "carry_back_days": ws.carry_back_days, "first_dollar_year": ws.first_dollar_year,
         "other_income_ngn": ws.other_income_ngn, "rules_reviewed": ws.rules_reviewed_by_id is not None,
         "rulepack": services.RULEPACK,
@@ -306,11 +291,16 @@ def signoff(request, pk, step):
     if step == "prepare":
         return Response({"fingerprint": services.prepare(ws, request.user, role)})
     if step == "approve":
+        security.require_fresh(request)
         services.approve(ws, request.user, role)
         return Response({"locked": True})
     if step == "reopen":
-        services.reopen(ws, request.user, str(request.data.get("reason", "")))
+        security.require_fresh(request)
+        services.reopen(ws, request.user, role, str(request.data.get("reason", "")))
         return Response({"locked": False})
+    if step == "request-reopen":
+        services.request_reopen(ws, request.user, role, str(request.data.get("reason", "")))
+        return Response({"ok": True})
     raise NotFound()
 
 

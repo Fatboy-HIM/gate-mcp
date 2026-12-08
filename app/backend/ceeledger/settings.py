@@ -8,6 +8,8 @@ CEELEDGER_ENV selects the profile:
 
 Secrets come only from the environment. Nothing secret is stored in this file.
 """
+import base64
+import hashlib
 import os
 from pathlib import Path
 
@@ -32,6 +34,15 @@ else:
 
 DEBUG = not PROD
 
+# Keys for encrypting phone numbers, authenticator secrets and tax IDs (see ledger/crypto.py).
+_keys = [k.strip() for k in os.environ.get("CEELEDGER_FIELD_KEYS", "").split(",") if k.strip()]
+if PROD and not _keys:
+    raise ImproperlyConfigured("CEELEDGER_FIELD_KEYS must hold at least one Fernet key. Make one with: "
+                               "python -c 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'")
+if not _keys:  # development only: derived from the throwaway secret key
+    _keys = [base64.urlsafe_b64encode(hashlib.sha256(b"dev-field-key:" + SECRET_KEY.encode()).digest()).decode()]
+FIELD_ENCRYPTION_KEYS = _keys
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -51,6 +62,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "ledger.middleware.ApiGuard",
 ]
 
 ROOT_URLCONF = "ceeledger.urls"
@@ -68,6 +80,11 @@ TEMPLATES = [{
 }]
 
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": os.environ.get("CEELEDGER_DB", BASE_DIR / "db.sqlite3")}}
+
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",  # still reads old hashes; they are upgraded at next sign-in
+]
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -109,3 +126,36 @@ if PROD:
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
+
+
+# ── Sign-in security ──
+SESSION_COOKIE_AGE = 8 * 60 * 60          # a session never lasts more than a working day
+SESSION_IDLE_SECONDS = 30 * 60            # and ends after 30 quiet minutes (ledger.middleware.ApiGuard)
+FRESH_AUTH_SECONDS = 10 * 60              # sensitive actions need a password check within this window
+SECURE_REFERRER_POLICY = "no-referrer"
+SECURITY_GATE = os.environ.get("CEELEDGER_SECURITY_GATE", "1") == "1"        # block the API until required setup is done
+REQUIRE_MFA_FOR_ACCOUNTANTS = os.environ.get("CEELEDGER_REQUIRE_MFA", "1") == "1"
+REQUIRE_PHONE_FOR_ACCOUNTANTS = os.environ.get("CEELEDGER_REQUIRE_PHONE", "1") == "1"
+
+SMS_BACKEND = os.environ.get("CEELEDGER_SMS_BACKEND", "disabled" if PROD else "console")
+if PROD and SMS_BACKEND == "console":
+    raise ImproperlyConfigured("The console SMS backend writes codes to the log. It is for development only.")
+
+if PROD:
+    EMAIL_HOST = os.environ.get("CEELEDGER_EMAIL_HOST", "")
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.dummy.EmailBackend"
+    EMAIL_PORT = int(os.environ.get("CEELEDGER_EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.environ.get("CEELEDGER_EMAIL_USER", "")
+    EMAIL_HOST_PASSWORD = os.environ.get("CEELEDGER_EMAIL_PASSWORD", "")
+    EMAIL_USE_TLS = os.environ.get("CEELEDGER_EMAIL_TLS", "1") == "1"
+    # Throttling counters and lockouts must be shared by every worker process, so they live in the database.
+    CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "ceeledger_cache"}}
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = os.environ.get("CEELEDGER_FROM_EMAIL", "Cee Ledger <no-reply@localhost>")
+
+LOGGING = {  # no request bodies, no codes (the console SMS sender is the one development exception)
+    "version": 1, "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "WARNING"},
+}

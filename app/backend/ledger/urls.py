@@ -1,10 +1,15 @@
 from django.urls import path
 
 from . import views as v
+from . import views_more as m
+from . import views_security as s
 
 urlpatterns = [
     path("auth/csrf/", v.csrf),
-    path("auth/login/", v.login_view),
+    path("auth/login/", s.login_view),
+    path("auth/login/code/", s.login_code_view),
+    path("auth/reauth/", s.reauth),
+    path("auth/password/", s.change_password),
     path("auth/logout/", v.logout_view),
     path("auth/me/", v.me),
     path("rates/", v.import_rates),
@@ -22,4 +27,26 @@ urlpatterns = [
     path("workspaces/<int:pk>/signoff/<str:step>/", v.signoff),
     path("workspaces/<int:pk>/rules/confirm/", v.confirm_rules),
     path("workspaces/<int:pk>/audit/", v.audit_log),
+    # accountant's own area
+    path("workspaces/<int:pk>/accountant/", m.accountant_overview),
+    path("workspaces/<int:pk>/accountant/notes/", m.accountant_notes),
+    # settings tools
+    path("workspaces/<int:pk>/team/", m.team),
+    path("workspaces/<int:pk>/team/<int:mid>/", m.team_member),
+    path("workspaces/<int:pk>/accounts/", m.accounts),
+    path("workspaces/<int:pk>/accounts/<int:aid>/", m.account_detail),
+    path("workspaces/<int:pk>/export/", m.export),
+    path("rates/summary/", m.rates_summary),
+    path("privacy/requests/", m.data_requests),
+    path("health/", m.health),
+    # account security
+    path("security/", s.security_status),
+    path("security/email/", s.email_send),
+    path("security/email/verify/", s.email_verify),
+    path("security/phone/", s.phone_send),
+    path("security/phone/verify/", s.phone_verify),
+    path("security/mfa/start/", s.mfa_start),
+    path("security/mfa/confirm/", s.mfa_confirm),
+    path("security/mfa/recovery/", s.mfa_recovery),
+    path("security/mfa/disable/", s.mfa_disable),
 ]

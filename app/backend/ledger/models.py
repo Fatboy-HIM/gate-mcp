@@ -14,6 +14,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
 
+from .crypto import EncryptedTextField
+
 
 class Workspace(models.Model):
     class TaxpayerType(models.TextChoices):
@@ -25,7 +27,7 @@ class Workspace(models.Model):
         WAC = "WAC", "Weighted average cost"
 
     name = models.CharField(max_length=120)
-    tax_id = models.CharField(max_length=40, blank=True)
+    tax_id = EncryptedTextField(blank=True, default="")  # encrypted at rest; 40 characters at most (checked in the API)
     taxpayer_type = models.CharField(max_length=12, choices=TaxpayerType.choices, default=TaxpayerType.INDIVIDUAL)
     method = models.CharField(max_length=4, choices=Method.choices, default=Method.FIFO)
     # Para 9.3.3(3): the method cannot change after first use. Set when gains are first computed.
@@ -85,6 +87,7 @@ class Account(models.Model):
     kind = models.CharField(max_length=10, choices=Kind.choices)
     opening_balance = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
     opening_as_of = models.DateField(null=True, blank=True)
+    archived = models.BooleanField(default=False)  # hidden from pickers; rows and history stay
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["workspace", "name"], name="account_name_unique_per_workspace")]
@@ -245,3 +248,92 @@ class AuditEntry(models.Model):
 
     def delete(self, *args, **kwargs):
         raise PermissionError("audit entries are append-only")
+
+
+class AccountantNote(models.Model):
+    """A working note. Only accountants on this workspace can read or write these; the owner never sees them."""
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="accountant_notes")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    body = models.CharField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [models.CheckConstraint(condition=~Q(body=""), name="note_not_empty")]
+
+
+class DataRequest(models.Model):
+    """A person's request about their own personal data (access, correction, erasure and so on).
+    Kept after the account is gone, so the username is copied here."""
+    class Kind(models.TextChoices):
+        ACCESS = "access", "Get a copy of my data"
+        CORRECTION = "correction", "Correct my data"
+        ERASURE = "erasure", "Delete my data"
+        OBJECTION = "objection", "Object to how my data is used"
+        RESTRICTION = "restriction", "Pause the use of my data"
+        PORTABILITY = "portability", "Move my data to another service"
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        DONE = "done", "Done"
+        DECLINED = "declined", "Declined"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    username = models.CharField(max_length=150)
+    kind = models.CharField(max_length=12, choices=Kind.choices)
+    detail = models.CharField(max_length=1000, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
+    response = models.CharField(max_length=1000, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+
+class Profile(models.Model):
+    """Contact checks and second-factor state for one person. Secrets are encrypted at rest."""
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    email_verified_for = models.CharField(max_length=254, blank=True)  # the exact address that was verified
+    email_verified_at = models.DateTimeField(null=True, blank=True)
+    phone = EncryptedTextField(blank=True, default="")                  # E.164, e.g. +2348012345678
+    phone_verified_at = models.DateTimeField(null=True, blank=True)
+    mfa_secret = EncryptedTextField(blank=True, default="")
+    mfa_pending = EncryptedTextField(blank=True, default="")            # a secret that has been shown but not yet confirmed
+    mfa_enabled_at = models.DateTimeField(null=True, blank=True)
+    mfa_last_step = models.BigIntegerField(default=0)                   # the last 30-second step accepted: a code cannot be used twice
+    recovery_hashes = models.JSONField(default=list)                    # HMACs of unused recovery codes
+    password_changed_at = models.DateTimeField(null=True, blank=True)
+
+
+class VerificationCode(models.Model):
+    """A one-time code sent by email or text. Only an HMAC of the code is stored."""
+    class Channel(models.TextChoices):
+        EMAIL = "email", "Email"
+        PHONE = "phone", "Phone"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    channel = models.CharField(max_length=5, choices=Channel.choices)
+    target = EncryptedTextField()                                       # the address or number the code was sent to
+    code_hash = models.CharField(max_length=64)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    used_at = models.DateTimeField(null=True, blank=True)               # also set when a code is voided
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "channel", "-id"])]
+
+
+class SecurityEvent(models.Model):
+    """Sign-in and account-security history, shown to the person it belongs to. Pruned after 12 months."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    username = models.CharField(max_length=150)
+    kind = models.CharField(max_length=30)
+    ip = models.GenericIPAddressField(null=True, blank=True)
+    agent = models.CharField(max_length=160, blank=True)
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-id"]
+        indexes = [models.Index(fields=["user", "-id"])]
