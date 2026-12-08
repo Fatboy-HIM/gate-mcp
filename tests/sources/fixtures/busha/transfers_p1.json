@@ -1,0 +1,145 @@
+{
+ "status": "success",
+ "message": "Transfers retrieved",
+ "pagination": {
+  "current_entries_size": 2,
+  "next_cursor": "CURSOR_PAGE_2"
+ },
+ "data": [
+  {
+   "id": "TRF_sell0001",
+   "quote_id": "bus_qll0001",
+   "reference": "QUO_123456abcdef",
+   "stages": [
+    "deposit",
+    "conversion",
+    "withdrawal"
+   ],
+   "category": "sell",
+   "description": "Sold Tether",
+   "sub_description": "To Naira",
+   "source_currency": "USDT",
+   "target_currency": "NGN",
+   "source_amount": "100.5",
+   "target_amount": "145725",
+   "trade": "sell",
+   "profile_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "rate": {
+    "product": "USDTNGN",
+    "rate_explained": "1 USDT = 1450 NGN",
+    "source_currency": "USDT",
+    "target_currency": "NGN",
+    "rate": "1450",
+    "side": "sell",
+    "type": "FIXED"
+   },
+   "fees": [
+    {
+     "name": "processing_fee",
+     "amount": {
+      "amount": "500",
+      "currency": "NGN"
+     },
+     "converted_amount": {
+      "amount": "500",
+      "currency": "NGN"
+     },
+     "type": "FIXED"
+    }
+   ],
+   "pay_in": {
+    "type": "address",
+    "address": "TBipyZ6aVbUUnfUZWo4ohnWQa2kyuHV14N",
+    "network": "TRC20",
+    "blockchain_hash": "31b99c79e2fb7554d0a9421867a53a80e6810cdfd2b06826eec1b2a22974b171"
+   },
+   "pay_out": {
+    "type": "bank_transfer",
+    "recipient_id": "64ae8c26ea1033204c805a8a",
+    "narration": "Busha payout JAN",
+    "session_id": "090267260105101500123456789012",
+    "recipient_details": {
+     "account_name": "ADA OBI",
+     "bank_name": "GTBank",
+     "account_number": "0123456789",
+     "country_code": "NG",
+     "currency": "NGN",
+     "bank_code": "058"
+    }
+   },
+   "status": "funds_delivered",
+   "timeline": {
+    "total_steps": 3,
+    "current_step": 3,
+    "transfer_status": "funds_delivered",
+    "events": []
+   },
+   "expires_at": "2026-01-05T10:15:30Z",
+   "created_at": "2026-01-05T10:15:30Z",
+   "updated_at": "2026-01-05T10:15:30Z"
+  },
+  {
+   "id": "TRF_buy00002",
+   "quote_id": "bus_qy00002",
+   "reference": "QUO_buyref00002x",
+   "stages": [
+    "deposit",
+    "conversion"
+   ],
+   "category": "buy",
+   "description": "Bought Tether",
+   "sub_description": "With Naira",
+   "source_currency": "NGN",
+   "target_currency": "USDT",
+   "source_amount": "290000",
+   "target_amount": "199.5",
+   "trade": "buy",
+   "profile_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "rate": {
+    "product": "USDTNGN",
+    "rate_explained": "1 USDT = 1450 NGN",
+    "source_currency": "USDT",
+    "target_currency": "NGN",
+    "rate": "1450",
+    "side": "buy",
+    "type": "FIXED"
+   },
+   "fees": [
+    {
+     "name": "processing_fee",
+     "amount": {
+      "amount": "0.5",
+      "currency": "USDT"
+     },
+     "converted_amount": {
+      "amount": "0.5",
+      "currency": "USDT"
+     },
+     "type": "FIXED"
+    }
+   ],
+   "pay_in": {
+    "type": "bank_transfer",
+    "session_id": "090267260120070000987654321098",
+    "recipient_details": {
+     "account_name": "BUSHA NGN VA",
+     "bank_name": "Wema Bank",
+     "account_number": "9900112233"
+    }
+   },
+   "pay_out": {
+    "type": "balance"
+   },
+   "status": "funds_converted",
+   "timeline": {
+    "total_steps": 3,
+    "current_step": 3,
+    "transfer_status": "funds_converted",
+    "events": []
+   },
+   "expires_at": "2026-01-20T08:00:00+01:00",
+   "created_at": "2026-01-20T08:00:00+01:00",
+   "updated_at": "2026-01-20T08:00:00+01:00"
+  }
+ ]
+}

@@ -1,0 +1,63 @@
+{
+  "code": "0",
+  "msg": "",
+  "data": [
+    {
+      "note": "",
+      "chain": "ETH-Ethereum",
+      "fee": "0.007",
+      "feeCcy": "ETH",
+      "ccy": "ETH",
+      "clientId": "",
+      "toAddrType": "1",
+      "amt": "0.029809",
+      "txId": "0x35c******b360a174d",
+      "from": "156****359",
+      "areaCodeFrom": "86",
+      "to": "0xa30d1fab********7CF18C7B6C579",
+      "areaCodeTo": "",
+      "state": "2",
+      "ts": "1699500000000",
+      "nonTradableAsset": false,
+      "wdId": "15447421"
+    },
+    {
+      "note": "",
+      "chain": "USDT-TRC20",
+      "fee": "1",
+      "feeCcy": "USDT",
+      "ccy": "USDT",
+      "clientId": "",
+      "toAddrType": "1",
+      "amt": "100",
+      "txId": "",
+      "from": "156****359",
+      "areaCodeFrom": "86",
+      "to": "TXobiKkdc****",
+      "areaCodeTo": "",
+      "state": "-2",
+      "ts": "1699100000000",
+      "nonTradableAsset": false,
+      "wdId": "15447400"
+    },
+    {
+      "note": "",
+      "chain": "USDT-TRC20",
+      "fee": "1",
+      "feeCcy": "USDT",
+      "ccy": "USDT",
+      "clientId": "",
+      "toAddrType": "1",
+      "amt": "50",
+      "txId": "",
+      "from": "156****359",
+      "areaCodeFrom": "86",
+      "to": "TXobiKkdc****",
+      "areaCodeTo": "",
+      "state": "1",
+      "ts": "1699000000000",
+      "nonTradableAsset": false,
+      "wdId": "15447399"
+    }
+  ]
+}

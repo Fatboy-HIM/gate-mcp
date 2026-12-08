@@ -1,0 +1,22 @@
+{
+ "status": "success",
+ "message": "Fills retrieved",
+ "pagination": {
+  "current_entries_size": 1
+ },
+ "data": [
+  {
+   "fill_id": "9930448",
+   "order_id": "ord_3Nd8vYpLwGtF",
+   "market": "BTC-NGN",
+   "side": "buy",
+   "price": "100000000",
+   "quantity": "0.01",
+   "quote_quantity": "1000000",
+   "fee": "2000",
+   "fee_currency": "NGN",
+   "liquidity": "taker",
+   "time": "2026-02-07T01:00:00Z"
+  }
+ ]
+}

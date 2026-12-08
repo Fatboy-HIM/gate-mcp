@@ -1,0 +1,30 @@
+{
+  "code": "0",
+  "msg": "",
+  "data": [
+    {
+      "cTime": "1699300000000",
+      "uTime": "1699300000000",
+      "ordId": "024041201450544699",
+      "paymentMethod": "TR_BANKS",
+      "paymentAcctId": "20",
+      "amt": "10000",
+      "fee": "0",
+      "ccy": "TRY",
+      "state": "completed",
+      "clientId": ""
+    },
+    {
+      "cTime": "1699200000000",
+      "uTime": "1699200000000",
+      "ordId": "024041201450544690",
+      "paymentMethod": "TR_BANKS",
+      "paymentAcctId": "20",
+      "amt": "50000",
+      "fee": "0",
+      "ccy": "TRY",
+      "state": "inqueue",
+      "clientId": ""
+    }
+  ]
+}

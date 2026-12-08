@@ -1,0 +1,5 @@
+{
+  "code": "50011",
+  "msg": "Rate limit reached. Please refer to API documentation and throttle requests accordingly.",
+  "data": []
+}

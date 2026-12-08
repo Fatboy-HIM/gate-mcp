@@ -1,0 +1,24 @@
+{
+ "status": "success",
+ "message": "Fills retrieved",
+ "pagination": {
+  "current_entries_size": 2,
+  "next_cursor": "FILL_CURSOR_2"
+ },
+ "data": [
+  {
+   "fill_id": "9930447",
+   "order_id": "ord_3Nd8vYpLwGtE",
+   "client_order_id": "mm-usdtngn-ask-0090",
+   "market": "USDT-NGN",
+   "side": "sell",
+   "price": "1372.30",
+   "quantity": "1500.00",
+   "quote_quantity": "2058450.00",
+   "fee": "0.00",
+   "fee_currency": "NGN",
+   "liquidity": "maker",
+   "time": "2026-02-06T11:59:58.412Z"
+  }
+ ]
+}

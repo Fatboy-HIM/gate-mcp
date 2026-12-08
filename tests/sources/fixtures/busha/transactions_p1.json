@@ -1,0 +1,126 @@
+{
+ "status": "success",
+ "message": "Transactions retrieved",
+ "pagination": {
+  "current_entries_size": 3,
+  "next_cursor": "TX_CURSOR_2"
+ },
+ "data": [
+  {
+   "id": "txn_dep001",
+   "object": "transaction",
+   "status": "completed",
+   "created_at": "2026-01-03T09:00:00.123456+01:00",
+   "reference": "ORD_dep001",
+   "user_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "profile_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "type": "deposits",
+   "description": "deposits",
+   "sub_description": "",
+   "amount": "200000",
+   "currency": "NGN",
+   "is_fiat": true,
+   "is_credit": true,
+   "meta": {
+    "price": {
+     "amount": "1",
+     "currency": "NGN"
+    },
+    "balance": {
+     "total": "610000",
+     "available": "610000"
+    },
+    "source": {
+     "type": "bank_transfer",
+     "bank_name": "Kuda",
+     "account_name": "ADA OBI",
+     "account_number": "0320484721",
+     "session_id": "090267260103080000111111111111"
+    },
+    "amounts": {
+     "fee": "100",
+     "amount_paid": "200100",
+     "amount_added": "200000"
+    },
+    "fee": {
+     "amount": "100",
+     "currency": "NGN"
+    }
+   },
+   "status_description": "This has been processed by Busha"
+  },
+  {
+   "id": "txn_wd0001",
+   "object": "transaction",
+   "status": "completed",
+   "created_at": "2026-01-05T10:20:00Z",
+   "reference": "WDR_5hGk2Lm9Qa",
+   "user_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "profile_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "type": "withdrawals",
+   "description": "withdrawals",
+   "sub_description": "",
+   "amount": "145225",
+   "currency": "NGN",
+   "is_fiat": true,
+   "is_credit": false,
+   "meta": {
+    "price": {
+     "amount": "1",
+     "currency": "NGN"
+    },
+    "balance": {
+     "total": "610000",
+     "available": "610000"
+    },
+    "destination": {
+     "type": "bank_transfer",
+     "bank_name": "GTBank",
+     "account_name": "ADA OBI",
+     "account_number": "0123456789",
+     "session_id": "090267260105101500123456789012"
+    },
+    "fee": {
+     "amount": "50",
+     "currency": "NGN"
+    }
+   },
+   "status_description": "This has been processed by Busha"
+  },
+  {
+   "id": "txn_cdep02",
+   "object": "transaction",
+   "status": "completed",
+   "created_at": "2026-01-04T11:00:00Z",
+   "reference": "ORD_cdep02",
+   "user_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "profile_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "type": "deposits",
+   "description": "deposits",
+   "sub_description": "",
+   "amount": "100.5",
+   "currency": "USDT",
+   "is_fiat": false,
+   "is_credit": true,
+   "meta": {
+    "price": {
+     "amount": "1",
+     "currency": "NGN"
+    },
+    "balance": {
+     "total": "610000",
+     "available": "610000"
+    },
+    "source": {
+     "type": "wallet",
+     "network_name": "Tron",
+     "network_currency": "TRX",
+     "address": "TXyz123",
+     "hash": "abcd1234hash",
+     "confirmations": "20"
+    }
+   },
+   "status_description": "This has been processed by Busha"
+  }
+ ]
+}

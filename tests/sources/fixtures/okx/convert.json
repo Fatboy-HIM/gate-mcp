@@ -1,0 +1,32 @@
+{
+  "code": "0",
+  "msg": "",
+  "data": [
+    {
+      "clTReqId": "",
+      "instId": "ETH-USDT",
+      "side": "buy",
+      "fillPx": "2932.401044",
+      "baseCcy": "ETH",
+      "quoteCcy": "USDT",
+      "fillBaseSz": "0.01023052",
+      "state": "fullyFilled",
+      "tradeId": "trader16461885203381437",
+      "fillQuoteSz": "30",
+      "ts": "1699700000000"
+    },
+    {
+      "clTReqId": "",
+      "instId": "BTC-USDT",
+      "side": "sell",
+      "fillPx": "35000",
+      "baseCcy": "BTC",
+      "quoteCcy": "USDT",
+      "fillBaseSz": "0.001",
+      "state": "rejected",
+      "tradeId": "trader16461885203381438",
+      "fillQuoteSz": "35",
+      "ts": "1699600000000"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+[
+  {
+    "state": 1,
+    "mode": 1,
+    "name": "other",
+    "user_id": 1,
+    "perms": [
+      {
+        "name": "spot",
+        "read_only": true
+      }
+    ],
+    "ip_whitelist": [],
+    "key": "ffffffffffff*****"
+  }
+]

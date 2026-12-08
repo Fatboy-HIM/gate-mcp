@@ -1,0 +1,93 @@
+{
+  "timestamp": 1767153378.888855,
+  "method": "--",
+  "code": 0,
+  "message": "success",
+  "data": {
+    "list": [
+      {
+        "type_buy": 1,
+        "timest": "2023-11-01 08:27:09",
+        "timestamp": 1698840000,
+        "rate": "1500.50",
+        "amount": "8.00",
+        "total": "12004.00",
+        "txid": 50000001,
+        "status": "finished",
+        "its_realname": "Counterparty Demo",
+        "its_uid": "biz_uid_demo_b84d21",
+        "its_nick": "counterparty_demo",
+        "currency_type": "USDT",
+        "want_type": "NGN",
+        "sel_paytype": "bank",
+        "pay_others": [
+          {
+            "pay_type": "bank",
+            "pay_name": "Bank Transfer"
+          }
+        ],
+        "order_type": 1,
+        "order_tag": [],
+        "convert_info": {}
+      },
+      {
+        "type_buy": 0,
+        "timest": "2023-11-01 08:27:09",
+        "timestamp": 1698850000,
+        "rate": "1500.50",
+        "amount": "8.00",
+        "total": "12004.00",
+        "txid": 50000002,
+        "status": "cancel",
+        "its_realname": "Counterparty Demo",
+        "its_uid": "biz_uid_demo_b84d21",
+        "its_nick": "counterparty_demo",
+        "currency_type": "USDT",
+        "want_type": "NGN",
+        "sel_paytype": "bank",
+        "pay_others": [
+          {
+            "pay_type": "bank",
+            "pay_name": "Bank Transfer"
+          }
+        ],
+        "order_type": 1,
+        "order_tag": [],
+        "convert_info": {}
+      },
+      {
+        "type_buy": 1,
+        "timest": "2023-11-01 08:27:09",
+        "timestamp": 1698860000,
+        "rate": "1500.50",
+        "amount": "8.00",
+        "total": "12004.00",
+        "txid": 50000003,
+        "status": "unconfirmed",
+        "its_realname": "Counterparty Demo",
+        "its_uid": "biz_uid_demo_b84d21",
+        "its_nick": "counterparty_demo",
+        "currency_type": "USDT",
+        "want_type": "NGN",
+        "sel_paytype": "bank",
+        "pay_others": [
+          {
+            "pay_type": "bank",
+            "pay_name": "Bank Transfer"
+          }
+        ],
+        "order_type": 1,
+        "order_tag": [],
+        "convert_info": {}
+      }
+    ],
+    "trans_time": [
+      {
+        "od_time": 0
+      }
+    ],
+    "count": 3,
+    "exported_num": 0
+  },
+  "version": "1.0.0"
+}

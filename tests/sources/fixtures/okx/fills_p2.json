@@ -1,0 +1,34 @@
+{
+  "code": "0",
+  "msg": "",
+  "data": [
+    {
+      "side": "buy",
+      "fillSz": "1.25",
+      "fillPx": "1800.5",
+      "fillPxVol": "",
+      "fillFwdPx": "",
+      "fee": "-0.00125",
+      "fillPnl": "0",
+      "ordId": "680800019749904384",
+      "feeRate": "-0.001",
+      "instType": "SPOT",
+      "fillPxUsd": "",
+      "instId": "ETH-USDT",
+      "clOrdId": "",
+      "posSide": "net",
+      "billId": "680800019754098600",
+      "subType": "1",
+      "fillMarkVol": "",
+      "tag": "",
+      "fillTime": "1698900000000",
+      "execType": "T",
+      "fillIdxPx": "",
+      "tradeId": "744876900",
+      "fillMarkPx": "",
+      "feeCcy": "ETH",
+      "ts": "1698900000001",
+      "tradeQuoteCcy": "USDT"
+    }
+  ]
+}

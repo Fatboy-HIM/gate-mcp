@@ -1,0 +1,26 @@
+[
+  {
+    "id": "w1",
+    "currency": "USDT",
+    "address": "TXYZ",
+    "amount": "50",
+    "fee": "1",
+    "txid": "0xaa",
+    "chain": "TRX",
+    "timestamp": "1698900000",
+    "status": "DONE",
+    "block_number": "5"
+  },
+  {
+    "id": "w2",
+    "currency": "USDT",
+    "address": "TXYZ",
+    "amount": "20",
+    "fee": "1",
+    "txid": "",
+    "chain": "TRX",
+    "timestamp": "1698901000",
+    "status": "CANCEL",
+    "fail_reason": "user"
+  }
+]

@@ -134,7 +134,7 @@ class RowError:
     line: int                 # 1-based line number in the file
     code: str                 # bad_decimal | bad_date | ambiguous_date | inconsistent_date_format | ...
     message: str
-    field: str = ""
+    column: str = ""          # LedgerEvent field the problem relates to
     raw: dict[str, str] = field(default_factory=dict)
 
     def __str__(self) -> str:
@@ -172,9 +172,9 @@ class CsvImportError(Exception):
 
 
 class _Row(Exception):
-    def __init__(self, code: str, message: str, field_: str = ""):
+    def __init__(self, code: str, message: str, column: str = ""):
         super().__init__(message)
-        self.code, self.message, self.field = code, message, field_
+        self.code, self.message, self.column = code, message, column
 
 
 # --------------------------------------------------------------------------------------------
@@ -288,8 +288,6 @@ def _resolve_columns(headers: Sequence[str], profile: Profile) -> tuple[dict[str
 class Detection(NamedTuple):
     profile: Optional[Profile]
     confidence: float
-    matched_fields: tuple[str, ...] = ()
-    missing_required: tuple[str, ...] = ()
 
 
 _CORE = ("ts", "side", "base_asset", "base_qty", "quote_qty", "price", "external_id", "pair", "kind")
@@ -311,7 +309,6 @@ def detect_profile(header_row: Sequence[str], candidates: Optional[Iterable[Prof
     best_key: tuple = ()
     for prof in pool:
         mapping, _ = _resolve_columns(headers, prof)
-        matched = tuple(f for f in FIELDS if f in mapping)
         missing = tuple(f for f in prof.required if f not in mapping)
         header_cov = len(mapping) / len(headers)
         core_cov = sum(1 for f in _CORE if f in mapping) / len(_CORE)
@@ -321,9 +318,9 @@ def detect_profile(header_row: Sequence[str], candidates: Optional[Iterable[Prof
         conf = round(min(conf, 1.0), 3)
         key = (conf, prof.is_preset, prof is not GENERIC)
         if best is None or key > best_key:
-            best, best_key = Detection(prof, conf, matched, missing), key
+            best, best_key = Detection(prof, conf), key
     if best is None or best.confidence < 0.3:
-        return Detection(None, best.confidence if best else 0.0, best.matched_fields if best else ())
+        return Detection(None, best.confidence if best else 0.0)
     return best
 
 
@@ -734,15 +731,13 @@ def import_csv(text_or_path: Union[str, bytes, os.PathLike], profile: Profile = 
     for line, cells in data:
         rep.rows_read += 1
         raw = {h: (cells[i] if i < len(cells) else "") for i, h in enumerate(headers)}
-        if len(cells) < len(headers) - 0 and not all(not c.strip() for c in cells[len(cells):]):
-            pass
-        if len(cells) < len([h for h in headers if h]) and len(cells) <= max(mapping.values()):
+        if len(cells) <= max(mapping.values()):      # truncated row: a mapped column is missing entirely
             rep.errors.append(RowError(line, "bad_row_width", f"row has {len(cells)} cells, header has {len(headers)}", "", raw))
             continue
         try:
             ev = _row_to_event(cells, headers, mapping, units, profile, order)
         except _Row as e:
-            rep.errors.append(RowError(line, e.code, e.message, e.field, raw))
+            rep.errors.append(RowError(line, e.code, e.message, e.column, raw))
             continue
         if ev.external_id:
             n = seen_ids.get(ev.external_id, 0) + 1

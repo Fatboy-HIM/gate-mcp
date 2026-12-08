@@ -1,0 +1,19 @@
+[
+  {
+    "id": "2000",
+    "create_time": "1698796810",
+    "create_time_ms": "1698796810000.456",
+    "currency_pair": "GT_USDT",
+    "order_id": "4128442423",
+    "side": "sell",
+    "role": "maker",
+    "amount": "2",
+    "price": "0.5",
+    "fee": "0",
+    "fee_currency": "ETH",
+    "point_fee": "0",
+    "gt_fee": "0.12",
+    "sequence_id": "588018",
+    "text": "t-test"
+  }
+]

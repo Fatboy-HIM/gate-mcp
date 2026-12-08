@@ -1,0 +1,4 @@
+{
+  "label": "IP_FORBIDDEN",
+  "message": "Request IP not in whitelist"
+}

@@ -1,0 +1,20 @@
+{
+  "code": "0",
+  "msg": "",
+  "data": [
+    {
+      "actualDepBlkConfirm": "2",
+      "amt": "0.01",
+      "areaCodeFrom": "",
+      "ccy": "ETH",
+      "chain": "ETH-Ethereum",
+      "depId": "88****30",
+      "from": "",
+      "fromWdId": "",
+      "state": "2",
+      "to": "0xa30d1fab********7CF18C7B6C579",
+      "ts": "1698800000000",
+      "txId": "0xbb22"
+    }
+  ]
+}

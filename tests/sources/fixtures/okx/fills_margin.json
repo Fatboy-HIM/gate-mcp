@@ -1,0 +1,34 @@
+{
+  "code": "0",
+  "msg": "",
+  "data": [
+    {
+      "side": "buy",
+      "fillSz": "10",
+      "fillPx": "60.25",
+      "fillPxVol": "",
+      "fillFwdPx": "",
+      "fee": "0.01",
+      "fillPnl": "0",
+      "ordId": "680800019749904384",
+      "feeRate": "-0.001",
+      "instType": "MARGIN",
+      "fillPxUsd": "",
+      "instId": "SOL-USDT",
+      "clOrdId": "",
+      "posSide": "net",
+      "billId": "680800019754098800",
+      "subType": "1",
+      "fillMarkVol": "",
+      "tag": "",
+      "fillTime": "1699400000000",
+      "execType": "T",
+      "fillIdxPx": "",
+      "tradeId": "744877000",
+      "fillMarkPx": "",
+      "feeCcy": "USDT",
+      "ts": "1699400000001",
+      "tradeQuoteCcy": "USDT"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+ "status": "success",
+ "message": "Fetched balances successfully",
+ "data": [
+  {
+   "id": "960ab09d-cd55-4118-8b6e-c12b340efec3",
+   "profile_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "user_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "currency": "NGN",
+   "name": "Naira",
+   "type": "fiat",
+   "available": {
+    "amount": "0",
+    "currency": "NGN"
+   },
+   "pending": {
+    "amount": "0",
+    "currency": "NGN"
+   },
+   "total": {
+    "amount": "0",
+    "currency": "NGN"
+   }
+  },
+  {
+   "id": "fb891621-0b15-45f5-9b81-ea3995cbf891",
+   "profile_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "user_id": "BUS_jlKUYwF9z1ynQZ98bWbaP",
+   "currency": "USDT",
+   "name": "USD Token",
+   "type": "crypto",
+   "available": {
+    "amount": "0",
+    "currency": "USDT"
+   },
+   "pending": {
+    "amount": "0",
+    "currency": "USDT"
+   },
+   "total": {
+    "amount": "0",
+    "currency": "USDT"
+   }
+  }
+ ],
+ "pagination": {
+  "current_entries_size": 2
+ }
+}

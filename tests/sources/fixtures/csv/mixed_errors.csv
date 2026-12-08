@@ -1,0 +1,10 @@
+Date,Type,Coin,Amount,Fiat Amount,Status,Order Number
+2025-05-01 10:00:00,Buy,USDT,100,"155,000",Completed,A1
+2025-05-01 10:05:00,Sell,USDT,abc,"155,000",Completed,A2
+not a date,Buy,USDT,10,"15,500",Completed,A3
+2025-05-01 10:10:00,Hold,USDT,10,"15,500",Completed,A4
+2025-05-01 10:15:00,Buy,USDT,10,"15,500",Appealing,A5
+2025-05-01 10:20:00,Buy,USDT,0,"0",Completed,A6
+2025-05-01 10:25:00,Buy,USDT,5,"7,750",Completed,A1
+
+2025-05-01 10:30:00,Sell,USDT,5,"7,750",Cancelled,A7

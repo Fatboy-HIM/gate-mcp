@@ -1,0 +1,44 @@
+[
+  {
+    "state": 1,
+    "mode": 1,
+    "name": "other",
+    "user_id": 1,
+    "perms": [
+      {
+        "name": "spot",
+        "read_only": false
+      }
+    ],
+    "ip_whitelist": [],
+    "currency_pairs": [],
+    "key": "zzzz0000zzzz*****",
+    "created_at": 1753030929,
+    "update_at": 1756300567,
+    "last_access": 1753030929
+  },
+  {
+    "state": 1,
+    "mode": 1,
+    "name": "ceeledger",
+    "user_id": 1667201533,
+    "perms": [
+      {
+        "name": "spot",
+        "read_only": true
+      },
+      {
+        "name": "wallet",
+        "read_only": true
+      }
+    ],
+    "ip_whitelist": [
+      "203.0.113.7"
+    ],
+    "currency_pairs": [],
+    "key": "c5dcfbf1f3a7*****",
+    "created_at": 1753897991,
+    "update_at": 1756300567,
+    "last_access": 1753897991
+  }
+]

@@ -1,0 +1,31 @@
+[
+  {
+    "state": 1,
+    "mode": 1,
+    "name": "trader",
+    "user_id": 1,
+    "perms": [
+      {
+        "name": "account",
+        "read_only": false
+      },
+      {
+        "name": "spot",
+        "read_only": false
+      },
+      {
+        "name": "wallet",
+        "read_only": true
+      }
+    ],
+    "ip_whitelist": [],
+    "currency_pairs": [
+      "BTC_USD",
+      "ETH_USD"
+    ],
+    "key": "c5dcfbf1f3a7*****",
+    "created_at": 1753030929,
+    "update_at": 1756300567,
+    "last_access": 1753030929
+  }
+]

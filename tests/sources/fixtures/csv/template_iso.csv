@@ -1,0 +1,4 @@
+date_utc,id,type,side,asset,quantity,quote_asset,quote_quantity,price,fee,fee_asset,status,counterparty,payment_method,payment_reference
+2025-03-01T10:00:00Z,T-1,p2p,buy,USDT,100,NGN,155000,1550,0,USDT,completed,synthetic_seller_a,Bank Transfer,REF-0001
+2025-03-01T11:30:00Z,T-2,p2p,sell,USDT,50.5,NGN,79000.50,1564.35,0.1,USDT,completed,synthetic_buyer_b,OPay,REF-0002
+2025-03-02T09:15:30Z,T-3,deposit,,BTC,0.00150000,,,,,,completed,,,

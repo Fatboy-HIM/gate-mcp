@@ -1,0 +1,21 @@
+[
+  [
+    {
+      "id": "w1879219868",
+      "currency": "USDT",
+      "address": "THISISTESTADDRESSFORGATEPAY",
+      "amount": "4.023",
+      "fee": "0",
+      "txid": "Internal transaction 260594131",
+      "chain": "BSC",
+      "timestamp": "1698900149",
+      "status": "DONE",
+      "withdraw_order_id": "202504211521368538928",
+      "block_number": "1000",
+      "fail_reason": "",
+      "type": "appbankgp",
+      "timestamp2": "1698900149",
+      "memo": ""
+    }
+  ]
+]
