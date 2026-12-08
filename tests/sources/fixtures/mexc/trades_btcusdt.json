@@ -1,0 +1,36 @@
+[
+  {
+    "symbol": "BTCUSDT",
+    "id": "fad2af9e942049b6adbda1a271f990c6",
+    "orderId": "bb41e5663e124046bd9497a3f5692f39",
+    "orderListId": -1,
+    "price": "35000.5",
+    "qty": "0.01",
+    "quoteQty": "350.005",
+    "commission": "0.00001",
+    "commissionAsset": "BTC",
+    "time": 1699000000000,
+    "isBuyer": true,
+    "isMaker": false,
+    "isBestMatch": true,
+    "isSelfTrade": false,
+    "clientOrderId": null
+  },
+  {
+    "symbol": "BTCUSDT",
+    "id": "aa2af9e942049b6adbda1a271f990c6f",
+    "orderId": "bb41e5663e124046bd9497a3f5692f39",
+    "orderListId": -1,
+    "price": "36000",
+    "qty": "0.005",
+    "quoteQty": "180",
+    "commission": "0.09",
+    "commissionAsset": "USDT",
+    "time": 1699200000000,
+    "isBuyer": false,
+    "isMaker": true,
+    "isBestMatch": true,
+    "isSelfTrade": false,
+    "clientOrderId": null
+  }
+]

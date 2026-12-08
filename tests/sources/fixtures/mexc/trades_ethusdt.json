@@ -1,0 +1,19 @@
+[
+  {
+    "symbol": "ETHUSDT",
+    "id": "ee2af9e942049b6adbda1a271f990c6e",
+    "orderId": "bb41e5663e124046bd9497a3f5692f39",
+    "orderListId": -1,
+    "price": "1800.25",
+    "qty": "2",
+    "quoteQty": "3600.5",
+    "commission": "3.6005",
+    "commissionAsset": "USDT",
+    "time": 1699100000000,
+    "isBuyer": true,
+    "isMaker": false,
+    "isBestMatch": true,
+    "isSelfTrade": false,
+    "clientOrderId": null
+  }
+]

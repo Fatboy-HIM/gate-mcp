@@ -1,0 +1,40 @@
+{
+  "makerCommission": null,
+  "takerCommission": null,
+  "buyerCommission": null,
+  "sellerCommission": null,
+  "canTrade": true,
+  "canWithdraw": true,
+  "canDeposit": true,
+  "updateTime": null,
+  "accountType": "SPOT",
+  "balances": [
+    {
+      "asset": "BTC",
+      "free": "0.5",
+      "locked": "0",
+      "available": "0.5"
+    },
+    {
+      "asset": "ETH",
+      "free": "0",
+      "locked": "1.25",
+      "available": "0"
+    },
+    {
+      "asset": "USDT",
+      "free": "0",
+      "locked": "0",
+      "available": "0"
+    },
+    {
+      "asset": "DOGE",
+      "free": "0",
+      "locked": "0",
+      "available": "0"
+    }
+  ],
+  "permissions": [
+    "SPOT"
+  ]
+}

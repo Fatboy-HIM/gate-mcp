@@ -1,0 +1,55 @@
+{
+  "msg": "success",
+  "code": 0,
+  "data": [
+    {
+      "advOrderNo": "a1370592216728096768",
+      "tradableQuantity": 0.9345,
+      "price": 1500.5,
+      "amount": 1402.19,
+      "coinName": "USDT",
+      "state": "DONE",
+      "payTimeLimit": 1699100900000,
+      "side": "SELL",
+      "fiatUnit": "NGN",
+      "createTime": 1699000000000,
+      "paymentInfo": [
+        {
+          "id": 921,
+          "payMethod": 1,
+          "account": "124",
+          "payee": "Ada O"
+        }
+      ],
+      "merchantInfo": {
+        "uid": "1",
+        "nickName": "CoinKing",
+        "memberId": "m1",
+        "greenDiamond": false
+      },
+      "complaining": false,
+      "unreadCount": 0
+    },
+    {
+      "advOrderNo": "a1370592216728096769",
+      "tradableQuantity": 100,
+      "price": 1490,
+      "amount": 149000,
+      "coinName": "USDT",
+      "state": "CANCEL",
+      "payTimeLimit": 1699200900000,
+      "side": "BUY",
+      "fiatUnit": "NGN",
+      "createTime": 1699200000000,
+      "paymentInfo": [],
+      "userInfo": {
+        "account": "x***@y.com",
+        "nickName": "Tunde",
+        "roleType": 0,
+        "enableMerchantApplication": false
+      },
+      "complaining": false,
+      "unreadCount": 0
+    }
+  ]
+}

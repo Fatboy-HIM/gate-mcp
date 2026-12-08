@@ -1,0 +1,33 @@
+{
+  "msg": "success",
+  "code": 0,
+  "data": [
+    {
+      "advOrderNo": "a1370592216728096770",
+      "tradableQuantity": 50,
+      "price": 1510,
+      "amount": 75500,
+      "coinName": "USDT",
+      "state": "PAID",
+      "payTimeLimit": 1699300900000,
+      "side": "BUY",
+      "fiatUnit": "NGN",
+      "createTime": 1699300000000,
+      "paymentInfo": [
+        {
+          "id": 3,
+          "payMethod": 2,
+          "account": "1",
+          "payee": "B"
+        }
+      ],
+      "merchantInfo": {
+        "uid": "2",
+        "nickName": "NairaPlug",
+        "memberId": "m2"
+      },
+      "complaining": true,
+      "unreadCount": 1
+    }
+  ]
+}
