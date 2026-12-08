@@ -50,6 +50,7 @@ class RequestsTransport:
         r = requests.request(
             req.method, req.full_url, headers=req.headers,
             data=req.body.encode() if req.body is not None else None, timeout=timeout,
+            allow_redirects=False,  # never forward signed headers to a redirect target
         )
         return HttpResponse(r.status_code, dict(r.headers), r.text)
 

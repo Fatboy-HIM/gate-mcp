@@ -38,7 +38,7 @@ from typing import Any, Iterator, Optional
 from urllib.parse import urlencode
 
 from ..core.base import Connector
-from ..core.errors import ApiError, AuthError, UnsupportedError
+from ..core.errors import ApiError, AuthError, UnsupportedError, ParseError
 from ..core.http import HttpClient, HttpRequest
 from ..core.models import AuthField, Kind, LedgerEvent, Side, SourceInfo, VerifyResult
 
@@ -82,7 +82,7 @@ def _dec(v: Any) -> Optional[Decimal]:
     try:
         return Decimal(str(v).replace(",", "").strip())
     except InvalidOperation:
-        return None
+        raise ParseError(f"not a number: {str(v)[:40]!r}") from None
 
 
 def _abs(v: Optional[Decimal]) -> Optional[Decimal]:
@@ -142,6 +142,7 @@ class BushaConnector(Connector):
         category="ramp",
     )
     default_base_url = "https://api.busha.io"
+    extra_allowed_hosts = ('api.sandbox.busha.so',)
 
     def __init__(self, credentials, http: Optional[HttpClient] = None, clock=None, base_url=None):
         kwargs = {} if clock is None else {"clock": clock}

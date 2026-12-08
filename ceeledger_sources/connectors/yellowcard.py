@@ -34,6 +34,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Iterator, Mapping, Optional
 from urllib.parse import urlencode
 
+from ..core.parse import strict_decimal
 from ..core.base import Connector
 from ..core.errors import ApiError, AuthError, SourceError, UnsupportedError
 from ..core.http import HttpRequest
@@ -57,12 +58,7 @@ _CHANNEL_LABELS = {"bank": "Bank Transfer", "eft": "Bank Transfer", "momo": "Mob
 
 
 def _dec(v: Any) -> Optional[Decimal]:
-    if v is None or v == "":
-        return None
-    try:
-        return Decimal(str(v))
-    except (InvalidOperation, ValueError):
-        return None
+    return strict_decimal(v)
 
 
 def _ts(s: Any) -> datetime:
@@ -128,6 +124,7 @@ class YellowCardConnector(Connector):
         category="ramp",
     )
     default_base_url = PRODUCTION_URL
+    extra_allowed_hosts = ('sandbox.api.yellowcard.io',)
 
     def __init__(self, credentials, http=None, clock=None, base_url=None):  # type: ignore[no-untyped-def]
         import time

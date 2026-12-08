@@ -26,7 +26,7 @@ from typing import Any, Iterator, Optional
 from urllib.parse import urlencode
 
 from ..core.base import Connector
-from ..core.errors import ApiError, AuthError, RateLimitError, UnsupportedError
+from ..core.errors import ApiError, AuthError, RateLimitError, UnsupportedError, ParseError
 from ..core.http import HttpClient, HttpRequest, HttpResponse
 from ..core.models import AuthField, Kind, LedgerEvent, Side, SourceInfo, VerifyResult
 from ..core.pagination import iter_windows
@@ -48,7 +48,7 @@ def _dec(v: Any) -> Optional[Decimal]:
     try:
         return Decimal(str(v).replace(",", "").strip())
     except InvalidOperation:
-        return None
+        raise ParseError(f"not a number: {str(v)[:40]!r}") from None
 
 
 def _amount(obj: Any) -> Optional[Decimal]:

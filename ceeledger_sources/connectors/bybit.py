@@ -21,6 +21,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Callable, Iterator, Mapping, Optional
 from urllib.parse import urlencode
 
+from ..core.parse import strict_decimal
 from ..core.base import Connector
 from ..core.errors import ApiError, AuthError, RateLimitError, SourceError, SourcePermissionError
 from ..core.http import HttpClient, HttpRequest
@@ -62,12 +63,7 @@ _QUOTES = ("USDT", "USDC", "USDE", "USD1", "EUR", "BRL", "PLN", "TRY", "GBP", "A
 
 
 def _dec(v: Any) -> Optional[Decimal]:
-    if v is None or v == "":
-        return None
-    try:
-        return Decimal(str(v))
-    except InvalidOperation:
-        return None
+    return strict_decimal(v)
 
 
 def _ms(v: Any) -> Optional[datetime]:

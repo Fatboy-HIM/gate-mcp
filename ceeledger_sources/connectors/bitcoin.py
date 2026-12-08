@@ -91,6 +91,7 @@ def _btc(sats: int) -> Decimal:
 # --- connector ---------------------------------------------------------------------------------
 class BitcoinConnector(Connector):
     default_base_url = "https://mempool.space/api"
+    extra_allowed_hosts = ('blockstream.info',)
 
     info = SourceInfo(
         slug="bitcoin",

@@ -24,3 +24,11 @@ class ApiError(SourceError):
 
 class UnsupportedError(SourceError):
     """This connector does not offer that data kind (see SourceInfo.supports)."""
+
+
+class ParseError(SourceError):
+    """The venue returned a value we cannot read (for example an amount that is not a number).
+
+    Raised instead of guessing: a silently dropped amount would turn into a zero in a tax
+    calculation. Callers should quarantine the record and surface it for review.
+    """

@@ -33,7 +33,7 @@ from typing import Any, Iterator, Optional
 from urllib.parse import urlencode, urlsplit
 
 from ..core.base import Connector
-from ..core.errors import ApiError, UnsupportedError
+from ..core.errors import ApiError, UnsupportedError, ParseError
 from ..core.http import HttpClient, HttpRequest, HttpResponse
 from ..core.models import AuthField, Kind, LedgerEvent, Side, SourceInfo, VerifyResult
 from ..core.pagination import iter_windows
@@ -53,7 +53,7 @@ def _dec(v: Any) -> Optional[Decimal]:
     try:
         return Decimal(str(v).replace(",", "").strip())
     except InvalidOperation:
-        return None
+        raise ParseError(f"not a number: {str(v)[:40]!r}") from None
 
 
 def _ts(v: Any) -> Optional[datetime]:

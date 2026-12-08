@@ -31,7 +31,7 @@ from typing import Any, Iterator, Optional
 from urllib.parse import urlencode
 
 from ..core.base import Connector
-from ..core.errors import ApiError, AuthError, SourceError
+from ..core.errors import ApiError, AuthError, SourceError, ParseError
 from ..core.http import HttpClient, HttpRequest, HttpResponse
 from ..core.models import AuthField, Kind, LedgerEvent, SourceInfo, VerifyResult
 
@@ -64,7 +64,7 @@ def _dec(v: Any) -> Optional[Decimal]:
     try:
         return Decimal(str(v).strip())
     except InvalidOperation:
-        return None
+        raise ParseError(f"not a number: {str(v)[:40]!r}") from None
 
 
 def _ts(v: Any) -> Optional[datetime]:

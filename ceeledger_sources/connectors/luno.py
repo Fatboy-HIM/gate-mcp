@@ -23,6 +23,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Iterator, Optional
 from urllib.parse import urlencode
 
+from ..core.parse import strict_decimal
 from ..core.base import Connector
 from ..core.errors import ApiError, AuthError, UnsupportedError
 from ..core.http import HttpClient, HttpRequest, HttpResponse
@@ -36,12 +37,7 @@ _SYMBOL = {"XBT": "BTC"}
 
 
 def _dec(v: Any) -> Optional[Decimal]:
-    if v is None or v == "":
-        return None
-    try:
-        return Decimal(str(v).strip())
-    except InvalidOperation:
-        return None
+    return strict_decimal(v)
 
 
 def _sym(s: Any) -> str:

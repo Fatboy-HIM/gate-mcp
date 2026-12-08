@@ -28,6 +28,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Callable, Iterator, Optional
 from urllib.parse import quote, urlencode
 
+from ..core.parse import strict_decimal
 from ..core.base import Connector
 from ..core.errors import ApiError, AuthError, RateLimitError, SourceError
 from ..core.http import HttpRequest
@@ -69,12 +70,7 @@ _WITHDRAW_STATUS = {6: "completed", 3: "failed", 5: "failed", 1: "cancelled"}  #
 
 def _d(v: Any) -> Optional[Decimal]:
     """Decimal from the exchange's string/int value. Never via float."""
-    if v is None or v == "":
-        return None
-    try:
-        return Decimal(str(v))
-    except InvalidOperation:
-        return None
+    return strict_decimal(v)
 
 
 def _s(v: Any) -> Optional[str]:

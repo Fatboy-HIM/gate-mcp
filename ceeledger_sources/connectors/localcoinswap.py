@@ -33,6 +33,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, Iterator, Optional
 from urllib.parse import urlencode
 
+from ..core.parse import strict_decimal
 from ..core.base import Connector
 from ..core.errors import ApiError, SourceError, UnsupportedError
 from ..core.http import HttpClient, HttpRequest, HttpResponse
@@ -50,12 +51,7 @@ _FAILED = {"BROADCASTING_ESCROW_FAILED", "CRYPTO_ESC_FAILED", "BROADCASTING_RELE
 
 
 def _dec(v: Any) -> Optional[Decimal]:
-    if v is None or v == "":
-        return None
-    try:
-        return Decimal(str(v))
-    except InvalidOperation:
-        return None
+    return strict_decimal(v)
 
 
 def map_status(raw: Any) -> str:

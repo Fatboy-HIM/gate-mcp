@@ -15,9 +15,24 @@ from .http import HttpClient
 from .models import Kind, LedgerEvent, SourceInfo, SyncResult, VerifyResult
 
 
+def _check_base_url(candidate: str, default: str, extra_hosts: "tuple[str, ...]" = ()) -> None:
+    """A custom base URL must be HTTPS and on the connector's own host or a listed official one.
+
+    Signed requests carry the user's API secret. Letting the host be set freely would let a
+    mistyped or malicious URL receive it, so the host is pinned to the connector's own.
+    """
+    from urllib.parse import urlsplit
+
+    cand, dflt = urlsplit(candidate), urlsplit(default)
+    allowed = {(dflt.hostname or "").lower(), *(h.lower() for h in extra_hosts)}
+    if cand.scheme != "https" or not cand.hostname or cand.hostname.lower() not in allowed:
+        raise ValueError(f"base_url must be an https URL on one of {sorted(allowed)}; refusing {cand.hostname!r}")
+
+
 class Connector(ABC):
     info: ClassVar[SourceInfo]
     default_base_url: ClassVar[str] = ""
+    extra_allowed_hosts: ClassVar[tuple[str, ...]] = ()   # other official hosts (sandbox, alternate indexers)
 
     def __init__(
         self,
@@ -29,6 +44,8 @@ class Connector(ABC):
         self.credentials = dict(credentials)
         self.http = http or HttpClient()
         self.clock = clock
+        if base_url:
+            _check_base_url(base_url, self.default_base_url, self.extra_allowed_hosts)
         self.base_url = (base_url or self.default_base_url).rstrip("/")
         missing = [f.name for f in self.info.auth_fields if f.required and not self.credentials.get(f.name)]
         if missing and type(self).__name__ != "_Probe":
