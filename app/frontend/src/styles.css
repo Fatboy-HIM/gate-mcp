@@ -265,9 +265,9 @@ caption { text-align: left; }
 .qitem .what { font-size: var(--step--1); line-height: 1.35; overflow-wrap: anywhere; }
 .qitem .meta { color: var(--muted); font-size: 12.5px; line-height: 1.3; min-height: 17px; }
 .qitem .when { transition: opacity var(--dur-1) var(--ease-out); }
-.qitem .row-actions { position: absolute; right: var(--s-2); bottom: 7px; opacity: 0; pointer-events: none; transition: opacity var(--dur-1) var(--ease-out); }
+.qitem .row-actions { position: absolute; z-index: 2; right: var(--s-2); bottom: 7px; opacity: 0; pointer-events: none; transition: opacity var(--dur-1) var(--ease-out); }
 .qitem:is(:hover, :has(:focus-visible)) .row-actions { opacity: 1; pointer-events: auto; }
-.qitem:is(:hover, :has(:focus-visible)) .when { opacity: 0; }
+.qitem:is(:hover, :has(:focus-visible)) .when { opacity: 0; pointer-events: none; }
 @media (hover: none) { .qitem .row-actions { display: none; } }
 .detail { position: sticky; top: 96px; scroll-margin-top: 110px; }
 .detail .panel-body { animation: panel-in var(--dur-2) var(--ease-out); }

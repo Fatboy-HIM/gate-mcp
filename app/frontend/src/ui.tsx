@@ -21,7 +21,7 @@ export function Empty({ title, children, action }: { title: string; children?: R
   );
 }
 
-const CALLOUT_TITLE = { info: "Note", warn: "Check this", danger: "Problem" } as const;
+const CALLOUT_TITLE = { info: "Note", warn: "Check this", danger: "That did not work" } as const;
 
 /** A notice that says what kind it is in words, so it never depends on colour. Pass role="alert" for errors that appear after an action. */
 export function Callout({ tone = "info", title, role, children }: { tone?: "info" | "warn" | "danger"; title?: string; role?: "alert" | "status"; children?: ReactNode }) {

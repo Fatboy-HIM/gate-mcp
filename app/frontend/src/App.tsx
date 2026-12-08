@@ -106,7 +106,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
           <div className="top">
             <div>
               <h1>{current.l}</h1>
-              <span className="label">{info.name}. You are signed in as {me.username}, {role === "owner" ? "the account owner" : "the accountant"}.</span>
+              <span className="label">{info.name} (signed in as {me.username}, {role === "owner" ? "the account owner" : "the accountant"})</span>
             </div>
             <button className="btn sm" onClick={onSignOut}>Sign out</button>
           </div>

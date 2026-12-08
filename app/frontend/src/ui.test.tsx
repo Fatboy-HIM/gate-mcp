@@ -25,7 +25,7 @@ describe("plural", () => {
 describe("shared pieces", () => {
   it("a callout names its kind in words", () => {
     render(<Callout tone="danger">Check the figures.</Callout>);
-    expect(screen.getByText("Problem")).toBeInTheDocument();
+    expect(screen.getByText("That did not work")).toBeInTheDocument();
   });
   it("an empty state shows a heading, a sentence and an action", () => {
     render(<Empty title="Nothing here" action={<button>Add one</button>}>Add the first item.</Empty>);

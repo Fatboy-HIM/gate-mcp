@@ -55,7 +55,8 @@ export function Accountant({ ws, toast, onChanged }: Props) {
   if (error) return <LoadError what="The accountant desk" error={error} onRetry={reload} />;
   if (!data) return <Loading label="Loading the accountant desk" rows={4} />;
   const { signoff, rules, open_items: open } = data;
-  const toAttest = data.accounts.filter((a) => a.state !== "no_statement" && a.attested !== "attested").length;
+  const withStatement = data.accounts.filter((a) => a.state !== "no_statement");
+  const toAttest = withStatement.filter((a) => a.attested !== "attested").length;
 
   return (
     <div className="stack loose">
@@ -104,7 +105,7 @@ export function Accountant({ ws, toast, onChanged }: Props) {
 
       <Card className="flush">
         <div className="card-pad row between">
-          <div><h3>Bank balances</h3><p className="label">{toAttest === 0 ? "Every balance with a statement has been attested." : `${plural(toAttest, "balance")} still to attest.`}</p></div>
+          <div><h3>Bank balances</h3><p className="label">{withStatement.length === 0 ? "No statement balances have been entered yet, so nothing can be attested." : toAttest === 0 ? "Every balance with a statement has been attested." : `${plural(toAttest, "balance")} still to attest.`}</p></div>
           <a className="btn sm" href="#proof">Open the balance proof</a>
         </div>
         {data.accounts.length === 0 ? (

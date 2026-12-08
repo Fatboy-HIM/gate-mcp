@@ -133,8 +133,8 @@ def gains_report(ws):
         "disposals": [dataclasses.asdict(d) | {"complete": d.complete} for d in comp.disposals],
         "lineage": lineage(comp), "years": years, "shortfall_units": comp.shortfall_units,
         "substituted_rates": [r.on for r in NafemRate.objects.filter(is_substitute=True)],
-        "warnings": ["No effective date is stated in the circular, so first_dollar_year is a setting.",
-                     "Prices must come from an NRS-approved aggregator; no list is published yet."],
+        "warnings": ["The circular states no start date for the dollar-referenced method, so the first year it applies is a setting you can change.",
+                     "Prices must come from an aggregator the NRS has approved, and no list of approved aggregators has been published yet."],
     })
     return to_json(out)
 
@@ -222,7 +222,7 @@ def review_items(ws):
         for d in comp.disposals:
             if d.shortfall_units > 0:
                 items.append({"id": "basis:%s" % d.id, "type": "basis", "severity": "BLOCK", "tx": int(d.id[2:]), "stake": to_kobo(d.gross_ngn * d.shortfall_units / d.units), "when": d.on,
-                              "title": "Sale with no purchase on record", "description": "%s units have no purchase" % d.shortfall_units})
+                              "title": "Sale with no purchase on record", "description": "%s units were sold with no purchase on record." % format(d.shortfall_units.normalize(), "f")})
     for r in balance_proofs(ws):
         if r.get("state") != "no_statement" and r["proof"].state == "differs":
             items.append({"id": "balance:%d" % r["account"], "type": "balance", "severity": "WARN", "tx": None, "stake": abs(r["proof"].difference),
