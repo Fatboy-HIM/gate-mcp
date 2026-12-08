@@ -28,7 +28,7 @@ def handler(req):
     if not req.url.endswith("/trades"):
         return 200, {}
     q = parse_qs(req.query)
-    if not q["from_date"][0].startswith("2026-03-01"):   # only the first 7-day window has data
+    if q["from_date"][0] >= "2026-03-08":   # only the first 7-day window has data
         return 200, []
     return 200, load_fixture("remitano", "trades_buy.json" if q["trade_type"] == ["buy"] else "trades_sell.json")
 
@@ -109,7 +109,7 @@ def test_normalisation_buy_vs_sell_and_exclusions():
 
 def test_trade_returned_under_both_types_gets_no_guessed_side():
     def both(req):
-        if parse_qs(req.query)["from_date"][0].startswith("2026-03-01"):
+        if parse_qs(req.query)["from_date"][0] < "2026-03-08":
             return 200, load_fixture("remitano", "trades_buy.json")
         return 200, []
     c, _ = make(h=both)
