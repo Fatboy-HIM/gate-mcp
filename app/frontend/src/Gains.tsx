@@ -1,88 +1,146 @@
 import { api } from "./api";
 import type { Gains as GainsData } from "./types";
 import { naira, trimUnits, usd } from "./money";
-import { Card, Chip, Empty, useLoad } from "./ui";
+import { Callout, Card, Chip, Empty, Loading, LoadError, formatDate, plural, useLoad } from "./ui";
+
+const METHOD: Record<string, string> = { FIFO: "first in, first out (FIFO)", WAC: "weighted average cost (WAC)" };
 
 export function Gains({ ws }: { ws: number }) {
-  const { data, error } = useLoad(() => api.get<GainsData>(`/workspaces/${ws}/gains/`), [ws]);
-  if (error) return <Card><div role="alert">{error}</div></Card>;
-  if (!data) return <Card>Working out the gains…</Card>;
+  const { data, error, reload } = useLoad(() => api.get<GainsData>(`/workspaces/${ws}/gains/`), [ws]);
+  if (error) return <LoadError what="The gains schedule" error={error} onRetry={reload} />;
+  if (!data) return <Loading label="Working out the gains" rows={4} />;
   if (!data.years) {
     return (
-      <Card>
-        <h2>Gains cannot be worked out yet</h2>
-        {data.missing_rates.length > 0 && <p>No CBN/NAFEM rate on file for: {data.missing_rates.join(", ")}. The app does not guess a rate.</p>}
-        {data.problems.map((p) => <p key={p.tx}>{p.problem}</p>)}
-      </Card>
+      <>
+        <Callout tone="danger" title="Gains cannot be worked out yet">
+          {data.missing_rates.length > 0 && (
+            <p>There is no official CBN (NAFEM) exchange rate on file for {data.missing_rates.map(formatDate).join(", ")}. Cee Ledger does not estimate rates. Ask your administrator to load them.</p>
+          )}
+          {data.problems.map((p) => <p key={p.tx}>Transaction {p.tx}: {p.problem}</p>)}
+          <div className="row"><a className="btn sm" href="#review">Open the review queue</a></div>
+        </Callout>
+      </>
     );
   }
-  const gaps = (data.disposals ?? []).filter((d) => !d.complete);
+  const years = data.years;
+  const disposals = data.disposals ?? [];
+  const gaps = disposals.filter((d) => !d.complete);
+  const latest = years.length ? years.reduce((a, b) => (b.year > a.year ? b : a)) : null;
+  const early = years.filter((y) => y.before_start_year);
+  const warnings = data.warnings ?? [];
   return (
     <>
-      <div className="note">
-        <b>Prototype rules, not tax advice.</b> Dollar-referenced method per NRS Information Circular 2026/21; method {data.method}. {data.warnings?.join(" ")}
-      </div>
+      <p className="lede">
+        Each sale is worked out in US dollars, then converted to naira at the official rate for the day of sale.
+      </p>
+      <Callout tone="warn" title="Draft figures, not tax advice">
+        <p>
+          These figures follow the dollar-referenced method in NRS Information Circular 2026/21, using {METHOD[data.method] ?? data.method} to match sales to purchases.
+          The rules are a prototype and a tax professional has not confirmed them. Have your accountant review every figure before you rely on it.
+        </p>
+        {warnings.length > 0 && <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: "var(--step--1)" }}>{warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
+      </Callout>
       {gaps.length > 0 && (
-        <div className="note bad" role="alert">
-          <b>{trimUnits(data.shortfall_units ?? "0")} units sold with no purchase on record.</b> The gain below leaves that part out and the filing pack is blocked until the purchase is added.
-        </div>
+        <Callout tone="danger" title="Some sales have no purchase on record" role="alert">
+          <p>
+            {trimUnits(data.shortfall_units ?? "0")} units were sold without a recorded purchase. The gains below leave them out, and the filing pack stays blocked until the purchase is added.
+            Affected: {gaps.map((d) => `${trimUnits(d.shortfall_units)} ${d.asset} sold on ${formatDate(d.on)}`).join("; ")}.
+          </p>
+          <div className="row"><a className="btn sm" href="#review">Open the review queue</a></div>
+        </Callout>
       )}
-      <Card>
-        <h2>By year</h2>
-        {data.years.length === 0 ? <Empty title="No disposals yet" /> : (
-          <div className="tablewrap">
-            <table>
-              <thead><tr><th>Year</th><th className="r">Net gain</th><th className="r">Loss used</th><th className="r">Loss carried on</th><th className="r">Taxable gain</th><th className="r">Extra tax</th><th className="r">1% withholding</th><th className="r">Balance to pay</th></tr></thead>
-              <tbody>
-                {data.years.map((y) => (
-                  <tr key={y.year}>
-                    <td>{y.year} {y.before_start_year && <Chip t="warn">Before the start year</Chip>}</td>
-                    <td className="r num">{naira(y.net_ngn)}</td><td className="r num">{naira(y.loss_used_ngn)}</td><td className="r num">{naira(y.loss_carried_ngn)}</td>
-                    <td className="r num">{naira(y.taxable_gain_ngn)}</td><td className="r num">{naira(y.extra_tax_ngn)}</td>
-                    <td className="r num">−{naira(y.expected_wht_ngn)}</td><td className="r num"><b>{naira(y.balance_ngn)}</b></td>
+      {latest && (
+        <section className="grid3" aria-label={`Summary for ${latest.year}`}>
+          <Card className="stat tight"><span className="label">Net gain in {latest.year}</span><span className="big num">{naira(latest.net_ngn, 0)}</span></Card>
+          <Card className="stat tight"><span className="label">Extra tax from gains in {latest.year}</span><span className="big num">{naira(latest.extra_tax_ngn, 0)}</span></Card>
+          <Card className="stat tight raised"><span className="label">Balance to pay for {latest.year}</span><span className="big num">{naira(latest.balance_ngn, 0)}</span></Card>
+        </section>
+      )}
+      <section className="stack tight" aria-labelledby="by-year">
+        <h2 id="by-year">By year</h2>
+        {years.length === 0 ? (
+          <Empty title="No sales yet">Once a sale is recorded, the gain for its year appears here.</Empty>
+        ) : (
+          <>
+            <div className="tablewrap sticky-first">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Year</th><th className="r">Net gain</th><th className="r">Loss used</th><th className="r">Loss carried forward</th>
+                    <th className="r">Taxable gain</th><th className="r">Extra tax</th><th className="r">1% withholding</th><th className="r">Balance to pay</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {years.map((y) => (
+                    <tr key={y.year}>
+                      <td>
+                        <b className="num">{y.year}</b>
+                        {y.before_start_year && <div><Chip t="warn">Before {data.first_dollar_year}</Chip></div>}
+                      </td>
+                      <td className="r num">{naira(y.net_ngn)}</td><td className="r num">{naira(y.loss_used_ngn)}</td><td className="r num">{naira(y.loss_carried_ngn)}</td>
+                      <td className="r num">{naira(y.taxable_gain_ngn)}</td><td className="r num">{naira(y.extra_tax_ngn)}</td>
+                      <td className="r num">{naira(y.expected_wht_ngn)}</td><td className="r num"><b>{naira(y.balance_ngn)}</b></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="label">
+              Extra tax is the increase in personal income tax caused by the gains. 1% withholding is the amount expected to have been deducted at source.
+              Balance to pay is extra tax less that withholding, and is never below nil.
+              {early.length > 0 && ` Years marked Before ${data.first_dollar_year} fall before the dollar-referenced method applies, so ask your accountant to review them.`}
+            </p>
+          </>
         )}
-      </Card>
-      <Card>
-        <h2>Each sale</h2>
-        <div className="tablewrap">
+      </section>
+      <section className="stack tight" aria-labelledby="by-sale">
+        <h2 id="by-sale">Each sale</h2>
+        <div className="tablewrap sticky-first">
           <table>
-            <thead><tr><th>Sold</th><th className="r">Units</th><th className="r">Proceeds</th><th className="r">Cost</th><th className="r">Gain in USD</th><th className="r">Rate used</th><th className="r">Gain in naira</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Sold on</th><th className="r">Quantity</th><th className="r">Proceeds (USD)</th><th className="r">Cost (USD)</th>
+                <th className="r">Gain (USD)</th><th className="r">Rate (₦ per $)</th><th className="r">Gain (₦)</th>
+              </tr>
+            </thead>
             <tbody>
-              {(data.disposals ?? []).map((d) => (
+              {disposals.map((d) => (
                 <tr key={d.id}>
-                  <td className="num">{d.on}</td><td className="r num">{trimUnits(d.units)} {d.asset}</td><td className="r num">{usd(d.proceeds_usd)}</td><td className="r num">{usd(d.cost_usd)}</td>
+                  <td className="num">{formatDate(d.on)}{!d.complete && <div><Chip t="bad">Cost missing</Chip></div>}</td>
+                  <td className="r num">{trimUnits(d.units)} {d.asset}</td><td className="r num">{usd(d.proceeds_usd)}</td><td className="r num">{usd(d.cost_usd)}</td>
                   <td className="r num">{usd(d.gain_usd)}</td>
-                  <td className="r num">{naira(d.rate)}{d.rate_carried && <div className="label">carried from {d.rate_date}</div>}</td>
+                  <td className="r num">{naira(d.rate)}{d.rate_carried && <div className="label">carried from {formatDate(d.rate_date)}</div>}</td>
                   <td className="r num"><b>{naira(d.gain_ngn)}</b></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </Card>
-      <Card>
-        <h2>Where each coin came from</h2>
-        <div className="tablewrap">
+      </section>
+      <section className="stack tight" aria-labelledby="by-lot">
+        <h2 id="by-lot">Purchase lots</h2>
+        <p className="label">Each lot is one purchase. The last column shows which sales used it, so every sale can be traced to what it cost.</p>
+        <div className="tablewrap sticky-first">
           <table>
-            <thead><tr><th>Lot</th><th className="r">Bought</th><th className="r">Cost</th><th className="r">Sold</th><th className="r">Still held</th><th>Sold on</th></tr></thead>
+            <thead>
+              <tr><th>Lot</th><th className="r">Bought</th><th className="r">Cost (USD)</th><th className="r">Sold</th><th className="r">Still held</th><th>Used by</th></tr>
+            </thead>
             <tbody>
               {(data.lineage ?? []).map((l) => (
                 <tr key={l.lot}>
-                  <td className="num"><b>{l.lot}</b> · {l.acquired}</td>
+                  <td><b>{l.lot}</b><div className="label num">{formatDate(l.acquired)}</div></td>
                   <td className="r num">{trimUnits(l.units)} {l.asset}</td><td className="r num">{usd(l.cost_usd)}</td>
                   <td className="r num">{trimUnits(l.sold)}</td><td className="r num">{trimUnits(l.remaining)}</td>
-                  <td className="label">{l.used_by.length ? l.used_by.map((u) => `${u.on}: ${trimUnits(u.units)} (cost ${usd(u.cost_usd)})`).join("; ") : "Not sold yet"}</td>
+                  <td className="label">{l.used_by.length
+                    ? l.used_by.map((u) => <div key={u.sale + u.on}>{formatDate(u.on)}: {trimUnits(u.units)} for {usd(u.cost_usd)}</div>)
+                    : "Not sold yet"}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-      </Card>
+      </section>
+      <p className="label">{plural(disposals.length, "sale")} across {plural(years.length, "year")}, worked out under rules {data.rulepack}.</p>
     </>
   );
 }

@@ -1,19 +1,32 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import type { BatchResult, ReviewItem, ReviewResponse } from "./types";
 import { naira } from "./money";
 import { BATCHABLE, TYPE_LABEL } from "./review";
 import { BatchBar } from "./BatchBar";
-import { Card, Chip, Empty, message, useLoad } from "./ui";
+import { Chip, Empty, Loading, LoadError, formatDate, message, plural, prefersReducedMotion, useFlip, useLoad } from "./ui";
 
 const WHY: Record<ReviewItem["type"], string> = {
-  sale: "A sale has no bank credit linked to it. A tax professional will ask where the naira went, and a link is the evidence.",
-  debit: "This debit has no category, so we cannot tell if it is a business cost, personal spending or a transfer.",
-  rate: "There is no CBN/NAFEM rate for this date, and the app will not guess one. Ask your administrator to load the rate, or load a disclosed substitute.",
-  basis: "A sale used units that no purchase on record covers. The app does not assume a cost of zero. Add the missing purchase or import the exchange history.",
-  balance: "The opening balance plus every movement we hold does not equal the bank statement. Open Balance proof to find the gap and record a reason.",
-  rules: "The tax rules used here have not been confirmed by a tax professional.",
+  sale: "This crypto sale has no bank credit linked to it. Without one, nothing shows where the naira went, and a tax reviewer will ask.",
+  debit: "This bank debit has no category, so the books cannot say whether it is a business cost, personal spending or a transfer between your own accounts.",
+  rate: "There is no official CBN (NAFEM) exchange rate on file for this date, and Cee Ledger does not estimate one.",
+  basis: "A sale used coins that no recorded purchase covers. Cee Ledger does not assume a cost of zero, so the gain on this sale is left out until the purchase is added.",
+  balance: "The opening balance plus every movement on record does not equal the bank statement.",
+  rules: "The tax rules in use have not been confirmed by a tax professional, so every figure stays unverified until they are.",
 };
+
+const NEXT: Record<ReviewItem["type"], string> = {
+  sale: "Link it to a bank credit. Link exact match works when one unlinked credit has the same amount and arrives the same day or the next. Otherwise the sale stays here for you to check.",
+  debit: "Mark it as a business expense, or leave it here until you know what it was.",
+  rate: "Ask your administrator to load the rate for this date, or to load a substitute rate and disclose it as one.",
+  basis: "Add the missing purchase, or import the exchange history that contains it.",
+  balance: "Open Balance proof to see the difference and record a reason for it.",
+  rules: "Your accountant confirms the rules on the Sign-off page.",
+};
+
+/** The line a person recognises the item by: the bank narration for sales and debits, the server title for the rest. */
+const headline = (i: ReviewItem) => (i.type === "sale" || i.type === "debit" ? i.description || i.title : i.title);
+const sev = (i: ReviewItem) => (i.severity === "BLOCK" ? "Blocks pack" : "Warning");
 
 export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owner" | "accountant"; toast: (m: string) => void; onChanged: () => void }) {
   const { data, error, reload } = useLoad(() => api.get<ReviewResponse>(`/workspaces/${ws}/review/`), [ws]);
@@ -21,13 +34,17 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
   const [chk, setChk] = useState<Record<string, boolean>>({});
   const [sel, setSel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const queueRef = useRef<HTMLUListElement>(null);
+  const detailRef = useRef<HTMLElement>(null);
   const items = data?.items ?? [];
   const list = useMemo(() => items.filter((i) => filter === "all" || (filter === "block" ? i.severity === "BLOCK" : i.severity === "WARN")), [items, filter]);
+  useFlip(queueRef, list.map((i) => i.id).join("|"));
   const batchable = list.filter((i) => BATCHABLE.has(i.type));
   const allSel = batchable.length > 0 && batchable.every((i) => chk[i.id]);
   const picked = list.filter((i) => chk[i.id] && BATCHABLE.has(i.type));
   const cur = list.find((i) => i.id === sel) ?? list[0];
   const canAct = role === "owner";
+  const blocking = items.filter((i) => i.severity === "BLOCK").length;
 
   async function run(action: "link_exact" | "categorise", ids: number[]) {
     setBusy(true);
@@ -35,10 +52,13 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
       const body = action === "categorise" ? { action, ids, note: "Categorised as business expense" } : { action, ids };
       if (action === "link_exact") {
         const r = await api.post<BatchResult>(`/workspaces/${ws}/review/batch/`, body);
-        toast(`Linked ${r.linked} exact match${r.linked === 1 ? "" : "es"}.${r.left_for_review.length ? ` ${r.left_for_review.length} left in the queue for you to check.` : ""}`);
+        const left = r.left_for_review.length;
+        toast(r.linked === 0
+          ? `No exact match found. ${left === 1 ? "The sale stays" : "The sales stay"} in the queue for you to check.`
+          : `Linked ${plural(r.linked, "exact match", "exact matches")}.${left ? ` ${left} left in the queue for you to check.` : ""}`);
       } else {
         const r = await api.post<{ categorised: number }>(`/workspaces/${ws}/review/batch/`, body);
-        toast(`Categorised ${r.categorised} debit${r.categorised === 1 ? "" : "s"} as business expense.`);
+        toast(`Marked ${plural(r.categorised, "debit")} as business expense.`);
       }
       setChk({});
       reload();
@@ -50,69 +70,118 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
     }
   }
 
-  if (error) return <Card><div role="alert">{error}</div></Card>;
-  if (!data) return <Card>Loading the review queue…</Card>;
+  function choose(id: string) {
+    setSel(id);
+    // On a narrow screen the detail sits below the list, so bring it into view.
+    if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 820px)").matches) {
+      detailRef.current?.scrollIntoView?.({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
+    }
+  }
+
+  if (error) return <LoadError what="The review queue" error={error} onRetry={reload} />;
+  if (!data) return <Loading label="Loading the review queue" rows={4} />;
   return (
     <>
-      <Card>
-        <div style={{ display: "flex", gap: 20, flexWrap: "wrap", alignItems: "center", justifyContent: "space-between" }}>
-          <div>
-            <div className="label">Naira still unexplained</div>
-            <div className="big num">{naira(data.total_stake_ngn, 0)}</div>
-            <div className="label">{items.length} item{items.length === 1 ? "" : "s"} left. Each transaction is counted once.</div>
-          </div>
-          <div className="seg" role="group" aria-label="Filter">
-            {([["all", "All"], ["block", "Blocks pack"], ["warn", "Warnings"]] as const).map(([k, l]) => (
-              <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>
-            ))}
-          </div>
+      <p className="lede">
+        These are the transactions the books cannot yet explain. Items marked Blocks pack must be cleared before the filing pack can be prepared.
+        The filing pack is the set of figures your accountant approves before the return is filed. Amounts are the value of the transactions, not tax owed.
+      </p>
+      <section className="summary" aria-label="Review summary">
+        <div>
+          <div className="label">Value of flagged transactions</div>
+          <div className="big num">{naira(data.total_stake_ngn, 0)}</div>
         </div>
-      </Card>
-      {!cur ? (
-        <Empty title="Nothing to review">Every flagged item is resolved. Open Sign-off to prepare the return.</Empty>
+        <div className="label">
+          {items.length === 0 ? "No items open." : `${plural(items.length, "item")} open, ${blocking} blocking the pack. Each transaction counts once.`}
+        </div>
+      </section>
+      {items.length === 0 ? (
+        <Empty title="Nothing to review" action={<a className="btn gold" href="#signoff">Go to sign-off</a>}>
+          Every flagged item is resolved. The next step is to prepare the filing pack.
+        </Empty>
       ) : (
         <div className="rec">
-          <ul className="queue" aria-label="Items to review">
-            {canAct && batchable.length > 0 && (
-              <li className="selrow">
-                <label>
-                  <input type="checkbox" checked={allSel} onChange={() => setChk(allSel ? {} : Object.fromEntries(batchable.map((i) => [i.id, true])))} />
-                  Select all {batchable.length} that can be handled together
-                </label>
-              </li>
-            )}
-            {list.map((i) => (
-              <li key={i.id} className="row">
-                {canAct && BATCHABLE.has(i.type) ? (
-                  <label className="pick">
-                    <input type="checkbox" checked={!!chk[i.id]} onChange={() => setChk((c) => ({ ...c, [i.id]: !c[i.id] }))} aria-label={`Select ${TYPE_LABEL[i.type].toLowerCase()}: ${i.description || i.title}`} />
-                  </label>
-                ) : <span className="pick" />}
-                <button className="item" aria-pressed={cur.id === i.id} onClick={() => setSel(i.id)}>
-                  <span style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <b className="num">{i.stake ? naira(i.stake, 0) : "No amount"}</b>
-                    <Chip t={i.severity === "BLOCK" ? "bad" : "warn"}>{i.severity === "BLOCK" ? "Blocks pack" : "Warning"}</Chip>
-                  </span>
-                  <span className="label">{TYPE_LABEL[i.type]} · {i.description || i.title}{i.when ? ` · ${i.when}` : ""}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <Card>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 6 }}>
-              <Chip t="gold">{TYPE_LABEL[cur.type]}</Chip>
-              <Chip t={cur.severity === "BLOCK" ? "bad" : "warn"}>{cur.severity === "BLOCK" ? "Blocks the filing pack" : "Warning"}</Chip>
+          <div className="stack tight">
+            <div className="seg fill" role="group" aria-label="Filter the queue">
+              {([["all", "All", items.length], ["block", "Blocks pack", blocking], ["warn", "Warnings", items.length - blocking]] as const).map(([k, l, n]) => (
+                <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l} <span className="num">{n}</span></button>
+              ))}
             </div>
-            <h2>{cur.title}</h2>
-            {cur.stake && <div className="label num">{cur.description} · {naira(cur.stake)}</div>}
-            <h3 style={{ margin: "14px 0 4px" }}>Why this is flagged</h3>
-            <p style={{ margin: 0 }}>{WHY[cur.type]}</p>
-            {canAct && cur.type === "sale" && cur.tx != null && (
-              <div style={{ marginTop: 12 }}>
-                <button className="btn gold" disabled={busy} onClick={() => run("link_exact", [cur.tx as number])}>Link if there is one exact match</button>
-              </div>
+            {list.length === 0 ? (
+              <Empty title="No items in this filter" action={<button className="btn" onClick={() => setFilter("all")}>Show all items</button>}>
+                Nothing here is marked {filter === "block" ? "Blocks pack" : "Warning"} right now.
+              </Empty>
+            ) : (
+              <ul className="queue" ref={queueRef} style={{ position: "relative" }} aria-label="Items to review">
+                {canAct && batchable.length > 0 && (
+                  <li className="selrow">
+                    <label>
+                      <input type="checkbox" checked={allSel} onChange={() => setChk(allSel ? {} : Object.fromEntries(batchable.map((i) => [i.id, true])))} />
+                      Select all {batchable.length} that can be handled together
+                    </label>
+                  </li>
+                )}
+                {list.map((i) => (
+                  <li key={i.id} className={"qrow" + (cur?.id === i.id ? " current" : "")} data-flip={i.id}>
+                    {canAct && BATCHABLE.has(i.type) ? (
+                      <label className="pick">
+                        <input type="checkbox" checked={!!chk[i.id]} onChange={() => setChk((c) => ({ ...c, [i.id]: !c[i.id] }))} aria-label={`Select ${TYPE_LABEL[i.type].toLowerCase()}: ${headline(i)}`} />
+                      </label>
+                    ) : <span className="pick" />}
+                    <div className="qitem">
+                      <button className="item" aria-current={cur?.id === i.id ? "true" : undefined} onClick={() => choose(i.id)}>
+                        <span className="line">
+                          <b className="num">{i.stake ? naira(i.stake, 0) : "No amount"}</b>
+                          <Chip t={i.severity === "BLOCK" ? "bad" : "warn"}>{sev(i)}</Chip>
+                        </span>
+                        <span className="what">{headline(i)}</span>
+                        <span className="meta line"><span>{TYPE_LABEL[i.type]}</span><span className="when num">{formatDate(i.when)}</span></span>
+                      </button>
+                      {canAct && (i.type === "sale" || i.type === "debit") && i.tx != null && (
+                        <span className="row-actions">
+                          <button
+                            className="btn sm"
+                            disabled={busy}
+                            aria-label={`${i.type === "sale" ? "Link exact match" : "Mark as business expense"}: ${headline(i)}`}
+                            onClick={() => run(i.type === "sale" ? "link_exact" : "categorise", [i.tx as number])}
+                          >
+                            {i.type === "sale" ? "Link exact match" : "Mark as business expense"}
+                          </button>
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
             )}
-          </Card>
+          </div>
+          {cur && (
+            <section className="card raised detail" ref={detailRef} aria-label="Selected item">
+              <div className="panel-body" key={cur.id}>
+                <div className="row" style={{ ["--gap" as string]: "8px" }}>
+                  <Chip t="gold">{TYPE_LABEL[cur.type]}</Chip>
+                  <Chip t={cur.severity === "BLOCK" ? "bad" : "warn"}>{cur.severity === "BLOCK" ? "Blocks the filing pack" : "Warning"}</Chip>
+                </div>
+                <h2>{headline(cur)}</h2>
+                <dl className="dl">
+                  {cur.stake && <div><dt>Transaction value</dt><dd className="num">{naira(cur.stake)}</dd></div>}
+                  {cur.when && <div><dt>Date</dt><dd className="num">{formatDate(cur.when)}</dd></div>}
+                  {cur.description && !["sale", "debit", "rate"].includes(cur.type) && <div><dt>Detail</dt><dd>{cur.description}</dd></div>}
+                  <div><dt>Why it is flagged</dt><dd>{WHY[cur.type]}</dd></div>
+                  <div><dt>What to do</dt><dd>{NEXT[cur.type]}</dd></div>
+                </dl>
+                {cur.tx != null && (cur.type === "sale" || cur.type === "debit") && (
+                  canAct ? (
+                    <div className="row" style={{ marginTop: 16 }}>
+                      <button className="btn gold" disabled={busy} onClick={() => run(cur.type === "sale" ? "link_exact" : "categorise", [cur.tx as number])}>
+                        {cur.type === "sale" ? "Link exact match" : "Mark as business expense"}
+                      </button>
+                    </div>
+                  ) : <p className="label" style={{ marginTop: 16 }}>The account owner links and categorises items. You can review them here.</p>
+                )}
+              </div>
+            </section>
+          )}
         </div>
       )}
       {canAct && picked.length > 0 && (

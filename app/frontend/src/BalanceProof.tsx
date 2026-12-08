@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "./api";
 import type { ProofRow, Role } from "./types";
 import { naira } from "./money";
-import { Card, Chip, message, useLoad } from "./ui";
+import { Callout, Card, Chip, Empty, Field, Loading, LoadError, formatDate, message, plural, useLoad } from "./ui";
 
 const REASONS = [
   "A bank charge is missing from the imported file",
@@ -30,87 +30,135 @@ export function BalanceProof({ ws, role, toast, onChanged }: { ws: number; role:
       toast(message(e));
     }
   }
+  function toggle(account: number) {
+    setOpen(open === account ? null : account);
+    setStmt("");
+    setNote("");
+  }
 
-  if (error) return <Card><div role="alert">{error}</div></Card>;
-  if (!data) return <Card>Loading balances…</Card>;
+  if (error) return <LoadError what="The balance proof" error={error} onRetry={reload} />;
+  if (!data) return <Loading label="Loading account balances" rows={4} />;
   const tested = data.filter((r) => r.proof);
   const ready = tested.filter((r) => r.proof!.state !== "differs" && r.attested !== "attested");
   return (
     <>
-      <div className="note">
-        <b>What this proves.</b> If the opening balance plus every movement we hold equals the bank statement, nothing is missing or doubled for that account.
-        It does not prove each line is correct. Crypto wallets are not tested here yet.
-      </div>
-      <div className="tablewrap">
-        <table>
-          <thead><tr><th>Account</th><th className="r">Opening</th><th className="r">In</th><th className="r">Out</th><th className="r">We expect</th><th className="r">Statement</th><th className="r">Difference</th><th>Result</th><th>Accountant</th></tr></thead>
-          <tbody>
-            {data.map((r) => (
-              <FragmentRow key={r.account} r={r} open={open === r.account} onToggle={() => setOpen(open === r.account ? null : r.account)}>
-                {r.proof && (
-                  <div style={{ display: "grid", gap: 12 }}>
-                    {r.proof.state === "differs" && role !== "owner" && <p style={{ margin: 0 }}>The owner enters the statement balance. Record a reason below if the difference is understood.</p>}
-                    {role === "owner" && (
-                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "end" }}>
-                        <div>
-                          <label className="label" htmlFor={`st-${r.account}`} style={{ display: "block" }}>Closing balance on the statement (₦)</label>
-                          <input id={`st-${r.account}`} className="field num" inputMode="decimal" placeholder={r.proof.statement} value={stmt} onChange={(e) => setStmt(e.target.value)} />
-                        </div>
-                        <button className="btn" onClick={() => act("Statement balance updated. Earlier attestations no longer count.", () => api.post(`/workspaces/${ws}/balance-proof/statement/`, { account: r.account, as_of: r.as_of, closing: stmt.trim() }).then(() => setStmt("")))}>Update statement balance</button>
-                      </div>
-                    )}
-                    {r.proof.state === "differs" && (
-                      <div style={{ display: "grid", gap: 8, maxWidth: 520 }}>
-                        <label className="label" htmlFor="why-sel">Reason</label>
-                        <select id="why-sel" className="field" value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((x) => <option key={x}>{x}</option>)}</select>
-                        <label className="label" htmlFor="why-note">Note{reason === OTHER ? " (required)" : " (optional)"}</label>
-                        <input id="why-note" className="field" value={note} onChange={(e) => setNote(e.target.value)} />
-                        <div><button className="btn gold" disabled={reason === OTHER && note.trim().length < 5} onClick={() => act("Reason recorded. The difference stays visible until the books agree.", () => api.post(`/workspaces/${ws}/balance-proof/explain/`, { account: r.account, reason, note: note.trim() }))}>Record the reason</button></div>
-                      </div>
-                    )}
-                    {r.reason && r.proof.state === "explained" && <p className="label" style={{ margin: 0 }}>Reason recorded by {r.reason.by}: {r.reason.reason}{r.reason.note ? `. ${r.reason.note}` : ""}.</p>}
-                    {r.attested === "stale" && <div className="note" role="status">The numbers changed after {r.attested_by} attested. Attest again once the difference is understood.</div>}
+      <p className="lede">
+        A balance proof checks one account against its bank statement. Cee Ledger takes the opening balance, adds every credit and subtracts every debit it holds,
+        and compares the result with the closing balance on the statement. If they agree, nothing is missing or counted twice in that account.
+      </p>
+      <Callout tone="info" title="What this does not prove">
+        <p>It does not show that each line is correct. Crypto wallets are not tested here yet.</p>
+      </Callout>
+      {data.length === 0 && <Empty title="No bank accounts yet">Add a bank account and import its statement, then come back to test it.</Empty>}
+      {data.map((r) => {
+        const p = r.proof;
+        if (!p) {
+          return (
+            <Card key={r.account}>
+              <div className="proof-head"><h3>{r.name}</h3><Chip t="mute">Not tested</Chip></div>
+              <p className="label" style={{ marginTop: 8 }}>There is no statement balance for this account yet. The account owner adds the closing balance from the bank statement so the account can be tested.</p>
+            </Card>
+          );
+        }
+        const isOpen = open === r.account;
+        const result = p.state === "agrees" ? <Chip t="ok">Agrees with statement</Chip> : p.state === "explained" ? <Chip t="info">Differs, reason recorded</Chip> : <Chip t="warn">Differs from statement</Chip>;
+        const att = r.attested === "attested" ? <Chip t="ok">Attested by {r.attested_by}</Chip> : r.attested === "stale" ? <Chip t="warn">Attestation out of date</Chip> : <Chip t="mute">Not attested</Chip>;
+        const nil = p.difference === "0.00";
+        return (
+          <Card key={r.account} className={p.state === "differs" ? "raised" : ""}>
+            <div className="proof-head">
+              <div>
+                <h3>{r.name}</h3>
+                {r.as_of && <div className="label">Statement balance as at {formatDate(r.as_of)}</div>}
+              </div>
+              <div className="row" style={{ ["--gap" as string]: "6px" }}>{result}{att}</div>
+            </div>
+            <dl className="recon" style={{ marginTop: 16 }}>
+              <div><dt>Opening balance</dt><dd>{naira(p.opening)}</dd></div>
+              <div><dt>Money in</dt><dd>{naira(p.money_in)}</dd></div>
+              <div><dt>Money out</dt><dd>−{naira(p.money_out)}</dd></div>
+              <div><dt>Expected closing</dt><dd>{naira(p.expected)}</dd></div>
+              <div><dt>Statement balance</dt><dd>{naira(p.statement)}</dd></div>
+              <div className={nil ? "" : "differs"}><dt>Difference</dt><dd>{nil ? "None" : naira(p.difference)}</dd></div>
+            </dl>
+            {r.reason && p.state === "explained" && (
+              <p className="label" style={{ marginTop: 12 }}>Reason recorded by {r.reason.by}: {r.reason.reason}{r.reason.note ? `. ${r.reason.note}` : "."}</p>
+            )}
+            {r.attested === "stale" && (
+              <div className="note" role="status" style={{ marginTop: 12 }}>The figures changed after {r.attested_by} attested. Attest again once the difference is understood.</div>
+            )}
+            {(role === "owner" || p.state === "differs") && (
+              <div className="row" style={{ marginTop: 12 }}>
+                <button className="btn sm" aria-expanded={isOpen} aria-controls={`proof-${r.account}`} onClick={() => toggle(r.account)}>
+                  {isOpen ? "Close" : role === "owner" ? "Update statement or record a reason" : "Record a reason"}
+                </button>
+              </div>
+            )}
+            {isOpen && (
+              <div className="proof-actions" id={`proof-${r.account}`}>
+                {role !== "owner" && <p className="label">The account owner enters the statement balance. Anyone can record a reason once the difference is understood.</p>}
+                {role === "owner" && (
+                  <div className="row top" style={{ ["--gap" as string]: "10px" }}>
+                    <div style={{ flex: "1 1 240px", maxWidth: 360 }}>
+                      <Field label="Closing balance on the statement (₦)" hint="Digits and a decimal point only, for example 1250000.00.">
+                        {(f) => <input {...f} className="field num" inputMode="decimal" placeholder={p.statement} value={stmt} onChange={(e) => setStmt(e.target.value)} />}
+                      </Field>
+                    </div>
+                    <button
+                      className="btn"
+                      style={{ marginTop: 22 }}
+                      disabled={!stmt.trim()}
+                      onClick={() => act("Statement balance updated. Earlier attestations no longer count.", () => api.post(`/workspaces/${ws}/balance-proof/statement/`, { account: r.account, as_of: r.as_of, closing: stmt.trim() }).then(() => setStmt("")))}
+                    >
+                      Update statement balance
+                    </button>
                   </div>
                 )}
-              </FragmentRow>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <Card>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap", justifyContent: "space-between" }}>
-          <div>
+                {p.state === "differs" && (
+                  <div className="stack" style={{ maxWidth: 520 }}>
+                    <Field label="Reason for the difference">
+                      {(f) => <select {...f} className="field" value={reason} onChange={(e) => setReason(e.target.value)}>{REASONS.map((x) => <option key={x}>{x}</option>)}</select>}
+                    </Field>
+                    <Field label={reason === OTHER ? "Note (required)" : "Note (optional)"} hint={reason === OTHER ? "At least 5 characters." : undefined}>
+                      {(f) => <input {...f} className="field" value={note} onChange={(e) => setNote(e.target.value)} />}
+                    </Field>
+                    <div>
+                      <button
+                        className="btn gold"
+                        disabled={reason === OTHER && note.trim().length < 5}
+                        onClick={() => act("Reason recorded. The difference stays visible until the books agree.", () => api.post(`/workspaces/${ws}/balance-proof/explain/`, { account: r.account, reason, note: note.trim() }))}
+                      >
+                        Record reason
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+        );
+      })}
+      <Card className="raised">
+        <div className="row between">
+          <div className="grow" style={{ minWidth: 240 }}>
             <h3>Attest the balances</h3>
-            <span className="label">{role === "accountant" ? (ready.length ? `${ready.length} can be attested now. Differences need a reason first.` : "Nothing is waiting to be attested.") : "Only your accountant can attest."}</span>
+            <p className="label">
+              Attesting means the accountant confirms that an account agrees with its statement, or that the difference is understood.
+              If the books or the statement change afterwards, the attestation goes out of date.
+            </p>
+            <p className="label">
+              {role === "accountant"
+                ? ready.length ? `${plural(ready.length, "account")} can be attested now. An account with a difference needs a reason first.` : "No accounts are waiting to be attested."
+                : "Only your accountant can attest."}
+            </p>
           </div>
           {role === "accountant" && (
-            <button className="btn gold" disabled={ready.length === 0} onClick={() => act(`Attested ${ready.length}.`, () => api.post(`/workspaces/${ws}/balance-proof/attest/`, { accounts: ready.map((r) => r.account) }))}>
-              Attest {ready.length || ""} balance{ready.length === 1 ? "" : "s"}
+            <button className="btn gold" disabled={ready.length === 0} onClick={() => act(`Attested ${plural(ready.length, "balance")}.`, () => api.post(`/workspaces/${ws}/balance-proof/attest/`, { accounts: ready.map((r) => r.account) }))}>
+              {ready.length ? `Attest ${plural(ready.length, "balance")}` : "Attest balances"}
             </button>
           )}
         </div>
       </Card>
-    </>
-  );
-}
-
-function FragmentRow({ r, open, onToggle, children }: { r: ProofRow; open: boolean; onToggle: () => void; children: React.ReactNode }) {
-  const p = r.proof;
-  if (!p) {
-    return <tr><td>{r.name}</td><td colSpan={8} className="label">No statement balance yet. The owner adds one to test this account.</td></tr>;
-  }
-  const diff = p.difference;
-  const chip = p.state === "agrees" ? <Chip t="ok">Agrees</Chip> : p.state === "explained" ? <Chip t="info">Differs, reason recorded</Chip> : <Chip t="warn">Differs</Chip>;
-  const att = r.attested === "attested" ? <Chip t="ok">Attested by {r.attested_by}</Chip> : r.attested === "stale" ? <Chip t="warn">Out of date</Chip> : <Chip t="mute">Not attested</Chip>;
-  return (
-    <>
-      <tr>
-        <td><button className="btn ghost sm" aria-expanded={open} onClick={onToggle}>{r.name}</button></td>
-        <td className="r num">{naira(p.opening)}</td><td className="r num">{naira(p.money_in)}</td><td className="r num">−{naira(p.money_out)}</td>
-        <td className="r num">{naira(p.expected)}</td><td className="r num">{naira(p.statement)}</td>
-        <td className="r num"><b>{diff === "0.00" ? "None" : naira(diff)}</b></td><td>{chip}</td><td>{att}</td>
-      </tr>
-      {open && <tr><td colSpan={9} style={{ background: "var(--paper)" }}>{children}</td></tr>}
     </>
   );
 }

@@ -1,68 +1,59 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { api } from "./api";
-import type { Me, ReviewResponse, WorkspaceInfo } from "./types";
-import { Review } from "./Review";
-import { Gains } from "./Gains";
-import { BalanceProof } from "./BalanceProof";
-import { SignOff } from "./SignOff";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, onSignal } from "./api";
+import type { Me, ReviewResponse, SecurityStatus, WorkspaceInfo } from "./types";
+import { Accountant } from "./Accountant";
 import { Audit } from "./Audit";
-import { Card, message } from "./ui";
+import { BalanceProof } from "./BalanceProof";
+import { Gains } from "./Gains";
+import { Login } from "./Login";
+import { Privacy } from "./Privacy";
+import { ReauthProvider } from "./reauth";
+import { Review } from "./Review";
+import { SecuritySetup } from "./SecurityPanel";
+import { applyDensity, readDensity, Settings } from "./Settings";
+import { SignOff } from "./SignOff";
+import { Callout, Card, LoadError, Loading, message } from "./ui";
 
-const PAGES = [
+interface PageDef { k: string; l: string; only?: "accountant" }
+
+const PAGES: PageDef[] = [
   { k: "review", l: "Review queue" },
   { k: "gains", l: "Gains and tax" },
   { k: "proof", l: "Balance proof" },
   { k: "signoff", l: "Sign-off" },
   { k: "audit", l: "Audit trail" },
-] as const;
-type Page = (typeof PAGES)[number]["k"];
+  { k: "desk", l: "Accountant desk", only: "accountant" },
+  { k: "settings", l: "Settings" },
+];
 
-function Login({ onDone }: { onDone: () => void }) {
-  const [u, setU] = useState("");
-  const [p, setP] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setBusy(true);
-    setErr(null);
-    try {
-      await api.prime();
-      await api.post("/auth/login/", { username: u, password: p });
-      onDone();
-    } catch (x) {
-      setErr(message(x));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <form className="login card" onSubmit={submit}>
-      <img src="/ceetrine-wordmark.png" alt="Ceetrine" width={120} />
-      <h1>Cee Ledger</h1>
-      <label className="label" htmlFor="u">Username</label>
-      <input id="u" className="field" autoComplete="username" value={u} onChange={(e) => setU(e.target.value)} />
-      <label className="label" htmlFor="p">Password</label>
-      <input id="p" className="field" type="password" autoComplete="current-password" value={p} onChange={(e) => setP(e.target.value)} />
-      {err && <div className="note bad" role="alert">{err}</div>}
-      <button className="btn gold" disabled={busy || !u || !p}>Sign in</button>
-    </form>
-  );
-}
+const isPrivacy = () => location.hash.slice(1).split("/")[0] === "privacy";
 
-function pageFromHash(): Page {
+function pageFromHash(role: string): string {
   const h = location.hash.slice(1);
-  return (PAGES.find((p) => p.k === h)?.k ?? "review") as Page;
+  const hit = PAGES.find((p) => p.k === h && (!p.only || p.only === role));
+  return hit?.k ?? "review";
 }
 
-function Workspace({ id, onSignOut }: { id: number; onSignOut: () => void }) {
+function useHashFlag(): boolean {
+  const [on, setOn] = useState(isPrivacy());
+  useEffect(() => {
+    const h = () => setOn(isPrivacy());
+    window.addEventListener("hashchange", h);
+    return () => window.removeEventListener("hashchange", h);
+  }, []);
+  return on;
+}
+
+function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: Me; onSignOut: () => void; onSecurityChanged: () => void }) {
   const [info, setInfo] = useState<WorkspaceInfo | null>(null);
-  const [page, setPage] = useState<Page>(pageFromHash());
+  const [loadErr, setLoadErr] = useState<string | null>(null);
+  const [page, setPage] = useState("review");
   const [version, setVersion] = useState(0);
   const [count, setCount] = useState<number | null>(null);
   const [blockers, setBlockers] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const role = me.workspaces.find((w) => w.id === id)?.role ?? "owner";
 
   const toast = useCallback((m: string) => {
     setToastMsg(m);
@@ -70,30 +61,41 @@ function Workspace({ id, onSignOut }: { id: number; onSignOut: () => void }) {
     timer.current = window.setTimeout(() => setToastMsg(null), 5000);
   }, []);
   const changed = useCallback(() => setVersion((v) => v + 1), []);
+  const visible = PAGES.filter((p) => !p.only || p.only === role);
 
   useEffect(() => {
-    const h = () => setPage(pageFromHash());
+    const h = () => { if (!isPrivacy()) setPage(pageFromHash(role)); };
+    h();
     window.addEventListener("hashchange", h);
     return () => window.removeEventListener("hashchange", h);
-  }, []);
+  }, [role]);
+
   useEffect(() => {
-    api.get<WorkspaceInfo>(`/workspaces/${id}/`).then(setInfo, (e) => toast(message(e)));
+    const title = visible.find((p) => p.k === page)?.l ?? "Cee Ledger";
+    document.title = `${title} · Cee Ledger`;
+  }, [page, visible]);
+
+  useEffect(() => {
+    api.get<WorkspaceInfo>(`/workspaces/${id}/`).then((w) => { setInfo(w); setLoadErr(null); }, (e) => setLoadErr(message(e)));
     api.get<ReviewResponse>(`/workspaces/${id}/review/`).then(
       (r) => { setCount(r.items.length); setBlockers(r.items.filter((i) => i.severity === "BLOCK").length); },
       () => undefined,
     );
-  }, [id, version, toast]);
+  }, [id, version]);
 
-  if (!info) return <Card>Loading…</Card>;
+  if (loadErr && !info) return <main className="main"><LoadError what="Your workspace" error={loadErr} onRetry={changed} /></main>;
+  if (!info) return <main className="main"><Loading label="Opening your workspace" rows={4} /></main>;
+  const current = visible.find((p) => p.k === page) ?? visible[0]!;
+
   return (
     <>
-      <div className="banner">Sample build. Nothing here is tax advice. Rules in use: {info.rulepack}.</div>
+      <div className="banner">Draft figures only. Cee Ledger does not give tax advice. Tax rules in use: {info.rulepack}.</div>
       <div className="shell">
         <aside className="rail">
-          <div className="brand"><img src="/ceetrine-wordmark.png" alt="Ceetrine" /><div><b>CeeLedger</b><small>by Ceetrine</small></div></div>
+          <div className="brand"><img src="/ceetrine-wordmark.png" alt="Ceetrine" /><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
           <nav aria-label="Main">
-            {PAGES.map((p) => (
-              <a key={p.k} href={"#" + p.k} aria-current={page === p.k ? "page" : undefined}>
+            {visible.map((p) => (
+              <a key={p.k} href={"#" + p.k} aria-current={current.k === p.k ? "page" : undefined}>
                 {p.l}
                 {p.k === "review" && count ? <span className="count" aria-label={`${count} items to review`}>{count}</span> : null}
               </a>
@@ -102,14 +104,23 @@ function Workspace({ id, onSignOut }: { id: number; onSignOut: () => void }) {
         </aside>
         <main className="main">
           <div className="top">
-            <div><h1>{PAGES.find((p) => p.k === page)?.l}</h1><span className="label">{info.name} · signed in as {info.role}</span></div>
+            <div>
+              <h1>{current.l}</h1>
+              <span className="label">{info.name}. You are signed in as {me.username}, {role === "owner" ? "the account owner" : "the accountant"}.</span>
+            </div>
             <button className="btn sm" onClick={onSignOut}>Sign out</button>
           </div>
-          {page === "review" && <Review key={version} ws={id} role={info.role} toast={toast} onChanged={changed} />}
-          {page === "gains" && <Gains key={version} ws={id} />}
-          {page === "proof" && <BalanceProof key={version} ws={id} role={info.role} toast={toast} onChanged={changed} />}
-          {page === "signoff" && <SignOff ws={id} info={info} role={info.role} blockers={blockers} toast={toast} onChanged={changed} />}
-          {page === "audit" && <Audit ws={id} version={version} />}
+          {current.k === "review" && <Review key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
+          {current.k === "gains" && <Gains key={version} ws={id} />}
+          {current.k === "proof" && <BalanceProof key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
+          {current.k === "signoff" && <SignOff ws={id} info={info} role={role} blockers={blockers} toast={toast} onChanged={changed} />}
+          {current.k === "audit" && <Audit ws={id} version={version} />}
+          {current.k === "desk" && role === "accountant" && <Accountant ws={id} toast={toast} onChanged={changed} />}
+          {current.k === "settings" && <Settings ws={id} info={info} role={role} toast={toast} onChanged={changed} onSecurityChanged={onSecurityChanged} />}
+          <footer className="footer">
+            <span>Cee Ledger by Ceetrine</span>
+            <a href="#privacy">Privacy notice</a>
+          </footer>
         </main>
       </div>
       {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
@@ -117,15 +128,77 @@ function Workspace({ id, onSignOut }: { id: number; onSignOut: () => void }) {
   );
 }
 
+/** Everything the person must finish before opening the books. */
+function Gate({ me, onDone, onSignOut }: { me: Me; onDone: () => void; onSignOut: () => void }) {
+  const [status, setStatus] = useState<SecurityStatus | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const load = useCallback(() => {
+    api.get<SecurityStatus>("/security/").then((s) => { setStatus(s); setErr(null); if (s.missing.length === 0) onDone(); }, (e) => setErr(message(e)));
+  }, [onDone]);
+  useEffect(load, [load]);
+  useEffect(() => {
+    if (!toastMsg) return;
+    const t = window.setTimeout(() => setToastMsg(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [toastMsg]);
+  if (err && !status) return <main className="main"><LoadError what="Your security settings" error={err} onRetry={load} /></main>;
+  if (!status) return <main className="main"><Loading label="Checking your account" rows={3} /></main>;
+  return (
+    <>
+      <SecuritySetup status={status} reload={load} toast={setToastMsg} onSignOut={onSignOut} />
+      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+      <span className="sr">{me.username}</span>
+    </>
+  );
+}
+
 export default function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
+  const [notice, setNotice] = useState<string | null>(null);
+  const privacy = useHashFlag();
+
   const load = useCallback(() => {
     api.get<Me>("/auth/me/").then(setMe, () => setMe(null));
   }, []);
   useEffect(load, [load]);
-  if (me === undefined) return <div className="main">Loading…</div>;
-  if (me === null) return <Login onDone={load} />;
+  useEffect(() => { applyDensity(readDensity()); }, []);
+
+  useEffect(() => onSignal((s) => {
+    if (s === "idle") {
+      setNotice("You were signed out after a period of no activity. Sign in again to carry on.");
+      setMe(null);
+    } else load();
+  }), [load]);
+
+  const signOut = useCallback(() => {
+    setNotice(null);
+    api.post("/auth/logout/").then(() => setMe(null), () => setMe(null));
+  }, []);
+
+  useEffect(() => {
+    if (privacy) document.title = "Privacy notice · Cee Ledger";
+  }, [privacy]);
+
+  if (privacy) return <Privacy back="#review" signedIn={!!me} />;
+  if (me === undefined) return <main className="main"><Loading label="Loading Cee Ledger" rows={3} /></main>;
+  if (me === null) return <Login onDone={() => { setNotice(null); load(); }} notice={notice} />;
+  if (me.setup_needed.length > 0) return <Gate me={me} onDone={load} onSignOut={signOut} />;
   const first = me.workspaces[0];
-  if (!first) return <div className="main"><Card><h2>No workspace yet</h2><p>Ask the account owner to invite you, or create one through the API.</p></Card></div>;
-  return <Workspace id={first.id} onSignOut={() => api.post("/auth/logout/").then(() => setMe(null), () => setMe(null))} />;
+  if (!first) {
+    return (
+      <main className="main">
+        <Card>
+          <h2>No workspace yet</h2>
+          <p>Your account is not linked to any books. Ask the account owner to invite you, or contact support.</p>
+        </Card>
+        <Callout tone="info"><a href="#privacy">Read the privacy notice</a></Callout>
+      </main>
+    );
+  }
+  return (
+    <ReauthProvider>
+      <Workspace id={first.id} me={me} onSignOut={signOut} onSecurityChanged={load} />
+    </ReauthProvider>
+  );
 }

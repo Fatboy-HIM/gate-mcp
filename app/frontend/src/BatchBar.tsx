@@ -25,14 +25,16 @@ export function BatchBar({ picked, busy, onLinkExact, onCategorise, onClear }: P
   return (
     <div className="batch" role="region" aria-label="Actions for the selected items">
       <div style={{ flex: "1 1 220px", minWidth: 0 }}>
-        <b className="num" style={{ fontSize: 18 }}>{naira(totalStake(picked), 0)}</b>
-        <span style={{ color: "#cfcfcf" }}> across {picked.length} selected</span>
-        <div style={{ fontSize: 12.5, color: "#cfcfcf" }}>
+        <div>
+          <b className="total">{naira(totalStake(picked), 0)}</b>
+          <span className="sub"> across {picked.length} selected</span>
+        </div>
+        <div className="sub">
           {counts}.{" "}
           <button className="linkish" aria-expanded={why} onClick={() => setWhy((w) => !w)}>Why this total</button>
         </div>
       </div>
-      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+      <div className="row" style={{ ["--gap" as string]: "8px" }}>
         {sales.length > 0 && (
           <button className="btn gold" disabled={busy} onClick={() => onLinkExact(sales.map((i) => i.tx as number))}>
             Link exact matches
@@ -47,26 +49,28 @@ export function BatchBar({ picked, busy, onLinkExact, onCategorise, onClear }: P
       </div>
       {why && (
         <div className="why" role="region" aria-label="How the total is worked out">
-          <b>How this total is worked out</b>
-          <p className="label" style={{ margin: "4px 0 8px" }}>
-            It adds the naira value of each selected transaction once. These are transaction amounts, not tax owed.
+          <h3>How this total is worked out</h3>
+          <p className="label">
+            It adds the naira value of each selected transaction once. These are transaction values, not tax owed.
           </p>
-          <table>
-            <thead><tr><th>Item</th><th>Flag</th><th className="r">Counted</th></tr></thead>
-            <tbody>
-              {rows.map(({ item, duplicate }) => (
-                <tr key={item.id}>
-                  <td>{item.description || item.title}</td>
-                  <td>{TYPE_LABEL[item.type]}</td>
-                  <td className="r num">{duplicate ? "Already counted" : item.stake ? naira(item.stake, 0) : "No amount"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="tablewrap">
+            <table>
+              <thead><tr><th>Item</th><th>Flag</th><th className="r">Counted</th></tr></thead>
+              <tbody>
+                {rows.map(({ item, duplicate }) => (
+                  <tr key={item.id}>
+                    <td>{item.description || item.title}</td>
+                    <td>{TYPE_LABEL[item.type]}</td>
+                    <td className="r num">{duplicate ? "Already counted" : item.stake ? naira(item.stake, 0) : "No amount"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {sales.length > 0 && (
-            <p className="label" style={{ margin: "8px 0 0" }}>
-              “Link exact matches” links a sale only when exactly one unlinked bank credit has the same amount and arrives the same day or the next.
-              Sales with an amount difference, or two close candidates, stay in the queue for you.
+            <p className="label" style={{ marginTop: 10 }}>
+              “Link exact matches” links a sale only when exactly one unlinked bank credit has the same amount and arrives on the same day or the next.
+              A sale with a different amount, or with two close candidates, stays in the queue for you to check.
             </p>
           )}
         </div>

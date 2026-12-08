@@ -1,62 +1,144 @@
-import { useState } from "react";
-import { api } from "./api";
+import { useRef, useState } from "react";
+import { api, ApiError } from "./api";
 import type { Role, WorkspaceInfo } from "./types";
-import { Card, Chip, message } from "./ui";
+import { Callout, Card, Chip, Dialog, Field, ReauthDialog, message, plural } from "./ui";
 
 /** Prepare, approve, reopen. The server enforces who may do what and refuses anything out of order;
- *  these buttons only show the steps and report the server's answer. */
+ *  these buttons only show the steps and report the server's answer. Approving and reopening ask for the
+ *  password again first, so a refusal with code "reauth" opens the confirmation dialog and then retries. */
 export function SignOff({ ws, info, role, blockers, toast, onChanged }: { ws: number; info: WorkspaceInfo; role: Role; blockers: number; toast: (m: string) => void; onChanged: () => void }) {
   const [reopen, setReopen] = useState(false);
   const [reason, setReason] = useState("");
   const [fp, setFp] = useState<string | null>(null);
+  const [reauth, setReauth] = useState(false);
+  const retry = useRef<(() => Promise<boolean>) | null>(null);
 
-  async function step(path: string, ok: string, body?: unknown) {
+  /** Returns true when the server accepted the step. */
+  async function step(path: string, ok: string, body?: unknown): Promise<boolean> {
     try {
       const r = await api.post<{ fingerprint?: string }>(`/workspaces/${ws}/${path}`, body);
       if (r.fingerprint) setFp(r.fingerprint);
       toast(ok);
       onChanged();
+      return true;
     } catch (e) {
-      toast(message(e));
+      if (e instanceof ApiError && e.code === "reauth") {
+        retry.current = () => step(path, ok, body);
+        setReauth(true);
+      } else {
+        toast(message(e));
+      }
+      return false;
     }
   }
 
+  const owner = role === "owner";
+  const accountant = role === "accountant";
+  const closeReopen = () => { setReopen(false); setReason(""); };
+  const submitReopen = async () => {
+    const text = reason.trim();
+    const done = owner
+      ? await step("signoff/request-reopen/", "Request recorded in the audit trail. Tell your accountant, who can then reopen the sign-off.", { reason: text })
+      : await step("signoff/reopen/", "Sign-off reopened. The pack needs approving again.", { reason: text });
+    if (done) closeReopen();
+    else if (retry.current) setReopen(false);
+  };
+
   return (
     <>
+      <p className="lede">
+        Sign-off takes two people. The account owner prepares the filing pack, then the accountant confirms the tax rules and approves it.
+        Approving locks the books, so the figures cannot change without a recorded reopen.
+      </p>
       <Card>
-        <h2>Two-person sign-off</h2>
-        <ol style={{ margin: 0, paddingLeft: 20, display: "grid", gap: 14 }}>
+        <h2 className="sr">Steps</h2>
+        <ol className="steps">
           <li>
-            <b>Prepared by the account owner</b>
-            <div className="label">{fp ? `Fingerprint ${fp.slice(0, 12)}…` : blockers ? `${blockers} blocking item${blockers > 1 ? "s" : ""} to clear first` : "Ready to prepare"}</div>
-            <button className="btn gold sm" disabled={role !== "owner" || blockers > 0} onClick={() => step("signoff/prepare/", "Pack prepared. A different person must approve it.")}>Prepare the pack</button>
+            <div className="stack tight">
+              <h3>Prepare the pack</h3>
+              <p className="label">
+                The account owner does this once every blocking item is cleared. Preparing fixes the accounting method and records a fingerprint,
+                a short code that identifies exactly what the books held at that moment.
+              </p>
+              <div className="label">
+                {fp ? <>Prepared. Fingerprint <b className="num">{fp.slice(0, 12)}</b>.</>
+                  : blockers ? <>{plural(blockers, "blocking item")} to clear first. <a href="#review">Open the review queue</a>.</>
+                  : "Nothing is blocking the pack."}
+              </div>
+            </div>
+            <div className="act">
+                <button className={"btn" + (owner ? " gold" : "")} disabled={!owner || blockers > 0} onClick={() => step("signoff/prepare/", "Pack prepared. A different person must approve it.")}>Prepare pack</button>
+                {!owner && <span className="label">Only the account owner prepares the pack.</span>}
+            </div>
           </li>
           <li>
-            <b>Tax rules confirmed by the accountant</b>
-            <div className="label">{info.rules_reviewed ? <Chip t="ok">Confirmed</Chip> : "Not confirmed yet"}</div>
-            <button className="btn sm" disabled={role !== "accountant" || info.rules_reviewed} onClick={() => step("rules/confirm/", "Rules confirmed. This is recorded in the audit trail.")}>Confirm I have reviewed the rules</button>
+            <div className="stack tight">
+              <h3>Confirm the tax rules</h3>
+              <p className="label">
+                The accountant confirms they have reviewed the tax rules Cee Ledger applies (rule set {info.rulepack}). Until then, every figure is unverified.
+              </p>
+              <div>{info.rules_reviewed ? <Chip t="ok">Rules confirmed</Chip> : <Chip t="warn">Not confirmed yet</Chip>}</div>
+            </div>
+            <div className="act">
+                <button className={"btn" + (accountant && !info.rules_reviewed ? " gold" : "")} disabled={!accountant || info.rules_reviewed} onClick={() => step("rules/confirm/", "Rules confirmed. This is recorded in the audit trail.")}>Confirm rules</button>
+                {!accountant && !info.rules_reviewed && <span className="label">Only the accountant confirms the rules.</span>}
+            </div>
           </li>
           <li>
-            <b>Approved by the accountant, who did not prepare it</b>
-            <div className="label">The server refuses approval if the books changed after the pack was prepared.</div>
-            <button className="btn gold sm" disabled={role !== "accountant"} onClick={() => step("signoff/approve/", "Approved. The books are locked.")}>Approve the pack</button>
+            <div className="stack tight">
+              <h3>Approve the pack</h3>
+              <p className="label">
+                The accountant approves it, and must be a different person from whoever prepared it. The server refuses approval if the books changed after the pack was prepared.
+                You will be asked for your password again.
+              </p>
+            </div>
+            <div className="act">
+                <button className={"btn" + (accountant && info.rules_reviewed ? " gold" : "")} disabled={!accountant} onClick={() => step("signoff/approve/", "Pack approved. The books are locked.")}>Approve pack</button>
+                {!accountant && <span className="label">Only the accountant approves the pack.</span>}
+            </div>
           </li>
         </ol>
       </Card>
       <Card>
-        <h3>Reopen an approved return</h3>
-        <p className="label" style={{ marginTop: 0 }}>Reopening unlocks the books and needs a reason. The reason goes into the audit trail.</p>
-        {!reopen ? <button className="btn sm" onClick={() => setReopen(true)}>Reopen sign-off</button> : (
-          <div style={{ display: "grid", gap: 8, maxWidth: 480 }}>
-            <label className="label" htmlFor="reopen-reason">Why is it being reopened?</label>
-            <textarea id="reopen-reason" className="field" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
-            <div style={{ display: "flex", gap: 8 }}>
-              <button className="btn" onClick={() => { setReopen(false); setReason(""); }}>Cancel</button>
-              <button className="btn gold" disabled={reason.trim().length < 8} onClick={async () => { await step("signoff/reopen/", "Reopened. The pack needs approving again.", { reason: reason.trim() }); setReopen(false); setReason(""); }}>Reopen the sign-off</button>
-            </div>
-          </div>
-        )}
+        <h3>Reopen an approved sign-off</h3>
+        <p className="label">
+          Reopening unlocks the books so figures can change, and the pack then needs approving again. A reason is required and goes into the audit trail.
+          {owner && " Only the accountant can reopen, so your request is recorded for them."}
+        </p>
+        <div className="row" style={{ marginTop: 12 }}>
+          <button className="btn" onClick={() => setReopen(true)}>{owner ? "Ask the accountant to reopen" : "Reopen sign-off"}</button>
+        </div>
       </Card>
+      <Callout tone="warn" title="Before you rely on these figures">
+        <p>Cee Ledger is a bookkeeping aid. It does not file returns or give tax advice, and its rules are a prototype until a tax professional confirms them.</p>
+      </Callout>
+      <Dialog
+        open={reopen}
+        onClose={closeReopen}
+        title={owner ? "Ask the accountant to reopen" : "Reopen sign-off"}
+        foot={<>
+          <button className="btn" onClick={closeReopen}>Cancel</button>
+          <button className="btn gold" disabled={reason.trim().length < 8} onClick={submitReopen}>{owner ? "Record request" : "Reopen sign-off"}</button>
+        </>}
+      >
+        <Field label="Why is it being reopened?" hint="At least 8 characters. The reason is written to the audit trail.">
+          {(f) => <textarea {...f} className="field" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />}
+        </Field>
+      </Dialog>
+      <ReauthDialog
+        reason="Approving and reopening change the signed-off books, so Cee Ledger asks for your password again."
+        open={reauth}
+        onClose={() => { setReauth(false); retry.current = null; }}
+        onDone={async () => {
+          setReauth(false);
+          const again = retry.current;
+          retry.current = null;
+          if (again) {
+            const ok = await again();
+            if (ok) closeReopen();
+          }
+        }}
+      />
     </>
   );
 }

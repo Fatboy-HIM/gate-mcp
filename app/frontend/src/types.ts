@@ -1,9 +1,40 @@
 export type Role = "owner" | "accountant";
 
-export interface Me { username: string; workspaces: { id: number; name: string; role: Role }[] }
+export type SetupStep = "email" | "mfa" | "phone";
+
+export interface Me { username: string; setup_needed: SetupStep[]; workspaces: { id: number; name: string; role: Role }[] }
+
+export interface LoginResult { step: "done" | "code"; username?: string }
+
+export interface SecurityEvent { kind: string; at: string; ip: string | null; agent: string }
+export interface SecurityStatus {
+  email: { address: string; verified: boolean };
+  phone: { number: string; verified: boolean; available: boolean };
+  mfa: { enabled: boolean; recovery_left: number };
+  required: { email: boolean; phone: boolean; mfa: boolean };
+  missing: SetupStep[];
+  password_changed_at: string | null;
+  events: SecurityEvent[];
+}
+export interface MfaStart { secret: string; uri: string; qr_svg: string }
+
+export interface TeamMember { id: number; username: string; email: string; role: Role; access_ends: string | null; revoked: boolean }
+export interface AccountRow { id: number; name: string; kind: "bank" | "exchange" | "wallet"; opening_balance: string; opening_as_of: string | null; archived: boolean; rows: number }
+export interface DataRequestRow { id: number; kind: string; kind_label: string; detail: string; status: "open" | "done" | "declined"; response: string; created_at: string; closed_at: string | null }
+export interface RatesSummary { count: number; first: string | null; last: string | null; substitutes: number }
+
+export interface AccountantOverview {
+  workspace: { id: number; name: string; taxpayer_type: string; method: string; deduct_fees: boolean; carry_back_days: number; first_dollar_year: number };
+  signoff: { prepared_by: string | null; prepared_at: string | null; approved_by: string | null; approved_at: string | null; locked: boolean };
+  rules: { reviewed: boolean; by: string | null; at: string | null; rulepack: string };
+  open_items: { block: number; total: number };
+  accounts: { account: number; name: string; state: "no_statement" | "agrees" | "difference"; as_of?: string; difference?: string; reason?: string | null; attested?: "none" | "attested" | "stale"; attested_by?: string | null }[];
+  reopen_requests: { at: string; by: string; text: string }[];
+  notes: { id: number; author: string; body: string; at: string }[];
+}
 
 export interface WorkspaceInfo {
-  id: number; name: string; role: Role; method: "FIFO" | "WAC"; method_locked: boolean; deduct_fees: boolean;
+  id: number; name: string; role: Role; tax_id: string; taxpayer_type: "individual" | "company"; method: "FIFO" | "WAC"; method_locked: boolean; deduct_fees: boolean;
   carry_back_days: number; first_dollar_year: number; other_income_ngn: string; rules_reviewed: boolean; rulepack: string;
 }
 

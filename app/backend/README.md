@@ -41,6 +41,22 @@ Production settings refuse to start without a secret key and allowed hosts.
 | `CEELEDGER_DB` | SQLite path (default `db.sqlite3`) |
 | `CEELEDGER_SSL_REDIRECT` | `1` (default) or `0` in prod |
 | `CEELEDGER_BEHIND_PROXY` | `1` to trust `X-Forwarded-Proto` |
+| `CEELEDGER_FIELD_KEYS` | Comma-separated Fernet keys that encrypt sensitive fields (the tax identification number). The first key encrypts; the rest only decrypt, so you can rotate. Required in prod. Generate one with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
+| `CEELEDGER_EMAIL_*` | SMTP settings for verification codes and notices. Without them prod cannot send email. |
+| `CEELEDGER_SMS_BACKEND` | `disabled` (prod default: phone numbers cannot be verified), `console` (dev: prints codes) or the name of a provider backend once one is chosen. No provider is connected yet. |
+| `CEELEDGER_SECURITY_GATE` | `1` (default) holds people at a setup screen until their role's checks are done. |
+| `CEELEDGER_REQUIRE_MFA` / `CEELEDGER_REQUIRE_PHONE` | Whether accountants must use two-factor sign-in and a verified phone number. |
+
+In production, also run `python manage.py createcachetable` once (the sign-in limits use the database cache) and schedule
+`python manage.py prune_security_events` daily to drop security records older than 12 months.
+
+## Security and privacy design
+
+- Sign-in is two steps when two-factor is on: password, then a six-digit authenticator code or a one-time recovery code.
+- Approving, reopening, exporting, inviting and changing two-factor ask for the password again (valid for ten minutes).
+- Sessions end after 30 idle minutes or 8 hours. Wrong passwords lock a username for 15 minutes after 10 tries.
+- The accountant area is a separate set of endpoints. An owner receives 403 on them, and accountant notes are never written to the workspace audit trail.
+- Privacy research and what is still open: `docs/research/phase5/ndpc-privacy-requirements.md`.
 
 ## Design rules worth knowing
 

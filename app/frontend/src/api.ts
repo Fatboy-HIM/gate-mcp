@@ -8,6 +8,23 @@ export class ApiError extends Error {
   }
 }
 
+/** Things the server can tell any screen, whichever call it came back on. */
+export type Signal = "idle" | "setup";
+const listeners = new Set<(s: Signal) => void>();
+export function onSignal(cb: (s: Signal) => void): () => void {
+  listeners.add(cb);
+  return () => void listeners.delete(cb);
+}
+const emit = (s: Signal) => listeners.forEach((cb) => cb(s));
+
+function failure(res: Response, data: unknown): ApiError {
+  const d = (data ?? {}) as { error?: string; detail?: string; code?: string };
+  const fallback = res.status === 403 ? "You do not have access to do that." : res.status === 429 ? "Too many attempts. Wait a minute." : "Something went wrong. Try again.";
+  if (res.status === 401 && d.code === "idle") emit("idle");
+  if (res.status === 403 && d.code === "security_setup") emit("setup");
+  return new ApiError(res.status, d.error ?? d.detail ?? fallback, d.code);
+}
+
 export function readCookie(name: string, source: string = document.cookie): string | null {
   for (const part of source.split(";")) {
     const [k, ...v] = part.trim().split("=");
@@ -39,11 +56,7 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       data = null;
     }
   }
-  if (!res.ok) {
-    const d = (data ?? {}) as { error?: string; detail?: string; code?: string };
-    const fallback = res.status === 403 ? "You do not have access to do that." : res.status === 429 ? "Too many attempts. Wait a minute." : "Something went wrong. Try again.";
-    throw new ApiError(res.status, d.error ?? d.detail ?? fallback, d.code);
-  }
+  if (!res.ok) throw failure(res, data);
   return data as T;
 }
 
@@ -51,6 +64,28 @@ export const api = {
   get: <T,>(p: string) => request<T>("GET", p),
   post: <T,>(p: string, b?: unknown) => request<T>("POST", p, b ?? {}),
   patch: <T,>(p: string, b: unknown) => request<T>("PATCH", p, b),
+  /** Save a file the server sends (an export). Errors come back as ApiError, the same as any other call. */
+  async download(path: string, fallbackName: string) {
+    const res = await fetch("/api" + path, { credentials: "same-origin", headers: { Accept: "*/*" } });
+    if (!res.ok) {
+      let data: unknown = null;
+      try {
+        data = JSON.parse(await res.text());
+      } catch {
+        data = null;
+      }
+      throw failure(res, data);
+    }
+    const name = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  },
   /** Fetch the CSRF cookie before the first unsafe request (login). */
   async prime() {
     await request("GET", "/auth/csrf/");
