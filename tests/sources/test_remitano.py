@@ -30,7 +30,7 @@ def handler(req):
     q = parse_qs(req.query)
     if q["from_date"][0] >= "2026-03-08":   # only the first 7-day window has data
         return 200, []
-    return 200, load_fixture("remitano", "trades_buy.json" if q["trade_type"] == ["buy"] else "trades_sell.json")
+    return 200, load_fixture("remitano", "trades_sell.json" if q.get("trade_type") == ["sell"] else "trades_buy.json")
 
 
 def make(creds=CREDS, h=handler):
