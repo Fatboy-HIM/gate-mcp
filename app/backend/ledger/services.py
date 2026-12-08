@@ -1,0 +1,372 @@
+"""Business logic. Views stay thin; every rule worth testing lives here.
+
+All money is Decimal. Anything that changes the books writes an audit entry in the same request,
+and nothing changes once a workspace is locked by an approved sign-off.
+"""
+import dataclasses
+from datetime import date, datetime
+from decimal import Decimal
+
+from django.db import transaction
+from django.utils import timezone
+
+from taxengine import (
+    Candidate, Disposal, Method, MissingRate, RateTable, apply_loss_carry_forward, compute, expected_disposal_wht,
+    fingerprint, net_by_year, plan_exact_matches, proof_signature, prove, purchase, received_with_fmv, tax_on, to_kobo,
+)
+from taxengine.gains import missing_rate_dates
+
+from . import audit
+from .models import (
+    Account, Attestation, BalanceStatement, BreakReason, Match, NafemRate, Resolution, SignOff, Transaction, Workspace,
+)
+
+RULEPACK = "ng-pit-2026.12.08-proto"  # bump when a rule changes: it is part of every fingerprint
+MIN_REASON = 8
+
+
+class Refused(Exception):
+    """A rule stopped the action. The message is safe to show the user."""
+    def __init__(self, message, code="refused"):
+        super().__init__(message)
+        self.code = code
+
+
+def to_json(o):
+    if isinstance(o, Decimal):
+        return format(o, "f")
+    if isinstance(o, (date, datetime)):
+        return o.isoformat()
+    if dataclasses.is_dataclass(o) and not isinstance(o, type):
+        return {f.name: to_json(getattr(o, f.name)) for f in dataclasses.fields(o)}
+    if isinstance(o, dict):
+        return {str(k): to_json(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple, set)):
+        return [to_json(x) for x in o]
+    return o
+
+
+def ensure_unlocked(ws):
+    so = SignOff.objects.filter(workspace=ws).first()
+    if so and so.locked:
+        raise Refused("This return is signed off and locked. Reopen the sign-off, with a reason, to change it.", "locked")
+
+
+# ── rates and engine inputs ──
+def rate_table(ws=None):
+    return RateTable({r.on: r.naira_per_usd for r in NafemRate.objects.all()}, "NAFEM table")
+
+
+def build_inputs(ws):
+    rates = rate_table()
+    carry = ws.carry_back_days
+    acqs, disps, problems = [], [], []
+    needed = []
+    for t in ws.transactions.all():
+        if t.kind == "buy":
+            if t.fiat_amount is not None:
+                needed.append(t.occurred_on)
+            elif t.usd_amount is None:
+                problems.append({"tx": t.pk, "problem": "A purchase needs the naira paid or its dollar value."})
+        elif t.kind in ("sale", "p2p_sale", "swap"):
+            needed.append(t.occurred_on)
+    missing = missing_rate_dates(needed, rates, carry)
+    if missing:
+        return {"missing_rates": missing, "problems": problems, "rates": rates}
+    for t in ws.transactions.all():
+        if t.kind == "buy":
+            if t.fiat_amount is not None:
+                acqs.append(purchase(t.tag, t.asset, t.occurred_on, t.fiat_amount, t.units, rates, carry))
+            elif t.usd_amount is not None:
+                acqs.append(received_with_fmv(t.tag, t.asset, t.occurred_on, t.units, t.usd_amount, "purchase"))
+        elif t.kind == "reward":
+            acqs.append(received_with_fmv(t.tag, t.asset, t.occurred_on, t.units, t.usd_amount or Decimal(0), "reward"))
+        elif t.kind in ("sale", "p2p_sale"):
+            disps.append(Disposal(t.tag, t.asset, t.occurred_on, t.units, proceeds_ngn=t.fiat_amount, fee_usd=t.fee_usd, category=t.category))
+        elif t.kind == "swap":
+            disps.append(Disposal(t.tag, t.asset, t.occurred_on, t.units, proceeds_usd=t.usd_amount, fee_usd=t.fee_usd, category=t.category))
+            acqs.append(received_with_fmv(t.tag + "-in", t.counter_asset, t.occurred_on, t.counter_units, t.usd_amount, "swap"))
+    return {"acqs": acqs, "disps": disps, "problems": problems, "rates": rates, "missing_rates": []}
+
+
+def run_engine(ws):
+    inp = build_inputs(ws)
+    if inp["missing_rates"] or inp["problems"]:
+        return {"blocked": True, "missing_rates": inp["missing_rates"], "problems": inp["problems"], "computation": None}
+    comp = compute(inp["acqs"], inp["disps"], inp["rates"], Method(ws.method), ws.deduct_fees, ws.carry_back_days)
+    return {"blocked": not comp.complete, "missing_rates": [], "problems": [], "computation": comp, "rates": inp["rates"]}
+
+
+def lineage(comp):
+    lots = []
+    for l in comp.lots:
+        used = [{"sale": d.id, "on": d.on, "units": u.units, "cost_usd": u.cost_usd}
+                for d in comp.disposals for u in d.uses if u.lot_id == l.id]
+        lots.append({"lot": l.id, "asset": l.asset, "acquired": l.on, "origin": l.origin, "units": l.units,
+                     "cost_usd": l.cost_usd, "sold": l.sold, "remaining": l.remaining, "used_by": used})
+    return lots
+
+
+def gains_report(ws):
+    run = run_engine(ws)
+    out = {"method": ws.method, "deduct_fees": ws.deduct_fees, "carry_back_days": ws.carry_back_days,
+           "first_dollar_year": ws.first_dollar_year, "method_locked": ws.method_locked_at is not None,
+           "blocked": run["blocked"], "missing_rates": run["missing_rates"], "problems": run["problems"],
+           "rulepack": RULEPACK}
+    comp = run["computation"]
+    if comp is None:
+        return to_json(out)
+    nets = net_by_year(comp.disposals)
+    taxes = apply_loss_carry_forward(nets)
+    other = ws.other_income_ngn
+    years = []
+    for yt in taxes:
+        with_g = tax_on(other + yt.taxable_gain_ngn).tax
+        without = tax_on(other).tax
+        wht = expected_disposal_wht([d for d in comp.disposals if d.on.year == yt.year])
+        extra = with_g - without
+        years.append({**dataclasses.asdict(nets[yt.year]), **{k: v for k, v in dataclasses.asdict(yt).items() if k != "year"},
+                      "tax_with_gain_ngn": with_g, "tax_without_gain_ngn": without, "extra_tax_ngn": extra,
+                      "expected_wht_ngn": wht, "balance_ngn": max(Decimal(0), extra - wht),
+                      "before_start_year": yt.year < ws.first_dollar_year})
+    out.update({
+        "disposals": [dataclasses.asdict(d) | {"complete": d.complete} for d in comp.disposals],
+        "lineage": lineage(comp), "years": years, "shortfall_units": comp.shortfall_units,
+        "substituted_rates": [r.on for r in NafemRate.objects.filter(is_substitute=True)],
+        "warnings": ["No effective date is stated in the circular, so first_dollar_year is a setting.",
+                     "Prices must come from an NRS-approved aggregator; no list is published yet."],
+    })
+    return to_json(out)
+
+
+# ── balance proof ──
+def balance_proofs(ws):
+    rows = []
+    for acct in ws.accounts.filter(kind=Account.Kind.BANK).order_by("name"):
+        st = acct.statements.order_by("-as_of").first()
+        if st is None or acct.opening_as_of is None:
+            rows.append({"account": acct.pk, "name": acct.name, "state": "no_statement"})
+            continue
+        mv = acct.transactions.filter(kind__in=["bank_in", "bank_out"], occurred_on__gte=acct.opening_as_of, occurred_on__lte=st.as_of)
+        br = getattr(acct, "break_reason", None)
+        pr = prove(acct.opening_balance, [m.fiat_amount for m in mv], st.closing, br.difference if br else None)
+        sig = proof_signature(pr)
+        at = getattr(acct, "attestation", None)
+        rows.append({"account": acct.pk, "name": acct.name, "as_of": st.as_of, "opening_as_of": acct.opening_as_of,
+                     "proof": pr, "signature": sig, "reason": br,
+                     "attested": "none" if at is None else "attested" if at.signature == sig else "stale",
+                     "attested_by": at.by.get_username() if at else None})
+    return rows
+
+
+def set_statement(ws, user, account, as_of, closing):
+    ensure_unlocked(ws)
+    old = BalanceStatement.objects.filter(account=account, as_of=as_of).first()
+    BalanceStatement.objects.update_or_create(account=account, as_of=as_of, defaults={"workspace": ws, "closing": closing})
+    audit.append(ws, user, "Changed the %s statement balance" % account.name,
+                 {"as_of": as_of, "from": old.closing if old else None, "to": closing})
+
+
+def record_break_reason(ws, user, account, reason, note):
+    ensure_unlocked(ws)
+    row = next((r for r in balance_proofs(ws) if r["account"] == account.pk), None)
+    if not row or row.get("state") == "no_statement":
+        raise Refused("Add a statement balance first.", "no_statement")
+    diff = row["proof"].difference
+    if diff == 0:
+        raise Refused("This balance already agrees. There is nothing to explain.", "no_difference")
+    if not reason.strip():
+        raise Refused("Choose a reason.", "reason_required")
+    BreakReason.objects.update_or_create(account=account, defaults={"workspace": ws, "difference": diff, "reason": reason[:120], "note": note[:200], "by": user})
+    audit.append(ws, user, "Recorded a reason for the %s balance difference" % account.name, {"difference": diff, "reason": reason})
+
+
+def attest(ws, user, role, accounts):
+    if role != "accountant":
+        raise Refused("Only the accountant can attest a balance.", "role")
+    rows = {r["account"]: r for r in balance_proofs(ws)}
+    done = []
+    with transaction.atomic():
+        for acct in accounts:
+            r = rows.get(acct.pk)
+            if not r or r.get("state") == "no_statement":
+                raise Refused("%s has no statement balance yet." % acct.name, "no_statement")
+            if r["proof"].state == "differs":
+                raise Refused("%s differs from its statement and has no recorded reason." % acct.name, "differs")
+            Attestation.objects.update_or_create(account=acct, defaults={"workspace": ws, "signature": r["signature"], "by": user})
+            done.append(acct.name)
+        audit.append(ws, user, "Attested balances: " + ", ".join(done), {"accounts": done})
+    return done
+
+
+# ── review queue ──
+def review_items(ws):
+    items = []
+    txs = list(ws.transactions.select_related("account"))
+    matched_sales = set(Match.objects.filter(workspace=ws).values_list("sale_id", flat=True))
+    resolved = set(Resolution.objects.filter(workspace=ws).values_list("transaction_id", flat=True))
+    for t in txs:
+        if t.kind == "p2p_sale" and t.pk not in matched_sales and t.pk not in resolved:
+            items.append({"id": "sale:%d" % t.pk, "type": "sale", "severity": "BLOCK", "tx": t.pk, "stake": t.fiat_amount, "when": t.occurred_on,
+                          "title": "Crypto sale with no bank credit", "description": t.description})
+        if t.kind == "bank_out" and not t.label and t.pk not in resolved:
+            items.append({"id": "debit:%d" % t.pk, "type": "debit", "severity": "WARN", "tx": t.pk, "stake": abs(t.fiat_amount), "when": t.occurred_on,
+                          "title": "Bank debit with no category", "description": t.description})
+    run = run_engine(ws)
+    for d in run["missing_rates"]:
+        stake = sum((abs(t.fiat_amount or t.usd_amount or Decimal(0)) for t in txs if t.occurred_on == d and t.kind in ("buy", "sale", "p2p_sale", "swap")), Decimal(0))
+        items.append({"id": "rate:%s" % d.isoformat(), "type": "rate", "severity": "BLOCK", "tx": None, "stake": stake, "when": d,
+                      "title": "No NAFEM rate for this date", "description": d.isoformat()})
+    comp = run["computation"]
+    if comp:
+        for d in comp.disposals:
+            if d.shortfall_units > 0:
+                items.append({"id": "basis:%s" % d.id, "type": "basis", "severity": "BLOCK", "tx": int(d.id[2:]), "stake": to_kobo(d.gross_ngn * d.shortfall_units / d.units), "when": d.on,
+                              "title": "Sale with no purchase on record", "description": "%s units have no purchase" % d.shortfall_units})
+    for r in balance_proofs(ws):
+        if r.get("state") != "no_statement" and r["proof"].state == "differs":
+            items.append({"id": "balance:%d" % r["account"], "type": "balance", "severity": "WARN", "tx": None, "stake": abs(r["proof"].difference),
+                          "when": r["as_of"], "title": "%s balance differs from the statement" % r["name"], "description": ""})
+    if ws.rules_reviewed_by_id is None:
+        items.append({"id": "rules", "type": "rules", "severity": "WARN", "tx": None, "stake": None, "when": None,
+                      "title": "Tax rules not confirmed by a tax professional", "description": ""})
+    items.sort(key=lambda i: (i["stake"] is not None, i["stake"] or Decimal(0)), reverse=True)
+    return items
+
+
+def total_stake(items):
+    """Each transaction is counted once, even when it carries two flags (the batch bar's total)."""
+    seen = {}
+    for i in items:
+        if i["stake"]:
+            key = ("tx", i["tx"]) if i["tx"] else ("id", i["id"])
+            seen[key] = max(seen.get(key, Decimal(0)), i["stake"])
+    return sum(seen.values(), Decimal(0))
+
+
+# ── actions on the queue ──
+def link(ws, user, sale, credit, accept_difference=False):
+    ensure_unlocked(ws)
+    if sale.workspace_id != ws.pk or credit.workspace_id != ws.pk:
+        raise Refused("Both rows must belong to this workspace.", "scope")
+    if sale.kind != "p2p_sale" or credit.kind != "bank_in":
+        raise Refused("Link a peer-to-peer sale to a bank credit.", "kind")
+    diff = credit.fiat_amount - sale.fiat_amount
+    if diff != 0 and not accept_difference:
+        raise Refused("The amounts differ by %s. Confirm the difference to link them." % abs(diff), "difference")
+    if Match.objects.filter(sale=sale).exists() or Match.objects.filter(credit=credit).exists():
+        raise Refused("One of these is already linked.", "already_linked")
+    Match.objects.create(workspace=ws, sale=sale, credit=credit, difference=diff, by=user)
+    audit.append(ws, user, "Linked %s to a bank credit" % (sale.reference or sale.tag), {"sale": sale.pk, "credit": credit.pk, "difference": diff})
+
+
+def resolve(ws, user, tx, note):
+    ensure_unlocked(ws)
+    if tx.workspace_id != ws.pk:
+        raise Refused("That row is not in this workspace.", "scope")
+    if not note.strip():
+        raise Refused("Add a note saying what this was.", "note_required")
+    Resolution.objects.update_or_create(transaction=tx, defaults={"workspace": ws, "note": note[:200], "by": user})
+    if tx.kind == "bank_out" and not tx.label:
+        Transaction.objects.filter(pk=tx.pk).update(label=note[:60])
+    audit.append(ws, user, "%s (%s)" % (note, tx.reference or tx.description or tx.tag), {"tx": tx.pk})
+
+
+def batch_link_exact(ws, user, sale_ids):
+    """Link every selected sale that has exactly one clear bank credit of the same amount.
+    The rule lives in taxengine.plan_exact_matches. Sales that do not qualify are left alone and reported."""
+    ensure_unlocked(ws)
+    sales = list(ws.transactions.filter(pk__in=sale_ids, kind="p2p_sale", match_as_sale__isnull=True, resolution__isnull=True))
+    credits = list(ws.transactions.filter(kind="bank_in", match_as_credit__isnull=True, resolution__isnull=True))
+    plan = plan_exact_matches([Candidate(str(s.pk), s.fiat_amount, s.occurred_on) for s in sales],
+                              [Candidate(str(c.pk), c.fiat_amount, c.occurred_on) for c in credits])
+    by_id = {t.pk: t for t in sales + credits}
+    with transaction.atomic():
+        for sid, cid in plan:
+            Match.objects.create(workspace=ws, sale=by_id[int(sid)], credit=by_id[int(cid)], difference=Decimal(0), by=user, batch=True)
+        if plan:
+            audit.append(ws, user, "Batch: linked %d exact match%s" % (len(plan), "" if len(plan) == 1 else "es"),
+                         {"pairs": [[int(s), int(c)] for s, c in plan]})
+    linked = {int(s) for s, _ in plan}
+    return {"linked": len(plan), "left_for_review": [s.pk for s in sales if s.pk not in linked], "unknown_ids": sorted(set(sale_ids) - {s.pk for s in sales})}
+
+
+# ── fingerprint and sign-off ──
+def current_fingerprint(ws):
+    run = run_engine(ws)
+    comp = run["computation"]
+    snap = {
+        "rules": RULEPACK,
+        "settings": [ws.method, ws.deduct_fees, ws.carry_back_days, ws.first_dollar_year, ws.other_income_ngn],
+        "rows": [[t.pk, t.kind, t.occurred_on, t.fiat_amount, t.units, t.usd_amount, t.label] for t in ws.transactions.all()],
+        "matches": sorted([m.sale_id, m.credit_id, m.difference] for m in ws.matches.all()),
+        "resolutions": sorted([r.transaction_id, r.note] for r in ws.resolutions.all()),
+        "rates": sorted([r.on, r.naira_per_usd, r.is_substitute] for r in NafemRate.objects.all()),
+        "gain": comp.net_gain_ngn if comp else None,
+        "balances": [[r["account"], r["proof"].expected, r["proof"].statement, r["proof"].state] if r.get("proof") else [r["account"], None] for r in balance_proofs(ws)],
+    }
+    return fingerprint(snap)
+
+
+def _signoff(ws):
+    so, _ = SignOff.objects.get_or_create(workspace=ws)
+    return so
+
+
+def prepare(ws, user, role):
+    if role != "owner":
+        raise Refused("The account owner prepares the pack.", "role")
+    so = _signoff(ws)
+    if so.locked:
+        raise Refused("Already approved and locked. Reopen it first.", "locked")
+    blockers = [i for i in review_items(ws) if i["severity"] == "BLOCK"]
+    if blockers:
+        raise Refused("%d blocking item%s to clear first." % (len(blockers), "" if len(blockers) == 1 else "s"), "blocked")
+    with transaction.atomic():
+        if ws.method_locked_at is None:
+            Workspace.objects.filter(pk=ws.pk).update(method_locked_at=timezone.now())  # para 9.3.3(3): no switching afterwards
+        fp = current_fingerprint(ws)
+        so.prepared_by, so.prepared_at, so.prepared_fp = user, timezone.now(), fp
+        so.approved_by, so.approved_at, so.approved_fp, so.locked = None, None, "", False
+        so.save()
+        audit.append(ws, user, "Prepared the filing pack", {"fingerprint": fp[:12]})
+    return fp
+
+
+def approve(ws, user, role):
+    if role != "accountant":
+        raise Refused("Only the accountant can approve.", "role")
+    so = _signoff(ws)
+    if so.prepared_by_id is None:
+        raise Refused("Nothing has been prepared yet.", "not_prepared")
+    if so.prepared_by_id == user.pk:
+        raise Refused("You prepared this pack, so someone else must approve it.", "same_person")
+    if ws.rules_reviewed_by_id is None:
+        raise Refused("Confirm the tax rules first.", "rules")
+    fp = current_fingerprint(ws)
+    if fp != so.prepared_fp:
+        raise Refused("The books changed after the pack was prepared. Prepare it again.", "stale")
+    with transaction.atomic():
+        so.approved_by, so.approved_at, so.approved_fp, so.locked = user, timezone.now(), fp, True
+        so.save()
+        audit.append(ws, user, "Approved the filing pack and locked the books", {"fingerprint": fp[:12]})
+
+
+def reopen(ws, user, reason):
+    so = _signoff(ws)
+    if not so.locked and so.approved_by_id is None:
+        raise Refused("The sign-off is not approved, so there is nothing to reopen.", "not_approved")
+    if len((reason or "").strip()) < MIN_REASON:
+        raise Refused("Give a reason of at least %d characters." % MIN_REASON, "reason_required")
+    with transaction.atomic():
+        so.approved_by, so.approved_at, so.approved_fp, so.locked = None, None, "", False
+        so.save()
+        audit.append(ws, user, "Reopened the sign-off. Reason: " + reason.strip(), {})
+
+
+def confirm_rules(ws, user, role):
+    if role != "accountant":
+        raise Refused("Only a tax professional can confirm the rules.", "role")
+    ensure_unlocked(ws)
+    Workspace.objects.filter(pk=ws.pk).update(rules_reviewed_by=user, rules_reviewed_at=timezone.now())
+    audit.append(ws, user, "Confirmed the tax rules were reviewed", {"rulepack": RULEPACK})
