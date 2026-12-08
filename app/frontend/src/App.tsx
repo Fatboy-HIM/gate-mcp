@@ -60,7 +60,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
   const toast = useCallback((m: string) => {
     setToastMsg(m);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setToastMsg(null), 5000);
+    timer.current = window.setTimeout(() => setToastMsg(null), Math.max(5000, m.length * 90)); // long reasons stay up longer
   }, []);
   const changed = useCallback(() => setVersion((v) => v + 1), []);
   const visible = PAGES.filter((p) => !p.only || p.only === role);
@@ -186,7 +186,7 @@ export default function App() {
   if (privacy) return <Privacy back="#review" signedIn={!!me} />;
   if (me === undefined) return <main className="main"><Loading label="Loading Cee Ledger" rows={3} /></main>;
   if (me === null) return <Login onDone={() => { setNotice(null); load(); }} notice={notice} />;
-  if (me.setup_needed.length > 0) return <Gate me={me} onDone={load} onSignOut={signOut} />;
+  if (me.setup_needed.length > 0) return <ReauthProvider><Gate me={me} onDone={load} onSignOut={signOut} /></ReauthProvider>;
   const first = me.workspaces[0];
   if (!first) {
     return (

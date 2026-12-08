@@ -66,7 +66,7 @@ What is established and what is not (details in `docs/research/phase2/`):
 - **Calculator:** no public NRS calculator API was found. Build your own engine and publish the rules, with citations, so it can be checked.
 - **Rates:** the progressive bands in the prototype match the bands verified so far.
 - **Unconfirmed, needs the certified texts:** exact NTA and NTAA section numbers, 2026 state filing deadlines, the CBN or NAFEM rate definition, the approved-aggregator list, WHT rows for digital assets, the CBN virtual-asset regulations of November 2026.
-- **Obligations to track for business users:** VASP registration, portal integration and local-presence deadlines, seven-year record retention, 7.5% VAT on fee lines.
+- **Obligations to track for business users:** VASP registration, portal integration and local-presence deadlines, record retention (six years after the year of assessment for ordinary taxpayers, Nigeria Tax Administration Act 2025 s.31(5); seven years after the last transaction for VASPs, Fifth Schedule para 6(f)), 7.5% VAT on fee lines (unverified).
 
 How to get those texts without breaking site rules: paste the text from the NRS pages (filing deadlines, individual income tax, VASP, the acts), or share certified PDFs, and the engine rows can move from Unverified to Verified.
 

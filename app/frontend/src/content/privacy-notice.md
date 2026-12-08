@@ -73,14 +73,14 @@ Your data is stored in [[Country or countries of storage]]. [[If any processor h
 - Accountants must use two-factor sign-in. Everyone can turn it on.
 - Sessions end after 30 minutes of inactivity. Sensitive actions, such as approving a filing, exporting data or giving someone access, ask you to confirm your password again.
 - Wrong passwords and wrong codes are limited, and accounts lock for a short time after repeated failures.
-- The record of changes in each workspace is chained together, so that any later alteration shows up.
+- The record of changes in each workspace is chained together, so that an edited entry, or one missing from the middle, shows up.
 - [[Confirm before publishing: we test our security measures and review them at least once a year. Describe any certification or audit if one applies.]]
 
 If a breach is likely to put your rights and freedoms at risk, we will tell the NDPC within 72 hours of becoming aware of it, and we will tell you straight away so you can protect yourself. We will say what happened, what data was involved and what we are doing about it.
 
 ## Cookies
 
-We use two cookies, and both are strictly necessary for the app to work: a session cookie that keeps you signed in, and a security cookie that protects forms against forgery. We do not use advertising, analytics or tracking cookies, so there is no cookie banner and nothing to accept or reject. We do not load fonts, scripts or images from other companies, so your browser does not contact anyone but us.
+We use two cookies, and both are strictly necessary for the app to work: a session cookie that keeps you signed in, and a security cookie that protects forms against forgery. We do not use advertising, analytics or tracking cookies, so we show no cookie banner and there is nothing to accept or reject. We also keep one display preference, how dense the tables look, in your browser. It never leaves your device. [[Confirm with counsel before publishing: the NDPC guidance on cookies (GAID Article 19) may still call for a visible cookie notice on the sign-in page.]] We do not load fonts, scripts or images from other companies, so your browser does not contact anyone but us.
 
 ## How long we keep it
 
@@ -106,7 +106,7 @@ You can ask us to:
 - withdraw consent, if we ever rely on it;
 - not be subject to a decision made only by automated means that has a significant effect on you.
 
-You can make a request in **Settings > Privacy**, or write to our Data Protection Officer at the address above. We will reply within [[reply period, for example 30 days]], and we will not charge a fee unless a request is clearly unreasonable. We may need to confirm who you are first.
+You can make a request in **Settings**, on the **Your data** tab, or write to our Data Protection Officer at the address above. We will reply within [[reply period, for example 30 days]], and we will not charge a fee unless a request is clearly unreasonable. We may need to confirm who you are first.
 
 If you think we have broken your rights, please tell us first. You can send a Standard Notice to Address Grievance to our Data Protection Officer, and we will answer it. You do not have to do that before going further: you have the right to complain directly to the Nigeria Data Protection Commission at [ndpc.gov.ng](https://ndpc.gov.ng), or to go to court.
 

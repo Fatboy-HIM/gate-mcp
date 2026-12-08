@@ -51,7 +51,7 @@ export function SignOff({ ws, info, role, blockers, toast, onChanged }: { ws: nu
   return (
     <>
       <p className="lede">
-        Sign-off takes two people. The account owner prepares the filing pack, then the accountant confirms the tax rules and approves it.
+        Sign-off takes two different accounts. The account owner prepares the filing pack, then the accountant confirms the tax rules and approves it. Approval here is an internal check, not a filing: only you or a tax agent accredited by the tax authority can file the return.
         Approving locks the books, so the figures cannot change without a recorded reopen.
       </p>
       <Card>

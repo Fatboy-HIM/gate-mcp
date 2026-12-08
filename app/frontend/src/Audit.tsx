@@ -11,15 +11,15 @@ export function Audit({ ws, version }: { ws: number; version: number }) {
     <>
       <p className="lede">
         Every change to the books is written to this trail with who made it and when. Each entry carries a code worked out from the entry before it,
-        so an edited or deleted entry breaks the chain and shows up here.
+        so an edited entry, or one missing from the middle, breaks the chain and shows up here. The chain cannot show that the most recent entries were removed.
       </p>
       {v.intact ? (
         <Callout tone="info" title="Chain intact" role="status">
-          <p>All {plural(v.entries, "entry", "entries")} link correctly. No entry has been changed or removed.</p>
+          <p>All {plural(v.entries, "entry", "entries")} link correctly. None has been edited, and none is missing from the middle.</p>
         </Callout>
       ) : (
         <Callout tone="danger" title="Chain broken" role="status">
-          <p>The chain breaks at entry {v.first_bad_seq}. An earlier entry was changed or removed. Do not rely on this trail until your administrator has looked into it.</p>
+          <p>The chain breaks at entry {v.first_bad_seq}. An earlier entry was edited or removed. Do not rely on this trail until your administrator has looked into it.</p>
         </Callout>
       )}
       {data.entries.length === 0 ? (

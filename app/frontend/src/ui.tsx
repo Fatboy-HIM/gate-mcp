@@ -91,6 +91,10 @@ export function Dialog({ open, onClose, title, children, foot }: { open: boolean
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   useEffect(() => {
+    const opener = open ? (document.activeElement as HTMLElement | null) : null;
+    return () => { if (opener && opener !== document.body && opener.isConnected) opener.focus(); };  // a closed dialog hands focus back
+  }, [open]);
+  useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) {

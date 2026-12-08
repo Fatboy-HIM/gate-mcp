@@ -17,6 +17,7 @@ export function BalanceProof({ ws, role, toast, onChanged }: { ws: number; role:
   const { data, error, reload } = useLoad(() => api.get<ProofRow[]>(`/workspaces/${ws}/balance-proof/`), [ws]);
   const [open, setOpen] = useState<number | null>(null);
   const [stmt, setStmt] = useState("");
+  const [stmtOn, setStmtOn] = useState("");
   const [reason, setReason] = useState(REASONS[0] as string);
   const [note, setNote] = useState("");
 
@@ -33,6 +34,7 @@ export function BalanceProof({ ws, role, toast, onChanged }: { ws: number; role:
   function toggle(account: number) {
     setOpen(open === account ? null : account);
     setStmt("");
+    setStmtOn("");
     setNote("");
   }
 
@@ -49,14 +51,22 @@ export function BalanceProof({ ws, role, toast, onChanged }: { ws: number; role:
       <Callout tone="info" title="What this does not prove">
         <p>It does not show that each line is correct. Crypto wallets are not tested here yet.</p>
       </Callout>
-      {data.length === 0 && <Empty title="No bank accounts yet">Add a bank account and import its statement, then come back to test it.</Empty>}
+      {data.length === 0 && <Empty title="No bank accounts yet">Add a bank account in Settings, then import its statement. Come back here to check it against the bank's closing balance.</Empty>}
       {data.map((r) => {
         const p = r.proof;
         if (!p) {
           return (
             <Card key={r.account}>
               <div className="proof-head"><h3>{r.name}</h3><Chip t="mute">Not tested</Chip></div>
-              <p className="label" style={{ marginTop: 8 }}>There is no statement balance for this account yet. The account owner adds the closing balance from the bank statement so the account can be tested.</p>
+              <p className="label" style={{ marginTop: 8 }}>There is no statement balance for this account yet. {role === "owner" ? "Enter the closing balance from the bank statement so the account can be tested. The account also needs its opening balance and date, which you set in Settings, under Accounts." : "The account owner enters the closing balance from the bank statement so the account can be tested."}</p>
+              {role === "owner" && (
+                <div className="row top" style={{ ["--gap" as string]: "10px", marginTop: 8 }}>
+                  <Field label="Statement date">{(f) => <input {...f} className="field" type="date" value={open === r.account ? stmtOn : ""} onFocus={() => open !== r.account && toggle(r.account)} onChange={(e) => setStmtOn(e.target.value)} />}</Field>
+                  <Field label="Closing balance on the statement (₦)">{(f) => <input {...f} className="field num" inputMode="decimal" value={open === r.account ? stmt : ""} onFocus={() => open !== r.account && toggle(r.account)} onChange={(e) => setStmt(e.target.value)} />}</Field>
+                  <button className="btn" style={{ marginTop: 22 }} disabled={open !== r.account || !stmt.trim() || !stmtOn}
+                    onClick={() => act("Statement balance saved.", () => api.post(`/workspaces/${ws}/balance-proof/statement/`, { account: r.account, as_of: stmtOn, closing: stmt.trim() }).then(() => { setStmt(""); setStmtOn(""); }))}>Save statement balance</button>
+                </div>
+              )}
             </Card>
           );
         }
@@ -99,6 +109,7 @@ export function BalanceProof({ ws, role, toast, onChanged }: { ws: number; role:
                 {role !== "owner" && <p className="label">The account owner enters the statement balance. Anyone can record a reason once the difference is understood.</p>}
                 {role === "owner" && (
                   <div className="row top" style={{ ["--gap" as string]: "10px" }}>
+                    <Field label="Statement date">{(f) => <input {...f} className="field" type="date" value={stmtOn || r.as_of || ""} onChange={(e) => setStmtOn(e.target.value)} />}</Field>
                     <div style={{ flex: "1 1 240px", maxWidth: 360 }}>
                       <Field label="Closing balance on the statement (₦)" hint="Digits and a decimal point only, for example 1250000.00.">
                         {(f) => <input {...f} className="field num" inputMode="decimal" placeholder={p.statement} value={stmt} onChange={(e) => setStmt(e.target.value)} />}
@@ -108,7 +119,7 @@ export function BalanceProof({ ws, role, toast, onChanged }: { ws: number; role:
                       className="btn"
                       style={{ marginTop: 22 }}
                       disabled={!stmt.trim()}
-                      onClick={() => act("Statement balance updated. Earlier attestations no longer count.", () => api.post(`/workspaces/${ws}/balance-proof/statement/`, { account: r.account, as_of: r.as_of, closing: stmt.trim() }).then(() => setStmt("")))}
+                      onClick={() => act("Statement balance updated. Earlier attestations no longer count.", () => api.post(`/workspaces/${ws}/balance-proof/statement/`, { account: r.account, as_of: stmtOn || r.as_of, closing: stmt.trim() }).then(() => { setStmt(""); setStmtOn(""); }))}
                     >
                       Update statement balance
                     </button>
