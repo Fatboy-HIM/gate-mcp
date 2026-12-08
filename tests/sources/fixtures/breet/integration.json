@@ -1,0 +1,67 @@
+{
+ "message": "data fetched",
+ "success": true,
+ "data": {
+  "_id": "692d994b7ca6e4da422363fb",
+  "id": "692d994b7ca6e4da422363fb",
+  "webhook": {
+   "url": "https://webhook.site/8982fc25-e507-410a-aa8d-874be3a4e72c",
+   "secret": "breet_whsec_test_FAKE_FIXTURE"
+  },
+  "merchantReference": "B-LBNS1M85",
+  "appId": "b7362d4d-5254-45ae-9bba-23888d9ea046",
+  "isActive": true,
+  "user": {
+   "_id": "68ca0d24604d65932aac2fc8",
+   "id": "68ca0d24604d65932aac2fc8",
+   "country": "nigeria",
+   "name": "AB Vip",
+   "email": "abcdvip@yopmail.com",
+   "phoneNumber": "2341234567890"
+  },
+  "autoSettlement": false,
+  "fiatWallets": [
+   {
+    "_id": "68d2bdbcf8dfc915d9af55b9",
+    "id": "68d2bdbcf8dfc915d9af55b9",
+    "balance": 20672860.25790078,
+    "currency": "ngn"
+   },
+   {
+    "_id": "69415ce9d75a0b24db9ef8bb",
+    "id": "69415ce9d75a0b24db9ef8bb",
+    "balance": 44080.5,
+    "currency": "usd"
+   }
+  ],
+  "cryptoWallets": [
+   {
+    "_id": "68d2cf54b1cf5a774ab92f49",
+    "id": "68d2cf54b1cf5a774ab92f49",
+    "currency": "ngn",
+    "name": "Doge Coin Test",
+    "identifier": "DOGE_TEST",
+    "address": "nhaUun3MKT2DZ4UehDZ4bR74U3WuFuY2k3"
+   },
+   {
+    "_id": "68d2cf52b1cf5a774ab92f48",
+    "id": "68d2cf52b1cf5a774ab92f48",
+    "currency": "ngn",
+    "name": "Bitcoin Test",
+    "identifier": "BTC_TEST",
+    "address": "tb1q9d577yrwes9krmrm6dhn8svwqq0dfz6tv9qa2l"
+   }
+  ],
+  "platformFeePercent": 1.5,
+  "withdrawalFee": {
+   "ngn": 50,
+   "ghs": 1
+  },
+  "withdrawalFeeBearer": "user",
+  "createdAt": "2025-12-01T13:34:03.240Z",
+  "updatedAt": "2026-01-14T09:33:46.137Z"
+ },
+ "meta": {},
+ "summary": {},
+ "stats": {}
+}

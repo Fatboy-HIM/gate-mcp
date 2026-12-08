@@ -1,0 +1,71 @@
+{
+ "message": "data fetched",
+ "success": true,
+ "data": [
+  {
+   "id": "697251ed397a53d0cb7b228b",
+   "amount": 50,
+   "originalAmount": 50,
+   "cryptoAmount": 0.00073912,
+   "currency": "usd",
+   "status": "completed",
+   "reference": "697251ed397a53d0cb7b228b",
+   "externalId": "your-unique-ref",
+   "txHash": "4b0e...c31a",
+   "fee": 1.82,
+   "feeCrypto": 2.765e-05,
+   "meta": {
+    "walletAddress": "bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq",
+    "token": "BTC",
+    "assetId": "BTC",
+    "type": "address",
+    "symbol": "BTC",
+    "avatar": "https://assets.breet.io/token-network-assets/BTC.png",
+    "label": "",
+    "txLink": "https://blockchair.com/bitcoin/transaction/",
+    "cryptoAmountRate": 65678.12,
+    "amountUsd": 50,
+    "requestedUsd": true
+   },
+   "reason": "",
+   "createdAt": "2026-01-22T16:35:57.875Z",
+   "updatedAt": "2026-01-22T16:36:41.102Z"
+  },
+  {
+   "id": "696e55920cb40dd4e32cb800",
+   "amount": 178695,
+   "originalAmount": 178695,
+   "payoutAmount": 178645,
+   "currency": "ngn",
+   "status": "completed",
+   "reference": "696e55920cb40dd4e32cb800",
+   "trade": "696e5590dd13b3647ca56704",
+   "meta": {
+    "type": "nuban",
+    "bankId": "25",
+    "bankName": "OPay - Paycom",
+    "accountName": "CHIROMA AHMED OLABANJI",
+    "account": "67b7aa056ea7a058534bf404",
+    "accountNumber": "8029201214",
+    "autoSettlement": false,
+    "narration": "Breet payout BR-20012026",
+    "fee": 50,
+    "feeBearer": "user"
+   },
+   "reason": "",
+   "createdAt": "2026-01-20T10:00:00.000Z",
+   "updatedAt": "2026-01-20T10:00:09.000Z"
+  }
+ ],
+ "meta": {
+  "pages": 2,
+  "prevPage": 1,
+  "nextPage": null,
+  "page": 2,
+  "totalDocs": 5,
+  "hasPrevPage": true,
+  "hasNextPage": false
+ },
+ "summary": {},
+ "stats": {}
+}

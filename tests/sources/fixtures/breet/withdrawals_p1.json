@@ -1,0 +1,88 @@
+{
+ "message": "data fetched",
+ "success": true,
+ "data": [
+  {
+   "id": "6972542dda40dd734b858946",
+   "amount": 10,
+   "originalAmount": 10,
+   "currency": "usd",
+   "status": "pending",
+   "reference": "6972542dda40dd734b858946",
+   "externalId": "your-unique-ref",
+   "fee": 10,
+   "meta": {
+    "walletAddress": "14grJpemFaf88c8tiVb77W7TYg2W3ir6pfkKz3YjhhZ5",
+    "network": "SOL",
+    "token": "USDT",
+    "assetId": "SOL_USDT_EWAY",
+    "type": "address",
+    "symbol": "USDT",
+    "avatar": "https://assets.breet.io/token-network-assets/USDT_SOL.png",
+    "label": "",
+    "txLink": "https://solscan.io/tx/"
+   },
+   "reason": "",
+   "createdAt": "2026-01-22T16:45:33.909Z",
+   "updatedAt": "2026-01-22T16:45:33.909Z"
+  },
+  {
+   "id": "696e55920cb40dd4e32cb7de",
+   "amount": 178695,
+   "originalAmount": 178695,
+   "payoutAmount": 178645,
+   "currency": "ngn",
+   "status": "pending",
+   "reference": "696e55920cb40dd4e32cb7de",
+   "trade": "696e5590dd13b3647ca56704",
+   "meta": {
+    "type": "nuban",
+    "bankId": "25",
+    "bankName": "OPay - Paycom",
+    "accountName": "CHIROMA AHMED OLABANJI",
+    "account": "67b7aa056ea7a058534bf404",
+    "accountNumber": "8029201214",
+    "autoSettlement": false,
+    "narration": "Breet payout account",
+    "fee": 50
+   },
+   "reason": "",
+   "createdAt": "2026-01-19T16:02:26.728Z",
+   "updatedAt": "2026-01-19T16:02:26.728Z"
+  },
+  {
+   "id": "696ac80f69bd4f47872d9dff",
+   "amount": 89397,
+   "originalAmount": 89347,
+   "currency": "ngn",
+   "status": "pending",
+   "reference": "696ac80f69bd4f47872d9dff",
+   "trade": "696ac80edd13b3647c845c54",
+   "meta": {
+    "type": "nuban",
+    "bankId": "25",
+    "bankName": "OPay - Paycom",
+    "accountName": "CHIROMA AHMED OLABANJI",
+    "account": "67b7aa056ea7a058534bf404",
+    "accountNumber": "8029201214",
+    "autoSettlement": false,
+    "narration": "Breet payout account",
+    "fee": 50
+   },
+   "reason": "",
+   "createdAt": "2026-01-16T23:21:52.473Z",
+   "updatedAt": "2026-01-16T23:21:52.473Z"
+  }
+ ],
+ "meta": {
+  "pages": 2,
+  "prevPage": null,
+  "nextPage": 2,
+  "page": 1,
+  "totalDocs": 5,
+  "hasPrevPage": false,
+  "hasNextPage": true
+ },
+ "summary": {},
+ "stats": {}
+}

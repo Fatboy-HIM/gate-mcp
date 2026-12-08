@@ -1,0 +1,43 @@
+{
+ "message": "transactions retrieved successfully",
+ "success": true,
+ "data": [
+  {
+   "id": "693a04bd729255932afe9104",
+   "amount": 15000.5,
+   "avatar": "https://assets.breet.io/dev/sell/assets/SOL_TEST.png",
+   "rate": 1500,
+   "reason": "",
+   "txHash": "ccdd22inferredtxhash",
+   "txLink": "https://solana.fm/tx/aa801188ukdjfhdbf3771dfdf86388b8b694a2ac0226748346y34kbc3",
+   "asset": "67063f653b4a1f6c7a60ec57",
+   "vaultId": "121",
+   "address": "6DKYpZfd86BUDTjPe4E3JEGwnYW99KU3NDazk7BjpN8V",
+   "sourceAddress": "bc1qf43tdrym26qlz8rg06f88wg35n27uhcf29zs4f",
+   "wallet": "692ee010676df23be435e2f1",
+   "passAMLCheck": true,
+   "conversionRate": 1,
+   "amountReceived": 10.5,
+   "cryptoReceived": "10.5",
+   "flagFeeUSD": 10,
+   "walletCredited": true,
+   "status": "completed",
+   "currency": "ngn",
+   "integration": "692d994b7ca6e4da422363fb",
+   "feeAmount": 0.5,
+   "createdAt": "2026-02-10T08:30:00.000Z",
+   "updatedAt": "2026-02-10T08:30:02.000Z"
+  }
+ ],
+ "meta": {
+  "pages": 2,
+  "prevPage": 1,
+  "nextPage": null,
+  "page": 2,
+  "totalDocs": 3,
+  "hasPrevPage": true,
+  "hasNextPage": false
+ },
+ "summary": {},
+ "stats": {}
+}
