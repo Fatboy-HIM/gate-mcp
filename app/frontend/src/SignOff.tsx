@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { api, ApiError } from "./api";
 import type { Role, WorkspaceInfo } from "./types";
-import { Callout, Card, Chip, Dialog, Field, ReauthDialog, message, plural } from "./ui";
+import { Callout, Card, Chip, Dialog, Field, ReauthDialog, formatDateTime, message, plural } from "./ui";
 
 /** Prepare, approve, reopen. The server enforces who may do what and refuses anything out of order;
  *  these buttons only show the steps and report the server's answer. Approving and reopening ask for the
@@ -32,6 +32,10 @@ export function SignOff({ ws, info, role, blockers, toast, onChanged }: { ws: nu
     }
   }
 
+  const so = info.signoff;
+  const prepared = so.prepared_by !== null;
+  const locked = so.locked;
+  const fingerprint = fp ? fp.slice(0, 12) : so.fingerprint;
   const owner = role === "owner";
   const accountant = role === "accountant";
   const closeReopen = () => { setReopen(false); setReason(""); };
@@ -61,14 +65,14 @@ export function SignOff({ ws, info, role, blockers, toast, onChanged }: { ws: nu
                 a short code that identifies exactly what the books held at that moment.
               </p>
               <div className="label">
-                {fp ? <>Prepared. Fingerprint <b className="num">{fp.slice(0, 12)}</b>.</>
+                {prepared ? <>Prepared by {so.prepared_by}{so.prepared_at && <>, {formatDateTime(so.prepared_at)}</>}. Fingerprint <b className="num">{fingerprint}</b>.</>
                   : blockers ? <>{plural(blockers, "blocking item")} to clear first. <a href="#review">Open the review queue</a>.</>
                   : "Nothing is blocking the pack."}
               </div>
             </div>
             <div className="act">
-                <button className={"btn" + (owner ? " gold" : "")} disabled={!owner || blockers > 0} onClick={() => step("signoff/prepare/", "Pack prepared. A different person must approve it.")}>Prepare pack</button>
-                {!owner && <span className="label">Only the account owner prepares the pack.</span>}
+                <button className={"btn" + (owner ? " gold" : "")} disabled={!owner || blockers > 0 || locked} onClick={() => step("signoff/prepare/", "Pack prepared. A different person must approve it.")}>Prepare pack</button>
+                {!owner ? <span className="label">Only the account owner prepares the pack.</span> : locked ? <span className="label">The books are locked. Reopen the sign-off to prepare again.</span> : null}
             </div>
           </li>
           <li>
@@ -89,12 +93,16 @@ export function SignOff({ ws, info, role, blockers, toast, onChanged }: { ws: nu
               <h3>Approve the pack</h3>
               <p className="label">
                 The accountant approves it, and must be a different person from whoever prepared it. The server refuses approval if the books changed after the pack was prepared.
-                You will be asked for your password again.
+                You will be asked for your password again, and for your authenticator code if you use one.
               </p>
+              <div>
+                {locked ? <Chip t="ok">Approved</Chip> : prepared ? <Chip t="info">Waiting for approval</Chip> : <Chip t="mute">Not prepared yet</Chip>}
+                {locked && so.approved_by && <span className="label"> By {so.approved_by}{so.approved_at && <>, {formatDateTime(so.approved_at)}</>}. The books are locked.</span>}
+              </div>
             </div>
             <div className="act">
-                <button className={"btn" + (accountant && info.rules_reviewed ? " gold" : "")} disabled={!accountant} onClick={() => step("signoff/approve/", "Pack approved. The books are locked.")}>Approve pack</button>
-                {!accountant && <span className="label">Only the accountant approves the pack.</span>}
+                <button className={"btn" + (accountant && info.rules_reviewed ? " gold" : "")} disabled={!accountant || !prepared || locked} onClick={() => step("signoff/approve/", "Pack approved. The books are locked.")}>Approve pack</button>
+                {!accountant ? <span className="label">Only the accountant approves the pack.</span> : !prepared ? <span className="label">The owner has to prepare the pack first.</span> : null}
             </div>
           </li>
         </ol>
@@ -104,9 +112,10 @@ export function SignOff({ ws, info, role, blockers, toast, onChanged }: { ws: nu
         <p className="label">
           Reopening unlocks the books so figures can change, and the pack then needs approving again. A reason is required and goes into the audit trail.
           {owner && " Only the accountant can reopen, so your request is recorded for them."}
+          {!locked && " The books are open now, so there is nothing to reopen."}
         </p>
         <div className="row" style={{ marginTop: 12 }}>
-          <button className="btn" onClick={() => setReopen(true)}>{owner ? "Ask the accountant to reopen" : "Reopen sign-off"}</button>
+          <button className="btn" disabled={!locked} onClick={() => setReopen(true)}>{owner ? "Ask the accountant to reopen" : "Reopen sign-off"}</button>
         </div>
       </Card>
       <Callout tone="warn" title="Before you rely on these figures">

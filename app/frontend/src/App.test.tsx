@@ -7,7 +7,7 @@ function serve(role: "owner" | "accountant", setup: string[] = []) {
     const path = url.replace(/^\/api/, "").split("?")[0]!;
     const json = (b: unknown, s = 200) => Promise.resolve(new Response(JSON.stringify(b), { status: s }));
     if (path === "/auth/me/") return json({ username: "ada", setup_needed: setup, workspaces: [{ id: 1, name: "Ada Ventures", role }] });
-    if (path === "/workspaces/1/") return json({ id: 1, name: "Ada Ventures", role, method: "FIFO", method_locked: false, deduct_fees: false, carry_back_days: 0, first_dollar_year: 2026, other_income_ngn: "0.00", rules_reviewed: false, rulepack: "rules-1", tax_id: "", taxpayer_type: "individual" });
+    if (path === "/workspaces/1/") return json({ id: 1, name: "Ada Ventures", role, method: "FIFO", method_locked: false, deduct_fees: false, carry_back_days: 0, first_dollar_year: 2026, other_income_ngn: "0.00", rules_reviewed: false, rulepack: "rules-1", signoff: { prepared_by: null, prepared_at: null, fingerprint: "", approved_by: null, approved_at: null, locked: false }, tax_id: "", taxpayer_type: "individual" });
     if (path === "/workspaces/1/review/") return json({ items: [], total_stake_ngn: "0.00" });
     if (path === "/security/") return json({ email: "", email_verified: false, phone: "", phone_verified: false, mfa: false, recovery_left: 0, required: { email: true, mfa: false, phone: false }, missing: setup, events: [] });
     return json({});

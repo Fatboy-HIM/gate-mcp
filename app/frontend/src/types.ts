@@ -36,7 +36,10 @@ export interface AccountantOverview {
 export interface WorkspaceInfo {
   id: number; name: string; role: Role; tax_id: string; taxpayer_type: "individual" | "company"; method: "FIFO" | "WAC"; method_locked: boolean; deduct_fees: boolean;
   carry_back_days: number; first_dollar_year: number; other_income_ngn: string; rules_reviewed: boolean; rulepack: string;
+  signoff: SignOffState;
 }
+
+export interface SignOffState { prepared_by: string | null; prepared_at: string | null; fingerprint: string; approved_by: string | null; approved_at: string | null; locked: boolean }
 
 export type ReviewType = "sale" | "debit" | "rate" | "basis" | "balance" | "rules";
 

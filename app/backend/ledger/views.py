@@ -148,7 +148,16 @@ def workspace_detail(request, pk):
         "deduct_fees": ws.deduct_fees, "carry_back_days": ws.carry_back_days, "first_dollar_year": ws.first_dollar_year,
         "other_income_ngn": ws.other_income_ngn, "rules_reviewed": ws.rules_reviewed_by_id is not None,
         "rulepack": services.RULEPACK,
+        "signoff": _signoff_state(ws),
     }))
+
+
+def _signoff_state(ws):
+    """Where the filing pack stands, so the sign-off page can show it after a reload."""
+    so = services._signoff(ws)
+    return {"prepared_by": so.prepared_by.get_username() if so.prepared_by_id else None, "prepared_at": so.prepared_at,
+            "fingerprint": so.prepared_fp[:12] if so.prepared_by_id else "",
+            "approved_by": so.approved_by.get_username() if so.approved_by_id else None, "approved_at": so.approved_at, "locked": so.locked}
 
 
 class TransactionIn(serializers.ModelSerializer):

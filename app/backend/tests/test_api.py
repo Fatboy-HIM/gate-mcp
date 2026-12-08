@@ -214,6 +214,8 @@ def test_full_signoff_flow_with_lock_and_reopen(ws, accounts, rates, users, api)
     assert acc.post(url(ws, "signoff/prepare/")).status_code == 403  # the owner prepares
     fp = owner.post(url(ws, "signoff/prepare/")).json()["fingerprint"]
     assert len(fp) == 64
+    state = owner.get(url(ws, "")).json()["signoff"]
+    assert state["prepared_by"] == "jessie" and state["fingerprint"] == fp[:12] and not state["locked"] and state["approved_by"] is None
     r = acc.post(url(ws, "signoff/approve/"))
     assert r.status_code == 409 and r.json()["code"] == "rules"
     assert owner.post(url(ws, "rules/confirm/")).status_code == 403
@@ -221,6 +223,8 @@ def test_full_signoff_flow_with_lock_and_reopen(ws, accounts, rates, users, api)
     assert owner.post(url(ws, "signoff/approve/")).status_code == 403
     assert acc.post(url(ws, "signoff/approve/")).status_code == 200
     assert SignOff.objects.get(workspace=ws).locked
+    state = acc.get(url(ws, "")).json()["signoff"]
+    assert state["locked"] and state["approved_by"] == "adaeze" and state["approved_at"]
     # locked: nothing can change
     assert owner.post(url(ws, "transactions/"), {"account": accounts["gtb"].pk, "occurred_on": "2026-11-09", "kind": "bank_in", "fiat_amount": "1.00"}, format="json").status_code == 409
     assert owner.patch(url(ws, ""), {"deduct_fees": True}, format="json").status_code == 409
@@ -229,6 +233,8 @@ def test_full_signoff_flow_with_lock_and_reopen(ws, accounts, rates, users, api)
     assert acc.post(url(ws, "signoff/reopen/"), {"reason": "short"}, format="json").status_code == 400
     assert acc.post(url(ws, "signoff/reopen/"), {"reason": "Late bank charge found"}, format="json").status_code == 200
     assert not SignOff.objects.get(workspace=ws).locked
+    state = owner.get(url(ws, "")).json()["signoff"]
+    assert not state["locked"] and state["approved_by"] is None
     log = owner.get(url(ws, "audit/")).json()
     assert log["verify"]["intact"] and log["entries"][0]["action"].startswith("Reopened the sign-off. Reason: Late bank charge")
 
