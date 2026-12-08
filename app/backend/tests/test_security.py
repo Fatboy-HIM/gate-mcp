@@ -464,3 +464,74 @@ def test_confirming_with_two_factor_on_asks_for_the_code_in_plain_words(users):
     c = signed_in(users[0])
     r = reauth(c)
     assert r.status_code == 400 and r.json()["code"] == "code_needed" and "six-digit code" in r.json()["error"]
+
+
+# ── regressions from the independent review ──
+def test_a_value_that_starts_with_the_encryption_prefix_is_still_encrypted_and_readable(ws, users, api):
+    r = api(users[0]).patch("/api/workspaces/%d/" % ws.pk, {"tax_id": "enc1:not-a-token"}, format="json")
+    assert r.status_code == 200
+    with connection.cursor() as cur:
+        cur.execute("select tax_id from ledger_workspace where id=%s", [ws.pk])
+        stored = cur.fetchone()[0]
+    assert stored.startswith("enc1:") and stored != "enc1:not-a-token"
+    assert api(users[1]).get("/api/workspaces/").status_code == 200 and Workspace.objects.get(pk=ws.pk).tax_id == "enc1:not-a-token"
+
+
+def test_changing_the_password_does_not_stand_in_for_the_second_step(users, api):
+    c = api(users[0])
+    secret, _ = enrol(c)
+    s = c.session
+    s["fresh_at"] = int(time.time()) - 601
+    s.save()
+    assert post(c, "auth/password/", {"old_password": PW, "new_password": "a-brand-new-passphrase-9"}).status_code == 200
+    r = post(c, "security/mfa/disable/")
+    assert r.status_code == 403 and r.json()["code"] == "reauth"
+
+
+def test_a_session_ends_after_a_working_day_however_often_it_is_used(users, settings):
+    c = signed_in(users[0])
+    s = c.session
+    s["login_at"] = int(time.time()) - settings.SESSION_COOKIE_AGE - 5
+    s["last_seen"] = int(time.time())
+    s.save()
+    r = c.get("/api/auth/me/")
+    assert r.status_code == 401 and r.json()["code"] == "idle"
+
+
+def test_a_failed_sign_in_never_keeps_what_was_typed_unless_it_names_a_real_account(db, users):
+    c = Client()
+    post(c, "auth/login/", {"username": "MyS3cretPassw0rd!", "password": "x"})
+    post(c, "auth/login/", {"username": "JESSIE", "password": "wrong"})
+    names = set(SecurityEvent.objects.filter(kind="login_failed").values_list("username", flat=True))
+    assert names == {"(no such account)", "jessie"}
+
+
+def test_phone_is_not_demanded_where_no_text_can_be_sent(users, ws, settings):
+    settings.REQUIRE_PHONE_FOR_ACCOUNTANTS, settings.SMS_BACKEND = True, "disabled"
+    assert security.required(users[1])["phone"] is False
+    settings.SMS_BACKEND = "memory"
+    assert security.required(users[1])["phone"] is True
+
+
+def test_settings_that_must_be_true_or_false_or_a_number_say_so_instead_of_guessing(ws, users, api):
+    c = api(users[0])
+    u = "/api/workspaces/%d/" % ws.pk
+    assert c.patch(u, {"deduct_fees": "false"}, format="json").status_code == 400
+    assert c.patch(u, {"carry_back_days": "abc"}, format="json").status_code == 400
+    assert c.patch(u, {"first_dollar_year": [2026]}, format="json").status_code == 400
+    assert c.patch(u, {"deduct_fees": True, "carry_back_days": 3}, format="json").status_code == 200
+
+
+def test_spreadsheet_formulas_are_defused_even_after_leading_whitespace():
+    from ledger.views_more import _cell
+    assert _cell("=1+1").startswith("'") and _cell("\t=1+1").startswith("'") and _cell(" @SUM(A1)").startswith("'")
+    assert _cell("-1500.50") == "-1500.50" and _cell("Rent") == "Rent"
+
+
+def test_attestations_cannot_be_changed_after_the_pack_is_locked(ws, accounts, users, api):
+    from django.utils import timezone
+    from ledger.models import SignOff
+    now = timezone.now()
+    SignOff.objects.update_or_create(workspace=ws, defaults={"prepared_by": users[0], "prepared_at": now, "approved_by": users[1], "approved_at": now, "locked": True})
+    r = api(users[1]).post("/api/workspaces/%d/balance-proof/attest/" % ws.pk, {"accounts": [accounts["gtb"].pk]}, format="json")
+    assert r.status_code == 409

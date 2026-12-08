@@ -62,11 +62,11 @@ export interface LotRow {
 }
 export interface YearRow {
   year: number; gains_ngn: string; losses_ngn: string; net_ngn: string; disposals: number; loss_used_ngn: string; loss_added_ngn: string;
-  loss_carried_ngn: string; taxable_gain_ngn: string; tax_with_gain_ngn: string; tax_without_gain_ngn: string; extra_tax_ngn: string;
-  expected_wht_ngn: string; balance_ngn: string; before_start_year: boolean;
+  loss_carried_ngn: string; taxable_gain_ngn: string; tax_with_gain_ngn: string | null; tax_without_gain_ngn: string | null; extra_tax_ngn: string | null;
+  expected_wht_ngn: string | null; balance_ngn: string | null; before_start_year: boolean;
 }
 export interface Gains {
-  method: string; blocked: boolean; missing_rates: string[]; problems: { tx: number; problem: string }[]; rulepack: string;
+  method: string; taxpayer_type?: "individual" | "company"; blocked: boolean; missing_rates: string[]; problems: { tx: number; problem: string }[]; rulepack: string;
   disposals?: DisposalRow[]; lineage?: LotRow[]; years?: YearRow[]; shortfall_units?: string; warnings?: string[]; first_dollar_year: number;
 }
 

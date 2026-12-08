@@ -114,7 +114,7 @@ def gains_report(ws):
     out = {"method": ws.method, "deduct_fees": ws.deduct_fees, "carry_back_days": ws.carry_back_days,
            "first_dollar_year": ws.first_dollar_year, "method_locked": ws.method_locked_at is not None,
            "blocked": run["blocked"], "missing_rates": run["missing_rates"], "problems": run["problems"],
-           "rulepack": RULEPACK}
+           "rulepack": RULEPACK, "taxpayer_type": ws.taxpayer_type}
     comp = run["computation"]
     if comp is None:
         return to_json(out)
@@ -127,10 +127,15 @@ def gains_report(ws):
         without = tax_on(other).tax
         wht = expected_disposal_wht([d for d in comp.disposals if d.on.year == yt.year])
         extra = with_g - without
+        # Personal income tax bands and the dollar method are all the engine knows. A company is taxed differently, and a year before the
+        # method applies falls under the earlier rules, so no tax figure is given for either: the gain itself is still shown.
+        early = yt.year < ws.first_dollar_year
+        figures = ws.taxpayer_type == "company" or early
         years.append({**dataclasses.asdict(nets[yt.year]), **{k: v for k, v in dataclasses.asdict(yt).items() if k != "year"},
-                      "tax_with_gain_ngn": with_g, "tax_without_gain_ngn": without, "extra_tax_ngn": extra,
-                      "expected_wht_ngn": wht, "balance_ngn": max(Decimal(0), extra - wht),
-                      "before_start_year": yt.year < ws.first_dollar_year})
+                      "tax_with_gain_ngn": None if figures else with_g, "tax_without_gain_ngn": None if figures else without,
+                      "extra_tax_ngn": None if figures else extra, "expected_wht_ngn": None if figures else wht,
+                      "balance_ngn": None if figures else extra - wht,  # negative means the withholding exceeds the extra tax: a refund
+                      "before_start_year": early})
     out.update({
         "disposals": [dataclasses.asdict(d) | {"complete": d.complete} for d in comp.disposals],
         "lineage": lineage(comp), "years": years, "shortfall_units": comp.shortfall_units,
@@ -186,6 +191,7 @@ def record_break_reason(ws, user, account, reason, note):
 def attest(ws, user, role, accounts):
     if role != "accountant":
         raise Refused("Only the accountant can attest a balance.", "role")
+    ensure_unlocked(ws)
     rows = {r["account"]: r for r in balance_proofs(ws)}
     done = []
     with transaction.atomic():

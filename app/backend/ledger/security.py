@@ -13,7 +13,7 @@ import hmac
 import re
 import secrets
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pyotp
 import segno
@@ -259,9 +259,9 @@ def disable_mfa(user):
 
 # ── what a person must have set up ──
 def required(user):
-    is_accountant = Membership.objects.filter(user=user, role="accountant", revoked=False).exists()
+    is_accountant = Membership.objects.filter(user=user, role="accountant", revoked=False).exclude(access_ends__lt=date.today()).exists()
     return {"email": True,
-            "phone": bool(is_accountant and settings.REQUIRE_PHONE_FOR_ACCOUNTANTS),
+            "phone": bool(is_accountant and settings.REQUIRE_PHONE_FOR_ACCOUNTANTS and settings.SMS_BACKEND != "disabled"),
             "mfa": bool(is_accountant and settings.REQUIRE_MFA_FOR_ACCOUNTANTS)}
 
 

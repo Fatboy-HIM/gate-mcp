@@ -3,6 +3,10 @@ import type { Gains as GainsData } from "./types";
 import { naira, trimUnits, usd } from "./money";
 import { Callout, Card, Chip, Empty, Loading, LoadError, formatDate, plural, useLoad } from "./ui";
 
+/** A tax figure the engine could not give (a company, or a year before the method applies) is said to be missing, never shown as nil. */
+const figure = (v: string | null, digits?: 0 | 2) => (v === null ? "Not worked out" : naira(v, digits));
+const balance = (v: string | null, digits?: 0 | 2) => (v === null ? "Not worked out" : Number(v) < 0 ? `${naira(v.replace("-", ""), digits)} refundable` : naira(v, digits));
+
 const METHOD: Record<string, string> = { FIFO: "first in, first out (FIFO)", WAC: "weighted average cost (WAC)" };
 
 export function Gains({ ws }: { ws: number }) {
@@ -40,6 +44,11 @@ export function Gains({ ws }: { ws: number }) {
         </p>
         {warnings.length > 0 && <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: "var(--step--1)" }}>{warnings.map((w) => <li key={w}>{w}</li>)}</ul>}
       </Callout>
+      {data.taxpayer_type === "company" && (
+        <Callout tone="warn" title="Company tax is not worked out here">
+          <p>Cee Ledger only knows the personal income tax bands, so the tax columns below are left empty. Companies are taxed at a different rate, and a small company may pay none. Your accountant applies the right rule to the gains shown.</p>
+        </Callout>
+      )}
       {gaps.length > 0 && (
         <Callout tone="danger" title="Some sales have no purchase on record" role="alert">
           <p>
@@ -52,8 +61,8 @@ export function Gains({ ws }: { ws: number }) {
       {latest && (
         <section className="grid3" aria-label={`Summary for ${latest.year}`}>
           <Card className="stat tight"><span className="label">Net gain in {latest.year}</span><span className="big num">{naira(latest.net_ngn, 0)}</span></Card>
-          <Card className="stat tight"><span className="label">Extra tax from gains in {latest.year}</span><span className="big num">{naira(latest.extra_tax_ngn, 0)}</span></Card>
-          <Card className="stat tight raised"><span className="label">Balance to pay for {latest.year}</span><span className="big num">{naira(latest.balance_ngn, 0)}</span></Card>
+          <Card className="stat tight"><span className="label">Extra tax from gains in {latest.year}</span><span className="big num">{figure(latest.extra_tax_ngn, 0)}</span></Card>
+          <Card className="stat tight raised"><span className="label">Balance to pay for {latest.year}</span><span className="big num">{balance(latest.balance_ngn, 0)}</span></Card>
         </section>
       )}
       <section className="stack tight" aria-labelledby="by-year">
@@ -78,17 +87,17 @@ export function Gains({ ws }: { ws: number }) {
                         {y.before_start_year && <div><Chip t="warn">Before {data.first_dollar_year}</Chip></div>}
                       </td>
                       <td className="r num">{naira(y.net_ngn)}</td><td className="r num">{naira(y.loss_used_ngn)}</td><td className="r num">{naira(y.loss_carried_ngn)}</td>
-                      <td className="r num">{naira(y.taxable_gain_ngn)}</td><td className="r num">{naira(y.extra_tax_ngn)}</td>
-                      <td className="r num">{naira(y.expected_wht_ngn)}</td><td className="r num"><b>{naira(y.balance_ngn)}</b></td>
+                      <td className="r num">{naira(y.taxable_gain_ngn)}</td><td className="r num">{figure(y.extra_tax_ngn)}</td>
+                      <td className="r num">{figure(y.expected_wht_ngn)}</td><td className="r num"><b>{balance(y.balance_ngn)}</b></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
             <p className="label">
-              Extra tax is the increase in personal income tax caused by the gains. 1% withholding is the amount expected to have been deducted at source.
-              Balance to pay is extra tax less that withholding, and is never below nil.
-              {early.length > 0 && ` Years marked Before ${data.first_dollar_year} fall before the dollar-referenced method applies, so ask your accountant to review them.`}
+              Extra tax is the increase in personal income tax caused by the gains. 1% withholding is what a registered exchange or platform should have taken from sales of category 1, 3 and 5 assets.
+              Sales you made off a platform have no withholding to credit, so the real balance can be higher. Balance to pay is extra tax less that withholding. If the withholding is larger, the difference is shown as refundable.
+              {early.length > 0 && ` Years marked Before ${data.first_dollar_year} fall under the earlier capital gains rules, so no tax is worked out for them. Ask your accountant.`}
             </p>
           </>
         )}

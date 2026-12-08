@@ -48,7 +48,7 @@ def _body(request):
 
 def _complete(request, user):
     login(request, user)  # also issues a new session key
-    request.session["last_seen"] = int(time.time())
+    request.session["last_seen"] = request.session["login_at"] = int(time.time())
     security.mark_fresh(request)
     cache.delete("fails:" + user.get_username().lower())
     security.log_event(request, user, "login_ok")
@@ -68,7 +68,8 @@ def login_view(request):
     user = authenticate(request, username=username, password=password)
     if user is None:
         _hit("fails:" + key, LOCK_WINDOW)
-        security.log_event(request, None, "login_failed", username=username)
+        known = get_user_model().objects.filter(username__iexact=username).values_list("username", flat=True).first()
+        security.log_event(request, None, "login_failed", username=known or "(no such account)")
         return JsonResponse({"error": "Wrong username or password.", "code": "invalid"}, status=400)
     if security.mfa_enabled(user):
         request.session.cycle_key()
@@ -138,7 +139,6 @@ def change_password(request):
     update_session_auth_hash(request, request.user)  # keeps this session, ends every other one
     security.profile(request.user)
     security.Profile.objects.filter(user=request.user).update(password_changed_at=timezone.now())
-    security.mark_fresh(request)
     security.log_event(request, request.user, "password_changed")
     return Response({"ok": True})
 

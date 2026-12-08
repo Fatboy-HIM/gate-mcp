@@ -62,6 +62,8 @@ def sniff(data: bytes) -> str:
         return "xlsx"
     if data[:8] == b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1":
         raise StatementError("This is an old Excel (.xls) file. Open it in Excel, save it as .xlsx or .csv, and upload that.", "old_excel")
+    if data[:512].lstrip().lower().startswith((b"<html", b"<!doctype html", b"<table", b"<?xml")):
+        raise StatementError("This file is a web page saved with an Excel name. Open it in Excel, save it as .xlsx or .csv, and upload that.", "html")
     if b"\x00" in data[:4096]:
         raise StatementError("This file is not a statement Cee Ledger can read. Upload a PDF, an Excel (.xlsx) file or a CSV.", "unsupported")
     return "csv"
@@ -332,8 +334,35 @@ def parse_table(rows: list, kind: str, month_first: Optional[bool] = None) -> Pa
         out.rows.append(last)
     if not out.rows:
         raise StatementError("No transactions were found under the column headings. Check the file is the statement itself.", "empty")
+    if "amount" in cols and not ({"debit", "credit", "kind"} & cols.keys()):
+        _infer_directions(out)
     _check_balances(out)
     return out
+
+
+def _infer_directions(p: Parsed) -> None:
+    """Some banks print one unsigned Amount column and leave the direction to the running balance (money in raises it, money out lowers it).
+    When no row carries a sign, work the direction out from the balance. A row whose direction cannot be proved is left out and reported."""
+    rows = p.rows
+    if not rows or any(r.amount < 0 for r in rows) or any(r.balance is None for r in rows):
+        return
+    def fits(order):
+        return sum(1 for a, b in zip(order, order[1:]) if abs(b.balance - a.balance) == b.amount)
+    chrono = list(reversed(rows)) if fits(list(reversed(rows))) > fits(rows) else rows
+    keep = []
+    for i, r in enumerate(chrono):
+        before = chrono[i - 1].balance if i else p.opening
+        if before is not None and r.balance - before == r.amount:
+            keep.append(r)
+        elif before is not None and before - r.balance == r.amount:
+            r.amount = -r.amount
+            keep.append(r)
+        else:
+            p.skipped += 1
+            p.warnings.append(f"Line {r.line} was left out: whether it was money in or out could not be worked out from the balance.")
+    p.rows = [r for r in rows if r in keep]
+    if not p.rows:
+        raise StatementError("The direction of the lines could not be worked out. Export a statement with separate debit and credit columns.", "empty")
 
 
 def _check_balances(p: Parsed) -> None:

@@ -1,7 +1,7 @@
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
-urlpatterns = [
-    path("admin/", admin.site.urls),
-    path("api/", include("ledger.urls")),
-]
+urlpatterns = [path("api/", include("ledger.urls"))]
+if settings.DEBUG:  # the admin has no sign-in limits, no second step and no idle timeout, so it is not served in production
+    urlpatterns.insert(0, path("admin/", admin.site.urls))

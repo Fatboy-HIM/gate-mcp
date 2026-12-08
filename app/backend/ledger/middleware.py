@@ -43,6 +43,10 @@ class ApiGuard:
         if last is not None and now - int(last) > settings.SESSION_IDLE_SECONDS:
             logout(request)
             return JsonResponse({"error": "You were signed out after a period of inactivity. Sign in again.", "code": "idle"}, status=401)
+        began = request.session.get("login_at")
+        if began is not None and now - int(began) > settings.SESSION_COOKIE_AGE:  # saving the session renews its expiry, so the cap is kept here
+            logout(request)
+            return JsonResponse({"error": "You were signed out at the end of the working day. Sign in again.", "code": "idle"}, status=401)
         if last is None or now - int(last) >= 60:  # one session write a minute is enough
             request.session["last_seen"] = now
         return None

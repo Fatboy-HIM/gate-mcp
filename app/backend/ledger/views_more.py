@@ -137,7 +137,7 @@ def team_member(request, pk, mid):
     if "access_ends" in d:
         m.access_ends = _parse_end(d["access_ends"])
     if "revoked" in d:
-        m.revoked = bool(d["revoked"])
+        m.revoked = d["revoked"] if isinstance(d["revoked"], bool) else _bad("revoked")
     m.save()
     audit.append(ws, request.user, "%s access for %s" % ("Removed" if m.revoked else "Updated", m.user.get_username()),
                  {"access_ends": m.access_ends, "revoked": m.revoked})
@@ -205,7 +205,7 @@ def account_detail(request, pk, aid):
     if "opening_as_of" in d:
         changes["opening_as_of"] = _parse_any_date(d["opening_as_of"])
     if "archived" in d:
-        changes["archived"] = bool(d["archived"])
+        changes["archived"] = d["archived"] if isinstance(d["archived"], bool) else _bad("archived")
     for k, v in changes.items():
         setattr(a, k, v)
     try:
@@ -217,11 +217,15 @@ def account_detail(request, pk, aid):
     return Response(services.to_json(_account_json(a)))
 
 
+def _bad(name):
+    raise services.Refused("%s must be true or false." % name, "invalid")
+
+
 # ── export ──
 def _cell(v):
     """Spreadsheet programs run text that starts with = + - or @ as a formula. Defuse it."""
     s = "" if v is None else str(v)
-    return "'" + s if s[:1] in ("=", "+", "-", "@") and not _is_number(s) else s
+    return "'" + s if s.lstrip(" \t\r\n")[:1] in ("=", "+", "-", "@") and not _is_number(s) else s
 
 
 def _is_number(s):

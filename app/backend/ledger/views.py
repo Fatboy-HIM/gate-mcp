@@ -44,6 +44,18 @@ def member(request, pk, roles=None, denied="Your role cannot do this."):
     return m.workspace, m.role
 
 
+def _truth(v, name):
+    if not isinstance(v, bool):
+        raise services.Refused("%s must be true or false." % name, "invalid")
+    return v
+
+
+def _whole(v, name):
+    if isinstance(v, bool) or not isinstance(v, (int, str)) or not str(v).strip().lstrip("-").isdigit():
+        raise services.Refused("%s must be a whole number." % name, "invalid")
+    return int(v)
+
+
 def dec_field(data, key, required=True):
     raw = data.get(key)
     if raw in (None, ""):
@@ -77,7 +89,7 @@ def logout_view(request):
 
 @api_view(["GET"])
 def me(request):
-    ms = Membership.objects.filter(user=request.user, revoked=False).select_related("workspace")
+    ms = Membership.objects.filter(user=request.user, revoked=False).exclude(access_ends__lt=date.today()).select_related("workspace")
     return Response({"username": request.user.get_username(), "setup_needed": security.missing(request.user),
                      "workspaces": [{"id": m.workspace_id, "name": m.workspace.name, "role": m.role} for m in ms]})
 
@@ -94,7 +106,7 @@ def workspaces(request):
         Membership.objects.create(workspace=ws, user=request.user, role="owner")
         audit.append(ws, request.user, "Created the workspace", {"name": ws.name})
         return Response({"id": ws.pk, "name": ws.name}, status=201)
-    ms = Membership.objects.filter(user=request.user, revoked=False).select_related("workspace")
+    ms = Membership.objects.filter(user=request.user, revoked=False).exclude(access_ends__lt=date.today()).select_related("workspace")
     return Response([{"id": m.workspace_id, "name": m.workspace.name, "role": m.role} for m in ms])
 
 
@@ -126,14 +138,14 @@ def workspace_detail(request, pk):
                 raise services.Refused("The cost method is locked. The circular does not allow switching after first use.", "locked")
             changes["method"] = d["method"]
         if "deduct_fees" in d:
-            changes["deduct_fees"] = bool(d["deduct_fees"])
+            changes["deduct_fees"] = _truth(d["deduct_fees"], "deduct_fees")
         if "carry_back_days" in d:
-            n = int(d["carry_back_days"])
+            n = _whole(d["carry_back_days"], "carry_back_days")
             if not 0 <= n <= 7:
                 raise services.Refused("carry_back_days must be 0 to 7.", "invalid")
             changes["carry_back_days"] = n
         if "first_dollar_year" in d:
-            changes["first_dollar_year"] = int(d["first_dollar_year"])
+            changes["first_dollar_year"] = _whole(d["first_dollar_year"], "first_dollar_year")
         if "other_income_ngn" in d:
             v = dec_field(d, "other_income_ngn")
             if v < 0:
@@ -232,7 +244,7 @@ def link_one(request, pk):
         credit = ws.transactions.get(pk=int(request.data.get("credit")))
     except (Transaction.DoesNotExist, TypeError, ValueError):
         raise services.Refused("Send the sale and credit ids from this workspace.", "invalid")
-    services.link(ws, request.user, sale, credit, bool(request.data.get("accept_difference")))
+    services.link(ws, request.user, sale, credit, _truth(request.data.get("accept_difference", False), "accept_difference"))
     return Response({"ok": True}, status=201)
 
 

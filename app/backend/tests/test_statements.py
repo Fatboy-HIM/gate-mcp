@@ -293,3 +293,20 @@ def test_two_equally_good_candidates_give_no_suggestion():
     assert suggest_debit_labels(deb, [], two) == {}
     assert suggest_debit_labels(deb, [Money("p1", D2("100"), d(2026, 11, 3)), Money("p2", D2("100"), d(2026, 11, 4))], []) == {}
     assert "d1" in suggest_debit_labels(deb, [Money("p1", D2("100"), d(2026, 11, 3))], [])
+
+
+# ── one unsigned Amount column, and a web page saved as .xls ──
+def test_the_direction_comes_from_the_balance_when_the_amount_has_no_sign():
+    head = "Date,Narration,Amount,Balance"
+    p = st.read_statement(csv_bytes(['01/11/2026,Opening Balance,,"1,000.00"', '02/11/2026,CREDIT,"500.00","1,500.00"', '03/11/2026,DEBIT,"200.00","1,300.00"'], head=head))
+    assert [r.amount for r in p.rows] == [D("500.00"), D("-200.00")] and p.balance_breaks == []
+    newest_first = st.read_statement(csv_bytes(['03/11/2026,DEBIT,"200.00","1,300.00"', '02/11/2026,CREDIT,"500.00","1,500.00"', '01/11/2026,Opening Balance,,"1,000.00"'], head=head))
+    assert sorted(r.amount for r in newest_first.rows) == [D("-200.00"), D("500.00")]
+    unprovable = st.read_statement(csv_bytes(['01/11/2026,Opening Balance,,"1,000.00"', '02/11/2026,CREDIT,"500.00","1,500.00"', '03/11/2026,MYSTERY,"75.00","9,999.00"'], head=head))
+    assert len(unprovable.rows) == 1 and any("Line 4" in w for w in unprovable.warnings)
+
+
+def test_a_web_page_saved_as_xls_is_named_for_what_it_is():
+    with pytest.raises(st.StatementError) as e:
+        st.read_statement(b"<html><body><table><tr><td>Date</td></tr></table></body></html>")
+    assert e.value.code == "html"

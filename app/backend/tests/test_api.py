@@ -311,3 +311,18 @@ def test_credit_candidates_rank_the_nearest_credit_first_and_stay_with_the_owner
     assert [r["id"] for r in owner.get(url(ws, "sales/%d/credits/" % sale.pk)).json()] == [near.pk]
     # only sales have candidates
     assert owner.get(url(ws, "sales/%d/credits/" % near.pk)).status_code == 400
+
+
+def test_no_tax_figure_is_given_for_a_company_or_for_a_year_before_the_method_applies(ws, accounts, rates, users, api):
+    mk(ws, accounts["bin"], "buy", "2026-01-05", asset="BTC", units=D("0.01"), fiat_amount=D("1000000"))
+    mk(ws, accounts["bin"], "sale", "2026-06-05", asset="BTC", units=D("0.01"), fiat_amount=D("1970000"))
+    c = api(users[0])
+    assert c.get(url(ws, "gains/")).json()["years"][0]["extra_tax_ngn"] is not None
+    ws.taxpayer_type = "company"
+    ws.save()
+    y = c.get(url(ws, "gains/")).json()["years"][0]
+    assert y["taxable_gain_ngn"] == "470000.00" and y["extra_tax_ngn"] is None and y["balance_ngn"] is None and y["expected_wht_ngn"] is None
+    ws.taxpayer_type, ws.first_dollar_year = "individual", 2027
+    ws.save()
+    y = c.get(url(ws, "gains/")).json()["years"][0]
+    assert y["before_start_year"] is True and y["balance_ngn"] is None

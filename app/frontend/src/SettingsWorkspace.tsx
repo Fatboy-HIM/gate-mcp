@@ -105,7 +105,7 @@ export function SettingsWorkspace({ ws, info, toast, onChanged }: Props) {
               <Field label="Tax identification number" hint="Optional. Kept encrypted, and hidden from your accountant.">
                 {(p) => <input {...p} className="field num" value={taxId} onChange={(e) => setTaxId(e.target.value)} maxLength={40} autoComplete="off" />}
               </Field>
-              <Field label="Other taxable income for the year" hint="In naira. Used to work out which tax band your gains fall in." error={incomeOk ? null : "Enter an amount such as 4500000 or 4500000.50."}>
+              <Field label="Other taxable income for the year" hint="In naira. Used to work out which tax band your gains fall in. Include staking, mining and airdrop income at its naira value when you received it: Cee Ledger does not add it for you." error={incomeOk ? null : "Enter an amount such as 4500000 or 4500000.50."}>
                 {(p) => <input {...p} className="field num" inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} />}
               </Field>
             </div>
