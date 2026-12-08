@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "./api";
 import { isCancelled, useReauth } from "./reauth";
-import type { TeamMember } from "./types";
+import type { SentInvitation, TeamMember } from "./types";
 import { Callout, Card, Chip, Dialog, Field, formatDate, LoadError, Loading, message, useLoad } from "./ui";
 
 interface Props { ws: number; toast: (m: string) => void; onChanged: () => void }
@@ -20,7 +20,7 @@ function status(m: TeamMember): { t: "ok" | "mute" | "warn"; text: string } {
 
 function InviteDialog({ ws, onClose, onDone }: { ws: number; onClose: () => void; onDone: (name: string) => void }) {
   const confirmed = useReauth();
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [ends, setEnds] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,8 +30,8 @@ function InviteDialog({ ws, onClose, onDone }: { ws: number; onClose: () => void
     setBusy(true);
     setErr(null);
     try {
-      await confirmed(() => api.post(`/workspaces/${ws}/team/`, { username: username.trim(), access_ends: ends || null }));
-      onDone(username.trim());
+      await confirmed(() => api.post(`/workspaces/${ws}/invitations/`, { email: email.trim(), access_ends: ends || null }));
+      onDone(email.trim());
     } catch (x) {
       if (!isCancelled(x)) setErr(message(x));
     } finally {
@@ -42,15 +42,15 @@ function InviteDialog({ ws, onClose, onDone }: { ws: number; onClose: () => void
     <Dialog
       open
       onClose={onClose}
-      title="Give an accountant access"
+      title="Invite an accountant"
       foot={<>
         <button type="button" className="btn" onClick={onClose}>Cancel</button>
-        <button type="submit" form="invite-form" className="btn gold" disabled={busy || !username.trim()}>Give access</button>
+        <button type="submit" form="invite-form" className="btn gold" disabled={busy || !email.trim()}>Send invitation</button>
       </>}
     >
       <form id="invite-form" className="stack" onSubmit={submit}>
-        <p className="label">The accountant must already have a Cee Ledger account. Ask them for their username.</p>
-        <Field label="Accountant's username">{(p) => <input {...p} className="field" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)} />}</Field>
+        <p className="label">We email the invitation. The accountant signs in with the Cee Ledger account that uses this address, and chooses whether to accept. Nothing is shared until they do.</p>
+        <Field label="Accountant's email address">{(p) => <input {...p} className="field" type="email" autoComplete="off" autoCapitalize="none" spellCheck={false} value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
         <Field label="Access ends on" hint="Optional. Leave empty to keep access until you remove it.">
           {(p) => <input {...p} className="field" type="date" min={tomorrow()} value={ends} onChange={(e) => setEnds(e.target.value)} />}
         </Field>
@@ -101,6 +101,7 @@ function EndDialog({ ws, member, onClose, onDone }: { ws: number; member: TeamMe
 export function SettingsAccess({ ws, toast, onChanged }: Props) {
   const confirmed = useReauth();
   const { data, error, reload } = useLoad(() => api.get<TeamMember[]>(`/workspaces/${ws}/team/`), [ws]);
+  const waiting = useLoad(() => api.get<SentInvitation[]>(`/workspaces/${ws}/invitations/`), [ws]);
   const [invite, setInvite] = useState(false);
   const [edit, setEdit] = useState<TeamMember | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -117,6 +118,17 @@ export function SettingsAccess({ ws, toast, onChanged }: Props) {
     }
   }
 
+  async function cancel(i: SentInvitation) {
+    setProblem(null);
+    try {
+      await api.post(`/workspaces/${ws}/invitations/${i.id}/cancel/`);
+      toast(`Invitation to ${i.masked_email} cancelled.`);
+      waiting.reload();
+    } catch (x) {
+      setProblem(message(x));
+    }
+  }
+
   if (error) return <LoadError what="The access list" error={error} onRetry={reload} />;
   if (!data) return <Loading label="Loading who has access" />;
 
@@ -127,7 +139,7 @@ export function SettingsAccess({ ws, toast, onChanged }: Props) {
       </Callout>
       <div className="row between">
         <p className="label grow">Everyone who can open this workspace.</p>
-        <button className="btn gold" onClick={() => setInvite(true)}>Give an accountant access</button>
+        <button className="btn gold" onClick={() => setInvite(true)}>Invite an accountant</button>
       </div>
       {problem && <Callout tone="danger" role="alert">{problem}</Callout>}
       <Card className="flush">
@@ -157,7 +169,22 @@ export function SettingsAccess({ ws, toast, onChanged }: Props) {
           </table>
         </div>
       </Card>
-      {invite && <InviteDialog ws={ws} onClose={() => setInvite(false)} onDone={(n) => { setInvite(false); toast(`${n} now has access.`); reload(); onChanged(); }} />}
+      {waiting.data && waiting.data.length > 0 && (
+        <Card>
+          <div className="stack tight">
+            <h3>Waiting for an answer</h3>
+            <ul className="plain">
+              {waiting.data.map((i) => (
+                <li key={i.id} className="row">
+                  <span className="grow">{i.masked_email}<span className="label"> sent {formatDate(i.created_at.slice(0, 10))}, open until {formatDate(i.expires_at.slice(0, 10))}{i.access_ends ? `, access would end ${formatDate(i.access_ends)}` : ""}</span></span>
+                  <button className="btn sm ghost" onClick={() => cancel(i)}>Cancel</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+      )}
+      {invite && <InviteDialog ws={ws} onClose={() => setInvite(false)} onDone={(n) => { setInvite(false); toast(`Invitation sent to ${n}.`); waiting.reload(); }} />}
       {edit && <EndDialog ws={ws} member={edit} onClose={() => setEdit(null)} onDone={() => { setEdit(null); toast("Access updated."); reload(); }} />}
     </div>
   );

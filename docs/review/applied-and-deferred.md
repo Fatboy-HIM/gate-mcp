@@ -19,11 +19,11 @@ Four independent reviews were run on 2026-12-08 (security and privacy, front end
 | Tax A7, A8; Security 9 | Audit trail and sign-off over-claimed | Wording softened; sign-off says it is an internal check, not a filing |
 | Privacy notice | "Settings > Privacy" did not exist; chain claim; cookie and local storage | Wording corrected; a counsel-check placeholder added for the cookie question |
 | Front end F1, F3, F4, F5 | Setup gate could not ask for a password; balance proof could not be started; focus lost after dialogs; error toasts vanished too fast | Fixed |
+| Security 6 | Any user could add any other user as an accountant, forcing the accountant security rules on them and revealing which usernames exist | Invitation flow: the owner invites an email address; nothing happens until the person signs in with that verified address and accepts. The owner can cancel; offers expire after 14 days; replies never reveal whether an address has an account |
 | Research | One unsigned Amount column; a web page saved as `.xls`; pdfminer floor | Direction is worked out from the balance; a clear message; `pdfplumber>=0.11.11,<0.12` |
 
 ## Deferred, with reasons
 
-- **Accountant added without their consent (security 6).** Needs an invitation and acceptance flow. A real feature, not a patch.
 - **Login throttling per IP, `DatabaseCache` TTL, proxy IP (security 4, 5, 12).** The right fix is Redis and trusted `X-Forwarded-For`. That is a deployment decision.
 - **Audit chain anchor (security 9).** Detecting removal of the newest entries needs the head hash stored outside the database. The wording was softened instead.
 - **Default environment is dev (security 10).** Changing the default affects every setup instruction. Set `CEELEDGER_ENV=production` in any real deployment.

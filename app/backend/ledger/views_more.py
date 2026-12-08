@@ -10,6 +10,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, connection, transaction
 from django.http import HttpResponse, JsonResponse
+from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
@@ -97,30 +98,49 @@ def _parse_end(raw):
     return d
 
 
-@api_view(["GET", "POST"])
+@api_view(["GET"])
 @handled
 def team(request, pk):
     ws, _ = owner_member(request, pk, "manage who has access")
+    return Response([_member_json(m) for m in ws.memberships.select_related("user").order_by("role", "id")])
+
+
+def _invitation_json(i):
+    return {"id": i.pk, "email": i.email, "masked_email": security.mask_email(i.email), "access_ends": i.access_ends, "created_at": i.created_at,
+            "expires_at": i.expires_at, "status": i.status}
+
+
+@api_view(["GET", "POST"])
+@handled
+def invitations(request, pk):
+    ws, _ = owner_member(request, pk, "invite an accountant")
     if request.method == "POST":
         security.require_fresh(request)
-        username = str(request.data.get("username", "")).strip()
-        user = get_user_model().objects.filter(username__iexact=username, is_active=True).first()
-        if user is None:
-            raise services.Refused("No one has that username. They need to create an account first.", "invalid")
-        if user.pk == request.user.pk:
-            raise services.Refused("You are already the owner of this workspace.", "invalid")
-        ends = _parse_end(request.data.get("access_ends"))
-        m = Membership.objects.filter(workspace=ws, user=user).first()
-        if m and m.role == "owner":
-            raise services.Refused("That person owns this workspace.", "invalid")
-        if m:
-            m.revoked, m.access_ends, m.role = False, ends, "accountant"
-            m.save()
-        else:
-            m = Membership.objects.create(workspace=ws, user=user, role="accountant", access_ends=ends)
-        audit.append(ws, request.user, "Gave %s access as accountant" % user.get_username(), {"access_ends": ends})
-        return Response(_member_json(m), status=201)
-    return Response([_member_json(m) for m in ws.memberships.select_related("user").order_by("role", "id")])
+        inv = services.invite_accountant(ws, request.user, request.data.get("email"), _parse_end(request.data.get("access_ends")))
+        return Response(_invitation_json(inv), status=201)
+    waiting = ws.invitations.filter(status="pending", expires_at__gt=timezone.now()).order_by("-created_at")
+    return Response([_invitation_json(i) for i in waiting])
+
+
+@api_view(["POST"])
+@handled
+def invitation_cancel(request, pk, iid):
+    ws, _ = owner_member(request, pk, "cancel an invitation")
+    services.cancel_invitation(ws, request.user, iid)
+    return Response({"ok": True})
+
+
+@api_view(["POST"])
+@handled
+def invitation_answer(request, iid, answer):
+    """The person the invitation was sent to accepts or declines it."""
+    if answer not in ("accept", "decline"):
+        raise NotFound()
+    if answer == "accept":
+        ws = services.accept_invitation(request.user, iid)
+        return Response({"workspace": ws.pk, "name": ws.name})
+    services.decline_invitation(request.user, iid)
+    return Response({"ok": True})
 
 
 @api_view(["PATCH"])

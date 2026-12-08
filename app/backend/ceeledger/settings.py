@@ -156,6 +156,7 @@ if PROD:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "ceeledger_cache"}}
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+APP_URL = os.environ.get("CEELEDGER_APP_URL", "" if PROD else "http://localhost:5173")  # the address put in invitation emails
 DEFAULT_FROM_EMAIL = os.environ.get("CEELEDGER_FROM_EMAIL", "Cee Ledger <no-reply@localhost>")
 
 LOGGING = {  # no request bodies, no codes (the console SMS sender is the one development exception)

@@ -90,46 +90,143 @@ def test_accountant_cannot_make_a_reopen_request_and_it_needs_a_lock(ws, users, 
     assert api(users[0]).post(u(ws, "signoff/request-reopen/"), {"reason": "A long enough reason"}, format="json").status_code == 409
 
 
-# ── team ──
-def test_owner_invites_lists_and_removes_an_accountant(ws, users, api):
-    new = get_user_model().objects.create_user("kemi", password="correct-horse-battery-4", email="kemi@example.com")
+# ── team and invitations ──
+def verified(user, email):
+    from django.utils import timezone
+    from ledger.security import profile
+    user.email = email
+    user.save()
+    p = profile(user)
+    p.email_verified_at, p.email_verified_for = timezone.now(), email
+    p.save()
+
+
+@pytest.fixture
+def kemi(db):
+    k = get_user_model().objects.create_user("kemi", password="correct-horse-battery-4")
+    verified(k, "kemi@example.com")
+    return k
+
+
+def invite(c, ws, email="kemi@example.com", **kw):
+    return c.post(u(ws, "invitations/"), {"email": email, **kw}, format="json")
+
+
+def test_an_invitation_gives_nothing_until_the_person_accepts(ws, users, kemi, api):
+    from django.core import mail
     c = api(users[0])
-    r = c.post(u(ws, "team/"), {"username": "KEMI", "access_ends": (date.today() + timedelta(days=90)).isoformat()}, format="json")
-    assert r.status_code == 201 and r.json()["role"] == "accountant" and r.json()["email"].endswith("@example.com") and "kemi@" not in r.json()["email"]
+    r = invite(c, ws, access_ends=(date.today() + timedelta(days=90)).isoformat())
+    assert r.status_code == 201 and r.json()["status"] == "pending"
+    assert "invited you" in mail.outbox[-1].body and mail.outbox[-1].to == ["kemi@example.com"]
+    assert api(kemi).get(u(ws, "accountant/")).status_code == 404  # not yet
+    assert not Membership.objects.filter(workspace=ws, user=kemi).exists()
+    mine = api(kemi).get("/api/auth/me/").json()["invitations"]
+    assert len(mine) == 1 and mine[0]["from"] == "jessie" and mine[0]["workspace"] == ws.name
+    ok = api(kemi).post("/api/invitations/%d/accept/" % mine[0]["id"])
+    assert ok.status_code == 200 and ok.json()["workspace"] == ws.pk
+    assert api(kemi).get(u(ws, "accountant/")).status_code == 200
+    assert Membership.objects.get(workspace=ws, user=kemi).role == "accountant"
+    assert api(kemi).get("/api/auth/me/").json()["invitations"] == []
+    assert api(kemi).post("/api/invitations/%d/accept/" % mine[0]["id"]).status_code == 400  # answered once
+    assert "kemi accepted accountant access" in json.dumps(c.get(u(ws, "audit/")).json())
+
+
+def test_only_the_person_the_invitation_was_sent_to_can_see_or_answer_it(ws, users, kemi, api):
+    invite(api(users[0]), ws)
+    iid = ws.invitations.get().pk
+    assert api(users[2]).get("/api/auth/me/").json()["invitations"] == []
+    assert api(users[2]).post("/api/invitations/%d/accept/" % iid).status_code == 400
+    verified(users[2], "someone@example.com")
+    assert api(users[2]).post("/api/invitations/%d/accept/" % iid).status_code == 400
+    kemi_unverified = get_user_model().objects.create_user("kemi2", password="correct-horse-battery-5", email="kemi@example.com")  # same address, never verified
+    assert api(kemi_unverified).get("/api/auth/me/").json()["invitations"] == []
+    assert api(kemi_unverified).post("/api/invitations/%d/accept/" % iid).status_code == 400
+    assert not Membership.objects.filter(workspace=ws, role="accountant").exclude(user=users[1]).exists()
+
+
+def test_declining_expiry_cancelling_and_replacing(ws, users, kemi, api):
+    from django.utils import timezone
+    c = api(users[0])
+    iid = invite(c, ws).json()["id"]
+    assert api(kemi).post("/api/invitations/%d/decline/" % iid).status_code == 200
+    assert not Membership.objects.filter(workspace=ws, user=kemi).exists() and c.get(u(ws, "invitations/")).json() == []
+    first = invite(c, ws).json()["id"]
+    second = invite(c, ws).json()["id"]  # a new offer replaces the old one
+    assert [i["id"] for i in c.get(u(ws, "invitations/")).json()] == [second] and api(kemi).post("/api/invitations/%d/accept/" % first).status_code == 400
+    ws.invitations.filter(pk=second).update(expires_at=timezone.now())
+    assert api(kemi).get("/api/auth/me/").json()["invitations"] == []
+    third = invite(c, ws).json()["id"]
+    assert c.post(u(ws, "invitations/%d/cancel/" % third)).status_code == 200
+    assert api(kemi).post("/api/invitations/%d/accept/" % third).status_code == 400
+    assert api(kemi).post("/api/invitations/%d/maybe/" % third).status_code == 404
+
+
+def test_an_invitation_never_reveals_whether_the_address_has_an_account(ws, users, api):
+    c = api(users[0])
+    a = invite(c, ws, "nobody-here@example.com")
+    b = invite(c, ws, "adaeze2@example.com")
+    assert a.status_code == b.status_code == 201 and set(a.json()) == set(b.json())
+
+
+def test_inviting_rules_and_limits(ws, users, kemi, api):
+    c = api(users[0])
+    assert invite(c, ws, "not an email").status_code == 400
+    users[0].email = "jessie@example.com"
+    users[0].save()
+    assert invite(c, ws, "JESSIE@example.com").status_code == 400  # your own address
+    assert invite(c, ws, access_ends="2020-01-01").status_code == 400
+    assert invite(c, ws, access_ends="soon").status_code == 400
+    assert api(users[1]).post(u(ws, "invitations/"), {"email": "kemi@example.com"}, format="json").status_code == 403
+    assert api(users[1]).get(u(ws, "invitations/")).status_code == 403
+    assert api(users[2]).get(u(ws, "invitations/")).status_code == 404
+    iid = invite(c, ws).json()["id"]
+    api(kemi).post("/api/invitations/%d/accept/" % iid)
+    assert invite(c, ws).status_code == 400  # already has access
+    assert api(users[1]).post(u(ws, "invitations/%d/cancel/" % iid)).status_code == 403
+
+
+def test_inviting_needs_a_fresh_password_check_and_is_throttled(ws, users, api):
+    r = invite(api(users[0], fresh=False), ws)
+    assert r.status_code == 403 and r.json()["code"] == "reauth"
+    c = api(users[0])
+    from django.core.cache import cache
+    cache.set("invites:%d" % users[0].pk, 20, 3600)
+    r = invite(c, ws, "late@example.com")
+    assert r.status_code == 429 and r.json()["code"] == "too_many"
+
+
+def test_the_pending_list_is_capped(ws, users, api):
+    c = api(users[0])
+    from django.core.cache import cache
+    for i in range(20):
+        assert invite(c, ws, "q%d@example.com" % i).status_code == 201
+        cache.clear()
+    assert invite(c, ws, "q-extra@example.com").status_code == 429  # too many waiting
+
+
+def test_an_owner_removes_and_restores_an_accountant(ws, users, kemi, api):
+    c = api(users[0])
+    api(kemi).post("/api/invitations/%d/accept/" % invite(c, ws).json()["id"])
     rows = c.get(u(ws, "team/")).json()
-    assert [x["username"] for x in rows] == ["jessie", "adaeze", "kemi"] or {x["username"] for x in rows} == {"jessie", "adaeze", "kemi"}
-    mid = r.json()["id"]
-    assert api(new).get(u(ws, "accountant/")).status_code == 200
+    mid = next(x["id"] for x in rows if x["username"] == "kemi")
+    assert "kemi@" not in next(x for x in rows if x["username"] == "kemi")["email"]
     assert c.patch(u(ws, "team/%d/" % mid), {"revoked": True}, format="json").status_code == 200
-    assert api(new).get(u(ws, "accountant/")).status_code == 404
-    assert c.post(u(ws, "team/"), {"username": "kemi"}, format="json").status_code == 201  # can be let back in
+    assert api(kemi).get(u(ws, "accountant/")).status_code == 404
+    assert invite(c, ws).status_code == 201  # asked again, not let straight back in
+    assert api(kemi).get(u(ws, "accountant/")).status_code == 404
 
 
 def test_only_the_owner_manages_the_team(ws, users, api):
     assert api(users[1]).get(u(ws, "team/")).status_code == 403
-    assert api(users[1]).post(u(ws, "team/"), {"username": "stranger"}, format="json").status_code == 403
     assert api(users[2]).get(u(ws, "team/")).status_code == 404
+    assert api(users[0]).post(u(ws, "team/"), {"username": "stranger"}, format="json").status_code == 405  # no direct adding any more
 
 
 def test_team_edge_cases(ws, users, api):
     c = api(users[0])
-    assert c.post(u(ws, "team/"), {"username": "nobody"}, format="json").status_code == 400
-    assert c.post(u(ws, "team/"), {"username": "jessie"}, format="json").status_code == 400
-    assert c.post(u(ws, "team/"), {"username": "stranger", "access_ends": "2020-01-01"}, format="json").status_code == 400
-    assert c.post(u(ws, "team/"), {"username": "stranger", "access_ends": "soon"}, format="json").status_code == 400
     owner_row = Membership.objects.get(workspace=ws, user=users[0])
     assert c.patch(u(ws, "team/%d/" % owner_row.pk), {"revoked": True}, format="json").status_code == 400
     assert c.patch(u(ws, "team/99999/"), {"revoked": True}, format="json").status_code == 404
-
-
-def test_inviting_needs_a_fresh_password_check(ws, users, api):
-    r = api(users[0], fresh=False).post(u(ws, "team/"), {"username": "stranger"}, format="json")
-    assert r.status_code == 403 and r.json()["code"] == "reauth"
-
-
-def test_team_changes_are_in_the_audit_log(ws, users, api):
-    api(users[0]).post(u(ws, "team/"), {"username": "stranger"}, format="json")
-    assert "Gave stranger access as accountant" in json.dumps(api(users[0]).get(u(ws, "audit/")).json())
 
 
 # ── accounts ──

@@ -91,7 +91,9 @@ def logout_view(request):
 def me(request):
     ms = Membership.objects.filter(user=request.user, revoked=False).exclude(access_ends__lt=date.today()).select_related("workspace")
     return Response({"username": request.user.get_username(), "setup_needed": security.missing(request.user),
-                     "workspaces": [{"id": m.workspace_id, "name": m.workspace.name, "role": m.role} for m in ms]})
+                     "workspaces": [{"id": m.workspace_id, "name": m.workspace.name, "role": m.role} for m in ms],
+                     "invitations": [{"id": i.pk, "workspace": i.workspace.name, "from": i.invited_by.get_username(), "access_ends": i.access_ends, "expires_at": i.expires_at}
+                                     for i in services.pending_invitations(request.user)]})
 
 
 # ── workspaces ──

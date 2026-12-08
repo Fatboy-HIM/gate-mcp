@@ -2,7 +2,9 @@ export type Role = "owner" | "accountant";
 
 export type SetupStep = "email" | "mfa" | "phone";
 
-export interface Me { username: string; setup_needed: SetupStep[]; workspaces: { id: number; name: string; role: Role }[] }
+export interface PendingInvitation { id: number; workspace: string; from: string; access_ends: string | null; expires_at: string }
+export interface Me { username: string; setup_needed: SetupStep[]; workspaces: { id: number; name: string; role: Role }[]; invitations?: PendingInvitation[] }
+export interface SentInvitation { id: number; email: string; masked_email: string; access_ends: string | null; created_at: string; expires_at: string; status: string }
 
 export interface LoginResult { step: "done" | "code"; username?: string }
 

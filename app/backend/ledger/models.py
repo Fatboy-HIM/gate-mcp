@@ -65,6 +65,29 @@ class Membership(models.Model):
         constraints = [models.UniqueConstraint(fields=["workspace", "user"], name="one_membership_per_user")]
 
 
+class Invitation(models.Model):
+    """An owner's offer of accountant access to one email address. It does nothing until the person it was sent to
+    signs in with that verified address and accepts, so nobody can be given access to a workspace, or held to the
+    accountant security rules, without agreeing."""
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting"
+        ACCEPTED = "accepted", "Accepted"
+        DECLINED = "declined", "Declined"
+        CANCELLED = "cancelled", "Cancelled"
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="invitations")
+    email = models.CharField(max_length=254)  # lower case
+    invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    access_ends = models.DateField(null=True, blank=True)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    decided_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["workspace", "email"], condition=Q(status="pending"), name="one_pending_invitation_per_email")]
+
+
 class NafemRate(models.Model):
     """CBN/NAFEM naira per US dollar for one day. Global, not per workspace."""
     on = models.DateField(unique=True)

@@ -35,6 +35,9 @@ urlpatterns = [
     path("workspaces/<int:pk>/accountant/notes/", m.accountant_notes),
     # settings tools
     path("workspaces/<int:pk>/team/", m.team),
+    path("workspaces/<int:pk>/invitations/", m.invitations),
+    path("workspaces/<int:pk>/invitations/<int:iid>/cancel/", m.invitation_cancel),
+    path("invitations/<int:iid>/<str:answer>/", m.invitation_answer),
     path("workspaces/<int:pk>/team/<int:mid>/", m.team_member),
     path("workspaces/<int:pk>/accounts/", m.accounts),
     path("workspaces/<int:pk>/accounts/<int:aid>/", m.account_detail),

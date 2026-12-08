@@ -12,6 +12,7 @@ import { Review } from "./Review";
 import { SecuritySetup } from "./SecurityPanel";
 import { applyDensity, readDensity, Settings } from "./Settings";
 import { Import } from "./Import";
+import { Invitations } from "./Invitations";
 import { SignOff } from "./SignOff";
 import { Callout, Card, LoadError, Loading, message } from "./ui";
 
@@ -112,6 +113,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
             </div>
             <button className="btn sm" onClick={onSignOut}>Sign out</button>
           </div>
+          <Invitations invites={me.invitations ?? []} onAnswered={onSecurityChanged} toast={toast} />
           {current.k === "review" && <Review key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
           {current.k === "import" && <Import ws={id} role={role} toast={toast} onChanged={changed} />}
           {current.k === "gains" && <Gains key={version} ws={id} />}
@@ -191,9 +193,10 @@ export default function App() {
   if (!first) {
     return (
       <main className="main">
+        <Invitations invites={me.invitations ?? []} onAnswered={load} toast={() => {}} />
         <Card>
           <h2>No workspace yet</h2>
-          <p>Your account is not linked to any books. Ask the account owner to invite you, or contact support.</p>
+          <p>Your account is not linked to any books. Ask the account owner to invite you using the email address on this account, then reopen this page.</p>
         </Card>
         <Callout tone="info"><a href="#privacy">Read the privacy notice</a></Callout>
       </main>

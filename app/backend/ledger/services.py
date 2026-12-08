@@ -6,9 +6,12 @@ and nothing changes once a workspace is locked by an approved sign-off.
 import dataclasses
 import hashlib
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
+from django.conf import settings
+from django.core.cache import cache
+from django.core.mail import send_mail
 from django.db import transaction
 from django.utils import timezone
 
@@ -20,7 +23,7 @@ from taxengine.gains import missing_rate_dates
 
 from . import audit
 from .models import (
-    Account, Attestation, BalanceStatement, BreakReason, Match, NafemRate, Resolution, SignOff, Transaction, Workspace,
+    Account, Attestation, BalanceStatement, BreakReason, Invitation, Match, Membership, NafemRate, Resolution, SignOff, Transaction, Workspace,
 )
 
 RULEPACK = "ng-pit-2026.12.08-proto"  # bump when a rule changes: it is part of every fingerprint
@@ -312,6 +315,97 @@ def credit_candidates(ws, sale, show_all=False):
                          "account": c.account.name, "description": c.description, "reference": c.reference})
     rows.sort(key=lambda r: (r["difference"] != 0, -r["score"], abs(r["days"])) if not show_all else (abs(r["days"]), abs(r["difference"])))
     return to_json(rows[:30])
+
+
+# ── accountant invitations ──
+def _sec():
+    from . import security  # security imports this module, so it is loaded when needed
+    return security
+
+
+INVITE_DAYS = 14
+MAX_PENDING_INVITES = 20
+
+
+def _app_link():
+    base = getattr(settings, "APP_URL", "")
+    return "\n\nOpen Cee Ledger: %s\n" % base if base else "\n"
+
+
+def invite_accountant(ws, user, raw_email, access_ends):
+    """Owner offers accountant access to an email address. Nothing about whether the address has an account is revealed."""
+    email = _sec().normalise_email(raw_email)
+    if email == (user.email or "").lower():
+        raise Refused("That is your own email address.", "invalid")
+    held = Membership.objects.filter(workspace=ws, role="accountant", revoked=False, user__email__iexact=email).exclude(access_ends__lt=date.today()).exists()
+    if held:
+        raise Refused("That person already has access.", "invalid")
+    if cache.get("invites:%d" % user.pk, 0) >= 20:
+        raise Refused("Too many invitations sent in the last hour. Try again later.", "too_many")
+    if Invitation.objects.filter(workspace=ws, status="pending").exclude(email=email).count() >= MAX_PENDING_INVITES:
+        raise Refused("There are already %d invitations waiting. Cancel some before sending more." % MAX_PENDING_INVITES, "too_many")
+    with transaction.atomic():
+        Invitation.objects.filter(workspace=ws, email=email, status="pending").update(status="cancelled", decided_at=timezone.now())  # a new offer replaces the old one
+        inv = Invitation.objects.create(workspace=ws, email=email, invited_by=user, access_ends=access_ends, expires_at=timezone.now() + timedelta(days=INVITE_DAYS))
+        audit.append(ws, user, "Invited an accountant (%s)" % _sec().mask_email(email), {"invitation": inv.pk, "access_ends": access_ends})
+    cache.set("invites:%d" % user.pk, cache.get("invites:%d" % user.pk, 0) + 1, 3600)
+    send_mail("You have been invited to a Cee Ledger workspace",
+              "%s has invited you to review their books on Cee Ledger as an accountant.\n\n"
+              "Sign in with the account that uses this email address, and the invitation appears on the first screen. You choose whether to accept. "
+              "Accountants sign in with two-factor authentication, so you will be asked to set that up.\n\n"
+              "If you were not expecting this, ignore this message: nothing happens unless you accept. The invitation ends after %d days.%s"
+              % (user.get_username(), INVITE_DAYS, _app_link()), None, [email], fail_silently=True)
+    return inv
+
+
+def pending_invitations(user):
+    """Invitations this person can act on: sent to their verified email address, not expired, not yet answered."""
+    if not user.email or not _sec().email_verified(user):
+        return []
+    return list(Invitation.objects.filter(email=user.email.lower(), status="pending", expires_at__gt=timezone.now()).select_related("workspace", "invited_by").order_by("-created_at"))
+
+
+def _mine(user, inv_id):
+    inv = next((i for i in pending_invitations(user) if i.pk == inv_id), None)
+    if inv is None:
+        raise Refused("That invitation is no longer open.", "gone")
+    return inv
+
+
+def accept_invitation(user, inv_id):
+    inv = _mine(user, inv_id)
+    ws = inv.workspace
+    if inv.access_ends and inv.access_ends < date.today():
+        raise Refused("The access period in this invitation has already ended. Ask the owner for a new one.", "gone")
+    m = Membership.objects.filter(workspace=ws, user=user).first()
+    if m and m.role == "owner":
+        raise Refused("You already own this workspace.", "invalid")
+    with transaction.atomic():
+        if m:
+            m.revoked, m.access_ends, m.role = False, inv.access_ends, "accountant"
+            m.save()
+        else:
+            Membership.objects.create(workspace=ws, user=user, role="accountant", access_ends=inv.access_ends)
+        inv.status, inv.decided_at = "accepted", timezone.now()
+        inv.save(update_fields=["status", "decided_at"])
+        audit.append(ws, user, "%s accepted accountant access" % user.get_username(), {"invitation": inv.pk, "access_ends": inv.access_ends})
+    return ws
+
+
+def decline_invitation(user, inv_id):
+    inv = _mine(user, inv_id)
+    inv.status, inv.decided_at = "declined", timezone.now()
+    inv.save(update_fields=["status", "decided_at"])
+    audit.append(inv.workspace, user, "%s declined accountant access" % user.get_username(), {"invitation": inv.pk})
+
+
+def cancel_invitation(ws, user, inv_id):
+    inv = Invitation.objects.filter(workspace=ws, pk=inv_id, status="pending").first()
+    if inv is None:
+        raise Refused("That invitation is no longer open.", "gone")
+    inv.status, inv.decided_at = "cancelled", timezone.now()
+    inv.save(update_fields=["status", "decided_at"])
+    audit.append(ws, user, "Cancelled an invitation (%s)" % _sec().mask_email(inv.email), {"invitation": inv.pk})
 
 
 # ── bank statement import ──
