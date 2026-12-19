@@ -46,9 +46,14 @@ Production settings refuse to start without a secret key and allowed hosts.
 | `CEELEDGER_SMS_BACKEND` | `disabled` (prod default: phone numbers cannot be verified), `console` (dev: prints codes) or the name of a provider backend once one is chosen. No provider is connected yet. |
 | `CEELEDGER_SECURITY_GATE` | `1` (default) holds people at a setup screen until their role's checks are done. |
 | `CEELEDGER_REQUIRE_MFA` / `CEELEDGER_REQUIRE_PHONE` | Whether accountants must use two-factor sign-in and a verified phone number. |
+| `CEELEDGER_REQUIRE_MFA_FOR_STAFF` | `1` (default): staff tools and rate loads need two-factor sign-in on the staff account. |
+| `CEELEDGER_SECURITY_LOG_DAYS` | Days of sign-in history to keep (366 by default, matching the privacy notice). |
+| `CEELEDGER_DATA_REQUEST_REPLY_DAYS` | Our target for answering a request about personal data (30 by default). |
 
 In production, also run `python manage.py createcachetable` once (the sign-in limits use the database cache) and schedule
-`python manage.py prune_security_events` daily to drop security records older than 12 months.
+`python manage.py prune_security_events` daily to drop security records older than 12 months. Also schedule
+`breach_status` daily (it exits with status 1 when a breach report is overdue) and `retention_report` monthly.
+How staff erase a person, keep the breach record and place legal holds: `docs/compliance-controls.md`.
 
 ## Security and privacy design
 
