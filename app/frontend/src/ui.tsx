@@ -230,3 +230,13 @@ export function useFlip(container: RefObject<HTMLElement | null>, order: string)
     prev.current = next;
   }, [container, order]);
 }
+
+/** A short message after an action. It closes by itself after a few seconds, and the close button dismisses it sooner. */
+export function Toast({ text, onClose }: { text: string; onClose: () => void }) {
+  return (
+    <div className="toast" role="status">
+      <span className="toast-text">{text}</span>
+      <button type="button" className="toast-close" aria-label="Dismiss message" onClick={onClose}>×</button>
+    </div>
+  );
+}

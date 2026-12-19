@@ -104,6 +104,7 @@ export function Gains({ ws }: { ws: number }) {
       </section>
       <section className="stack tight" aria-labelledby="by-sale">
         <h2 id="by-sale">Each sale</h2>
+        {disposals.length === 0 ? <p className="label">No sales are recorded yet. Each crypto sale appears here with its cost, gain and the rate used.</p> : (
         <div className="tablewrap sticky-first">
           <table>
             <thead>
@@ -125,10 +126,12 @@ export function Gains({ ws }: { ws: number }) {
             </tbody>
           </table>
         </div>
+        )}
       </section>
       <section className="stack tight" aria-labelledby="by-lot">
         <h2 id="by-lot">Purchase lots</h2>
         <p className="label">Each lot is one purchase. The last column shows which sales used it, so every sale can be traced to what it cost.</p>
+        {(data.lineage ?? []).length === 0 ? <p className="label">No purchases are recorded yet. Import your exchange history so each sale has a cost to draw on.</p> : (
         <div className="tablewrap sticky-first">
           <table>
             <thead>
@@ -148,6 +151,7 @@ export function Gains({ ws }: { ws: number }) {
             </tbody>
           </table>
         </div>
+        )}
       </section>
       <p className="label">{plural(disposals.length, "sale")} across {plural(years.length, "year")}, worked out under rules {data.rulepack}.</p>
     </>
