@@ -22,3 +22,7 @@ from .withholding import (  # noqa: F401
 from .matching import score_candidate, plan_exact_matches, Candidate, Money, suggest_debit_labels, LABEL_BUY, LABEL_CHARGES, LABEL_OWN  # noqa: F401
 from .proof import prove, proof_signature, Proof  # noqa: F401
 from .integrity import canonical_json, fingerprint, chain_hash, verify_chain, GENESIS  # noqa: F401
+from .invoicing import (  # noqa: F401
+    VAT_STANDARD_RATE, VAT_CATEGORIES, INVOICE_TYPES, InvoiceError, Line, Totals,
+    invoice_totals, build_irn, parse_irn, check_invoice_number, check_service_id,
+)
