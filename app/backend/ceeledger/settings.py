@@ -59,6 +59,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "ledger.middleware.SecurityHeaders",  # above WhiteNoise so the web app's own files carry the headers too
     "whitenoise.middleware.WhiteNoiseMiddleware",  # serves the built web app; harmless when there is no build
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -108,7 +109,9 @@ PASSWORD_HASHERS = [
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 12}},
+    # NIST SP 800-63B-4: length matters most, no composition rules, check against common passwords.
+    # 15 is its minimum for a password used alone; anyone who signs in with a password only (no second step) is covered.
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 15}},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
@@ -128,8 +131,10 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
-    "DEFAULT_THROTTLE_CLASSES": [],
-    "DEFAULT_THROTTLE_RATES": {"login": "10/min"},
+    # A ceiling on everything, so one client cannot drain the server. Sign-in has its own tighter limits (views_security).
+    "DEFAULT_THROTTLE_CLASSES": ["ledger.throttles.PerUser", "ledger.throttles.PerAddress"],
+    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "user": os.environ.get("CEELEDGER_RATE_USER", "300/min" if PROD else "100000/min"),
+                               "address": os.environ.get("CEELEDGER_RATE_ADDRESS", "600/min" if PROD else "100000/min")},
     "COERCE_DECIMAL_TO_STRING": True,
 }
 
@@ -152,8 +157,19 @@ else:
     # origin is theirs. Without this, sign-in is refused by the CSRF origin check.
     CSRF_TRUSTED_ORIGINS = [f"http://{h}:{p}" for h in ("localhost", "127.0.0.1") for p in (5173, 4173)]
 SESSION_COOKIE_HTTPONLY = True
-SESSION_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_SAMESITE = "Strict"   # OWASP session cheat sheet: Strict where the app allows it; the web app is same-site throughout
 CSRF_COOKIE_SAMESITE = "Lax"
+if PROD:
+    SESSION_COOKIE_NAME = "__Host-sessionid"  # browsers then refuse it unless Secure, Path=/ and no Domain: no sibling-subdomain forgery
+BEHIND_PROXY = os.environ.get("CEELEDGER_BEHIND_PROXY") == "1"
+PROXY_HOPS = int(os.environ.get("CEELEDGER_PROXY_HOPS", "1"))   # proxies in front of us: Railway 1; Cloudflare then Railway 2
+
+# Request size limits (OWASP API4, unrestricted resource consumption). Statement uploads are capped at 10 MB in statements.py.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
+DATA_UPLOAD_MAX_NUMBER_FIELDS = 200
+# Old signing keys, so SECRET_KEY can be rotated without signing everyone out (Django deployment checklist).
+SECRET_KEY_FALLBACKS = [k for k in os.environ.get("CEELEDGER_SECRET_KEY_FALLBACKS", "").split(",") if k]
 
 
 # ── Sign-in security ──

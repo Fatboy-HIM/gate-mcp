@@ -22,6 +22,7 @@ from rest_framework.response import Response
 
 from . import security
 from .services import Refused
+from .netutil import client_ip
 from .views import handled
 
 PENDING_SECONDS = 300
@@ -61,7 +62,7 @@ def login_view(request):
     body = _body(request)
     username, password = str(body.get("username", ""))[:150], str(body.get("password", ""))[:1024]
     key = username.lower()
-    if _hit("login:%s:%s" % (request.META.get("REMOTE_ADDR", "?"), key), 60) > 10:
+    if _hit("login:%s:%s" % (client_ip(request), key), 60) > 10:
         return JsonResponse({"error": "Too many attempts. Wait a minute and try again.", "code": "throttled"}, status=429)
     if int(cache.get("fails:" + key, 0)) >= LOCK_AFTER:
         return JsonResponse({"error": "This account is locked for 15 minutes after too many wrong passwords.", "code": "account_locked"}, status=429)

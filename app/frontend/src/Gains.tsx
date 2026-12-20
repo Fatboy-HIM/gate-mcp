@@ -24,7 +24,7 @@ export function gapWords(v: string): string {
   return v.startsWith("-") ? `${naira(v.slice(1))} less` : `${naira(v)} more`;
 }
 
-const ORIGIN: Record<string, string> = { purchase: "Purchase", swap: "Received in a swap", reward: "Reward or airdrop", other: "Received" };
+const ORIGIN: Record<string, string> = { purchase: "Purchase", swap: "Received in a swap", reward: "Reward or airdrop", income: "Received as income", gift: "Received as a gift", converted: "Carried over from a wrapped or bridged coin", other: "Received" };
 const METHOD: Record<string, string> = { FIFO: "first in, first out (FIFO)", WAC: "weighted average cost (WAC)" };
 
 export function Gains({ ws }: { ws: number }) {
@@ -171,6 +171,8 @@ export function Gains({ ws }: { ws: number }) {
                     {formatDate(d.on)}
                     {d.description && <div className="label">{d.description}</div>}
                     {!d.complete && <div><Chip t="bad">Cost missing</Chip></div>}
+                    {d.mode === "gift" && <div><Chip t="info">Gift: no gain</Chip></div>}
+                    {d.mode === "convert" && <div><Chip t="info">Same position: no gain</Chip></div>}
                   </td>
                   <td className="r num" data-label="Quantity">{trimUnits(d.units)} {d.asset}</td>
                   <td className="r num" data-label="Proceeds">{usd(d.proceeds_usd)}</td>

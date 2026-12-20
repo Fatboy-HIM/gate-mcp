@@ -56,6 +56,8 @@ export interface BatchResult { linked: number; left_for_review: number[]; unknow
 export interface DisposalRow {
   id: string; asset: string; on: string; units: string; rate: string; rate_date: string; rate_carried: boolean;
   proceeds_usd: string; cost_usd: string; gain_usd: string; gain_ngn: string; gross_ngn: string; shortfall_units: string; complete: boolean;
+  /** sale, gift or convert. Gifts and conversions carry no proceeds and no gain. */
+  mode?: "sale" | "gift" | "convert";
   uses: { lot_id: string; units: string; cost_usd: string }[];
   /** Where the official rate came from (the loaded table's source label), and whether it is a disclosed stand-in. */
   rate_source?: string; rate_substitute?: boolean;
@@ -111,4 +113,4 @@ export interface RatesResponse {
   table: { count: number; first: string | null; last: string | null; latest: { on: string; rate: string; source: string } | null };
 }
 
-export type TxKind = "buy" | "sale" | "p2p_sale" | "swap" | "reward" | "bank_in" | "bank_out" | "own_transfer";
+export type TxKind = "buy" | "sale" | "p2p_sale" | "swap" | "reward" | "spend" | "liquidation" | "income" | "gift_in" | "gift_out" | "convert" | "bank_in" | "bank_out" | "own_transfer";

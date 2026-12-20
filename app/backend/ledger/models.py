@@ -166,7 +166,8 @@ class Account(models.Model):
         constraints = [models.UniqueConstraint(fields=["workspace", "name"], name="account_name_unique_per_workspace")]
 
 
-NEEDS_UNITS = ["buy", "sale", "p2p_sale", "swap", "reward"]
+NEEDS_UNITS = ["buy", "sale", "p2p_sale", "swap", "reward", "spend", "liquidation", "income", "gift_in", "gift_out", "convert"]
+NAIRA_SALES = ["sale", "p2p_sale", "liquidation"]
 
 
 class Transaction(models.Model):
@@ -176,6 +177,12 @@ class Transaction(models.Model):
         P2P_SALE = "p2p_sale", "Sold for naira peer to peer"
         SWAP = "swap", "Swapped for another asset"
         REWARD = "reward", "Staking, mining or airdrop"
+        SPEND = "spend", "Paid for goods or services in crypto"
+        LIQUIDATION = "liquidation", "Sold by a lender to cover a loan"
+        INCOME = "income", "Received crypto as pay or income"
+        GIFT_IN = "gift_in", "Received as a gift"
+        GIFT_OUT = "gift_out", "Given as a gift"
+        CONVERT = "convert", "Wrapped, bridged or receipt token (same position)"
         BANK_IN = "bank_in", "Naira in"
         BANK_OUT = "bank_out", "Naira out"
         OWN_TRANSFER = "own_transfer", "Between your own accounts or wallets"
@@ -208,11 +215,13 @@ class Transaction(models.Model):
         indexes = [models.Index(fields=["workspace", "occurred_on"])]
         constraints = [
             models.CheckConstraint(condition=Q(category__gte=1, category__lte=6), name="tx_category_1_to_6"),
-            models.CheckConstraint(condition=~Q(kind__in=NEEDS_UNITS) | Q(units__gt=0), name="tx_units_positive_for_trades"),
+            models.CheckConstraint(condition=~Q(kind__in=NEEDS_UNITS) | (Q(units__isnull=False) & Q(units__gt=0)), name="tx_units_positive_for_trades"),
             models.CheckConstraint(condition=Q(fee_usd__gte=0), name="tx_fee_nonneg"),
             models.CheckConstraint(condition=Q(own_rate__isnull=True) | Q(own_rate__gt=0), name="tx_own_rate_positive"),
-            models.CheckConstraint(condition=~Q(kind="swap") | (Q(usd_amount__gt=0) & ~Q(counter_asset="") & Q(counter_units__gt=0)), name="tx_swap_has_value_and_counter_leg"),
-            models.CheckConstraint(condition=~Q(kind__in=["sale", "p2p_sale"]) | Q(fiat_amount__gt=0), name="tx_sale_has_naira_proceeds"),
+            models.CheckConstraint(condition=~Q(kind="swap") | (Q(usd_amount__isnull=False) & Q(usd_amount__gt=0) & ~Q(counter_asset="") & Q(counter_units__isnull=False) & Q(counter_units__gt=0)), name="tx_swap_has_value_and_counter_leg"),
+            models.CheckConstraint(condition=~Q(kind__in=NAIRA_SALES) | (Q(fiat_amount__isnull=False) & Q(fiat_amount__gt=0)), name="tx_sale_has_naira_proceeds"),
+            models.CheckConstraint(condition=~Q(kind="spend") | (Q(usd_amount__isnull=False) & Q(usd_amount__gt=0)), name="tx_spend_has_dollar_value"),
+            models.CheckConstraint(condition=~Q(kind="convert") | (~Q(counter_asset="") & Q(counter_units__isnull=False) & Q(counter_units__gt=0)), name="tx_convert_has_new_token"),
             models.CheckConstraint(condition=~Q(kind__in=["bank_in", "bank_out"]) | Q(fiat_amount__isnull=False), name="tx_bank_row_has_amount"),
             models.UniqueConstraint(fields=["workspace", "source", "source_ref"], condition=~Q(source_ref=""), name="tx_import_idempotent"),
         ]

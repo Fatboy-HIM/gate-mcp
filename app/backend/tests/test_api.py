@@ -326,3 +326,56 @@ def test_no_tax_figure_is_given_for_a_company_or_for_a_year_before_the_method_ap
     ws.save()
     y = c.get(url(ws, "gains/")).json()["years"][0]
     assert y["before_start_year"] is True and y["balance_ngn"] is None
+
+
+# ── kinds added after the circular gap review ──
+def _post_tx(c, ws, acct, **kw):
+    return c.post(url(ws, "transactions/"), {"account": acct.pk, "occurred_on": "2026-06-05", **kw}, format="json")
+
+
+def test_new_kinds_flow_through_to_the_report(ws, users, api, accounts, rates):
+    c = api(users[0])
+    a = accounts["bin"]
+    assert _post_tx(c, ws, a, kind="buy", occurred_on="2026-01-05", asset="BTC", units="1", fiat_amount="1000000").status_code == 201
+    assert _post_tx(c, ws, a, kind="gift_out", occurred_on="2026-02-01", asset="BTC", units="0.25").status_code == 201
+    assert _post_tx(c, ws, a, kind="convert", occurred_on="2026-03-01", asset="BTC", units="0.25", counter_asset="WBTC", counter_units="0.25").status_code == 201
+    assert _post_tx(c, ws, a, kind="spend", asset="BTC", units="0.1", usd_amount="200").status_code == 201
+    g = c.get(url(ws, "gains/")).json()
+    assert not g["blocked"]
+    modes = {d["description"] or d["id"]: d["mode"] for d in g["disposals"]}
+    assert sorted(d["mode"] for d in g["disposals"]) == ["convert", "gift", "sale"]
+    assert len(g["years"]) == 1 and g["years"][0]["disposals"] == 1  # only the spend is a disposal for the year
+    assert any("Wrapped, bridged" in w for w in g["warnings"]) and any("goods or services" in w for w in g["warnings"])
+
+
+def test_gift_in_without_a_cost_is_refused_not_guessed(ws, users, api, accounts, rates):
+    c = api(users[0])
+    assert _post_tx(c, ws, accounts["bin"], kind="gift_in", asset="BTC", units="1").status_code == 201
+    g = c.get(url(ws, "gains/")).json()
+    assert g["blocked"] and "needs its cost" in g["problems"][0]["problem"]
+
+
+def test_database_refuses_spend_without_value_and_convert_without_target(ws, accounts, rates):
+    from django.db import IntegrityError, transaction
+    for kw in ({"kind": "spend", "asset": "BTC", "units": D("1")}, {"kind": "convert", "asset": "ETH", "units": D("1")},
+               {"kind": "liquidation", "asset": "BTC", "units": D("1")}, {"kind": "gift_out", "asset": "BTC"}):
+        with pytest.raises(IntegrityError), transaction.atomic():
+            mk(ws, accounts["bin"], on="2026-06-05", **kw) if False else Transaction.objects.create(workspace=ws, account=accounts["bin"], occurred_on=date(2026, 6, 5), **kw)
+
+
+def test_airdrop_with_no_value_is_nil_cost_and_the_report_says_so(ws, users, api, accounts, rates):
+    c = api(users[0])
+    a = accounts["bin"]
+    _post_tx(c, ws, a, kind="reward", occurred_on="2026-01-05", asset="XYZ", units="10")
+    _post_tx(c, ws, a, kind="sale", asset="XYZ", units="10", fiat_amount="150000")
+    g = c.get(url(ws, "gains/")).json()
+    assert g["disposals"][0]["cost_usd"] == "0" or float(g["disposals"][0]["cost_usd"]) == 0
+    assert float(g["disposals"][0]["gain_usd"]) == 100  # 150,000 / 1,500, none of it covered by cost
+    assert any("nil cost" in w for w in g["warnings"])
+
+
+def test_stablecoin_withholding_note_appears_when_stablecoins_are_held(ws, users, api, accounts, rates):
+    c = api(users[0])
+    _post_tx(c, ws, accounts["bin"], kind="buy", occurred_on="2026-01-05", asset="USDT", units="100", fiat_amount="100000")
+    g = c.get(url(ws, "gains/")).json()
+    assert any("1 January 2027" in w and "not settled" in w for w in g["warnings"])

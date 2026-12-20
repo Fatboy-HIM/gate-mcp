@@ -33,6 +33,8 @@ class YearTax:
 def net_by_year(results: Iterable) -> Dict[int, YearNet]:
     acc: Dict[int, List[Decimal]] = {}
     for r in results:
+        if getattr(r, "mode", "sale") != "sale":  # gifts and conversions are not disposals for tax
+            continue
         row = acc.setdefault(r.on.year, [Decimal(0), Decimal(0), 0])
         if r.gain_ngn >= 0:
             row[0] += r.gain_ngn

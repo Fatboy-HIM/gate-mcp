@@ -24,6 +24,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from . import sms
+from .netutil import client_ip
 from .models import Membership, Profile, SecurityEvent, VerificationCode
 from .services import Refused
 
@@ -47,7 +48,7 @@ def _mac(*parts):
 
 # ── events ──
 def log_event(request, user, kind, username=None):
-    ip = (request.META.get("REMOTE_ADDR") or "")[:45] or None if request is not None else None
+    ip = (client_ip(request) if request is not None else "")[:45] or None
     agent = (request.META.get("HTTP_USER_AGENT", "") if request is not None else "")[:160]
     SecurityEvent.objects.create(user=user, username=username or (user.get_username() if user else ""), kind=kind, ip=ip, agent=agent)
 

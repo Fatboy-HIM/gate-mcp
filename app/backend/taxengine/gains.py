@@ -56,13 +56,29 @@ class Disposal:
     proceeds_usd: Optional[Decimal] = None  # swapped: USD fair market value of what was received
     fee_usd: Decimal = Decimal(0)
     category: int = 1  # token category 1 to 6 (para 5.0)
+    # sale: a taxable disposal (the default).
+    # gift: units leave with no consideration. No gain for the donor (circular 7.1 item 15); the lots are still used up.
+    # convert: units are swapped one-for-one into a wrapped, bridged or receipt token of the same economic position
+    #          (circular 10.1 to 10.2). Not a disposal: the cost of the lots used moves to the new token (carry_asset, carry_units).
+    mode: str = "sale"
+    carry_asset: str = ""
+    carry_units: Optional[Decimal] = None
 
     def __post_init__(self):
         object.__setattr__(self, "units", dec(self.units))
         object.__setattr__(self, "fee_usd", dec(self.fee_usd))
         if self.units <= 0:
             raise ValueError("disposal %s: units must be positive" % self.id)
-        if (self.proceeds_ngn is None) == (self.proceeds_usd is None):
+        if self.mode not in ("sale", "gift", "convert"):
+            raise ValueError("disposal %s: mode must be sale, gift or convert" % self.id)
+        if self.mode != "sale":
+            if self.proceeds_ngn is not None or self.proceeds_usd is not None:
+                raise ValueError("disposal %s: a %s has no proceeds" % (self.id, self.mode))
+            if self.mode == "convert":
+                if not self.carry_asset or self.carry_units is None or dec(self.carry_units) <= 0:
+                    raise ValueError("disposal %s: a conversion needs the new asset and units" % self.id)
+                object.__setattr__(self, "carry_units", dec(self.carry_units))
+        elif (self.proceeds_ngn is None) == (self.proceeds_usd is None):
             raise ValueError("disposal %s: give exactly one of proceeds_ngn or proceeds_usd" % self.id)
         if self.proceeds_ngn is not None:
             object.__setattr__(self, "proceeds_ngn", dec(self.proceeds_ngn))
@@ -100,6 +116,7 @@ class DisposalResult:
     gross_ngn: Decimal  # gross proceeds in naira (the base for 1% withholding)
     uses: Tuple[LotUse, ...]
     shortfall_units: Decimal
+    mode: str = "sale"  # sale | gift | convert (see Disposal). Gifts and conversions carry no gain and no proceeds.
 
     @property
     def complete(self) -> bool:
@@ -229,6 +246,16 @@ def compute(
             lot = LotState(ev.id, ev.asset, ev.on, ev.units, ev.cost_usd, ev.origin, ev.units)
             pools.setdefault(ev.asset, []).append(lot)
             all_lots.append(lot)
+            continue
+        if ev.mode != "sale":  # no rate is needed: nothing is sold, so a missing rate must not block it
+            uses, cost, short = (_take_wac if method is Method.WAC else _take_fifo)(pools.get(ev.asset, []), ev.units)
+            if ev.mode == "convert" and uses:
+                lot = LotState(ev.id + "-in", ev.carry_asset, ev.on, ev.carry_units, cost, "converted", ev.carry_units)
+                pools.setdefault(ev.carry_asset, []).append(lot)
+                all_lots.append(lot)
+            zero = Decimal(0)
+            results.append(DisposalResult(ev.id, ev.asset, ev.on, ev.category, ev.units, zero, ev.on, False, zero, zero, zero,
+                                          cost, zero, zero, zero, tuple(uses), short, ev.mode))
             continue
         rr = rates.resolve(ev.on, carry_back_days)
         if ev.proceeds_ngn is not None:

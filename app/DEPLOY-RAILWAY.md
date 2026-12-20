@@ -43,3 +43,24 @@ API. The database is Railway PostgreSQL.
 - Sessions end after 30 idle minutes, by design.
 - `python manage.py check --deploy` reports a missing email server as an error until SMTP is set
   (`CEELEDGER_EMAIL_HOST`, `_USER`, `_PASSWORD`). It does not stop the app from starting.
+
+## Putting Cloudflare in front (recommended)
+
+Railway gives you a public address. Cloudflare in front adds a web application firewall, bot filtering and rate limiting before traffic reaches the app. Cloudflare's own guidance for a login page is the model used here.
+
+1. Add your domain to Cloudflare, point a proxied (orange cloud) CNAME at the Railway address, and add the domain as a custom domain on the Railway service.
+2. In Railway variables set `CEELEDGER_PROXY_HOPS=2` (Cloudflare, then Railway) and add the domain to `CEELEDGER_ALLOWED_HOSTS` and `CEELEDGER_TRUSTED_ORIGINS` (`https://your.domain`). Without Cloudflare leave the hops at 1. This number decides which address the sign-in limit and the security log record, so get it right.
+3. Cloudflare SSL/TLS mode: Full (strict). Turn on Always Use HTTPS. The app sends its own HSTS header.
+4. Rate limiting rules (Cloudflare's credential-stuffing example): on `POST /api/auth/login/` count by IP when the response code is 401 or 403; 4 per minute then Managed Challenge, and 10 per 10 minutes then Managed Challenge. The app already limits 10 attempts a minute per address and locks a username after 10 wrong passwords in 15 minutes, so these rules are a second layer, not the only one.
+5. Turn on the managed WAF rules and Bot Fight Mode. Do not cache `/api/`.
+6. Optional: Cloudflare Access in front of the whole site for a private beta.
+
+## Security settings added in this release
+
+| Variable | Meaning |
+| --- | --- |
+| `CEELEDGER_PROXY_HOPS` | Proxies in front of the app (Railway 1, Cloudflare plus Railway 2) |
+| `CEELEDGER_SECRET_KEY_FALLBACKS` | Old secret keys, comma separated, so rotating the key does not sign everyone out |
+| `CEELEDGER_RATE_USER`, `CEELEDGER_RATE_ADDRESS` | Request ceilings per signed-in user and per address (default 300/min and 600/min) |
+
+Passwords are now 15 characters or more. Existing accounts keep working until they next change their password. Run `python manage.py check --deploy` before each release.

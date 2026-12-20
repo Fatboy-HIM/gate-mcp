@@ -3,7 +3,7 @@
 1. Idle timeout. A session that has been quiet for SESSION_IDLE_SECONDS is ended.
 2. Setup gate. Until a person has done what their role requires (verified email; for accountants also
    a verified phone and an authenticator app) every call except sign-in, security setup and privacy requests is refused.
-3. Response headers: no caching of API answers, a locked-down content policy, and a few browser feature switches off.
+3. SecurityHeaders (above) sets the response headers on every answer, API or web app file.
 """
 import time
 
@@ -21,6 +21,32 @@ def _join(items):
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
+PAGE_CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
+            "connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+API_CSP = "default-src 'none'; frame-ancestors 'none'"
+
+
+class SecurityHeaders:
+    """Headers on every response, including the web app's own files, which WhiteNoise answers before ApiGuard runs.
+    Sits above WhiteNoise in MIDDLEWARE for that reason."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        api = request.path.startswith("/api/")
+        response.setdefault("Content-Security-Policy", API_CSP if api else PAGE_CSP)
+        response.setdefault("Permissions-Policy", "geolocation=(), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()")
+        response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
+        response.setdefault("Cross-Origin-Resource-Policy", "same-origin")
+        response.setdefault("X-Content-Type-Options", "nosniff")
+        response.setdefault("Referrer-Policy", "no-referrer")
+        if api:
+            response.setdefault("Cache-Control", "no-store")
+        return response
+
+
 class ApiGuard:
     def __init__(self, get_response):
         self.get_response = get_response
@@ -30,11 +56,6 @@ class ApiGuard:
         if request.path.startswith("/api/") and request.user.is_authenticated:
             blocked = self._idle(request) or self._gate(request)
         response = blocked or self.get_response(request)
-        if request.path.startswith("/api/"):
-            response.setdefault("Cache-Control", "no-store")
-            response.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
-        response.setdefault("Permissions-Policy", "geolocation=(), camera=(), microphone=(), payment=(), usb=()")
-        response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         return response
 
     def _idle(self, request):

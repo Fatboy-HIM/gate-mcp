@@ -154,3 +154,49 @@ def test_bad_input_is_refused():
 def test_rate_table_rejects_non_dates():
     with pytest.raises(TypeError):
         RateTable({"2026-01-01": "1500"})
+
+
+# ── Kinds added after the circular gap review (docs/research/phase6/treg-round2-findings.md) ──
+def test_gift_out_uses_up_lots_but_creates_no_gain_and_needs_no_rate():
+    rates = RateTable({date(2026, 1, 5): "1000"})  # note: no rate on the gift date
+    buy = received_with_fmv("b", "BTC", date(2026, 1, 5), "1", "1000", origin="purchase")
+    out = compute([buy], [Disposal("g", "BTC", date(2026, 7, 1), "0.4", mode="gift")], rates)
+    r = out.disposals[0]
+    assert r.mode == "gift" and r.gain_ngn == 0 and r.gross_ngn == 0
+    assert r.cost_usd == D("400") and out.lots[0].remaining == D("0.6")
+    from taxengine import net_by_year
+    assert net_by_year(out.disposals) == {}  # a gift is not a disposal for the year totals
+
+
+def test_gift_beyond_holdings_is_a_shortfall_not_a_free_gift():
+    rates = RateTable({})
+    out = compute([], [Disposal("g", "BTC", date(2026, 7, 1), "1", mode="gift")], rates)
+    assert not out.complete and out.shortfall_units == D("1")
+
+
+def test_convert_moves_cost_to_the_new_token_with_no_gain():
+    rates = RateTable({date(2026, 9, 1): "1500"})
+    eth = received_with_fmv("e", "ETH", date(2026, 1, 2), "2", "3000", origin="purchase")
+    conv = Disposal("c", "ETH", date(2026, 2, 1), "2", mode="convert", carry_asset="WETH", carry_units="2")
+    sell = Disposal("s", "WETH", date(2026, 9, 1), "2", proceeds_usd="4000")
+    out = compute([eth], [conv, sell], rates)
+    c, s = out.disposals
+    assert c.gain_ngn == 0 and c.mode == "convert"
+    assert s.cost_usd == D("3000") and s.gain_usd == D("1000")  # the original cost, not the value at conversion
+    assert out.complete
+
+
+def test_convert_needs_the_new_token_and_forbids_proceeds():
+    with pytest.raises(ValueError):
+        Disposal("c", "ETH", date(2026, 2, 1), "1", mode="convert")
+    with pytest.raises(ValueError):
+        Disposal("c", "ETH", date(2026, 2, 1), "1", mode="gift", proceeds_usd="5")
+    with pytest.raises(ValueError):
+        Disposal("c", "ETH", date(2026, 2, 1), "1", mode="barter")
+
+
+def test_spend_is_a_taxable_disposal_at_dollar_value():
+    rates = RateTable({date(2026, 6, 5): "1500"})
+    buy = received_with_fmv("b", "USDT", date(2026, 1, 5), "100", "100", origin="purchase")
+    out = compute([buy], [Disposal("p", "USDT", date(2026, 6, 5), "100", proceeds_usd="120")], rates)
+    assert out.disposals[0].gain_usd == D("20") and out.disposals[0].gain_ngn == D("30000.00")

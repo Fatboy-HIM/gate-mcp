@@ -18,7 +18,13 @@ export const KINDS: KindDef[] = [
   { k: "sale", l: "Sold crypto on an exchange", hint: "The exchange paid you naira for coins.", group: "crypto", accounts: ["exchange", "wallet"] },
   { k: "p2p_sale", l: "Sold crypto to a person (P2P)", hint: "A buyer sent naira to your bank and you released the coins.", group: "crypto", accounts: ["exchange", "wallet"] },
   { k: "swap", l: "Swapped one coin for another", hint: "No naira changed hands. The swap counts as a sale at its dollar value.", group: "crypto", accounts: ["exchange", "wallet"] },
-  { k: "reward", l: "Received a reward", hint: "Staking, mining or an airdrop. Its dollar value on the day is income.", group: "crypto", accounts: ["exchange", "wallet"] },
+  { k: "reward", l: "Received a reward", hint: "Staking, mining or an airdrop. Its dollar value on the day is income. If it had no value you could realise, leave the value empty: its cost is then nil.", group: "crypto", accounts: ["exchange", "wallet"] },
+  { k: "income", l: "Received crypto as pay or income", hint: "A client or employer paid you in crypto. Its dollar value on the day is your income.", group: "crypto", accounts: ["exchange", "wallet"] },
+  { k: "spend", l: "Paid for goods or services in crypto", hint: "Spending coins counts as selling them at the dollar value of what you bought.", group: "crypto", accounts: ["exchange", "wallet"] },
+  { k: "liquidation", l: "Coins sold by a lender to cover a loan", hint: "Collateral was liquidated and the proceeds went to the loan. Enter the naira value it was sold for.", group: "crypto", accounts: ["exchange", "wallet"] },
+  { k: "gift_out", l: "Gave coins as a gift", hint: "No tax for the giver. The coins leave your records and use up your oldest holdings first.", group: "crypto", accounts: ["exchange", "wallet"] },
+  { k: "gift_in", l: "Received coins as a gift", hint: "No tax on receipt. Enter the giver's cost in dollars (or the value on the day if you do not know it). Ask your accountant which applies.", group: "crypto", accounts: ["exchange", "wallet"] },
+  { k: "convert", l: "Wrapped or bridged a coin (same position)", hint: "For example ETH to WETH, or a staking receipt token. No sale happens and your original cost carries over. Not for exchanging into a different coin: use Swap for that.", group: "crypto", accounts: ["exchange", "wallet"] },
 ];
 
 // NRS Circular 2026/21 para 5.0. Category 6 (sovereign digital currency such as eNaira) is treated as fiat, so it is not offered.
@@ -67,18 +73,21 @@ export function AddTransaction({ ws, role, toast, onChanged }: { ws: number; rol
   }
 
   const money = def?.group === "money";
-  const needsNaira = kind === "bank_in" || kind === "bank_out" || kind === "sale" || kind === "p2p_sale";
-  const needsUsd = kind === "swap" || kind === "reward";
+  const needsNaira = kind === "bank_in" || kind === "bank_out" || kind === "sale" || kind === "p2p_sale" || kind === "liquidation";
+  const needsUsd = kind === "swap" || kind === "reward" || kind === "spend" || kind === "income" || kind === "gift_in";
+  const twoCoins = kind === "swap" || kind === "convert";
+  const hasCategory = kind === "sale" || kind === "p2p_sale" || kind === "liquidation" || kind === "swap" || kind === "spend";
   const errors: Record<string, string | null> = {
     kind: kind ? null : "Choose what happened.",
     account: account ? null : "Choose the account.",
     on: on && on <= today() ? null : "Enter a date that is not in the future.",
     amount: !needsNaira && kind !== "buy" ? null : kind === "buy" && !clean(amount) && AMOUNT.test(clean(usdValue)) ? null
       : AMOUNT.test(clean(amount)) && Number(clean(amount)) > 0 ? null : "Enter the amount in naira, for example 450,000 or 450000.50.",
-    usd: !needsUsd ? null : AMOUNT.test(clean(usdValue)) && Number(clean(usdValue)) > 0 ? null : "Enter the dollar value on the day, for example 250.00.",
+    usd: !needsUsd ? null : kind === "reward" && !clean(usdValue) ? null : kind === "gift_in" && AMOUNT.test(clean(usdValue)) ? null
+      : AMOUNT.test(clean(usdValue)) && Number(clean(usdValue)) > 0 ? null : "Enter the dollar value on the day, for example 250.00.",
     asset: money || !kind ? null : /^[A-Za-z0-9]{2,12}$/.test(asset.trim()) ? null : "Enter the coin's short name, for example BTC or USDT.",
     units: money || !kind ? null : QTY.test(clean(units)) && Number(clean(units)) > 0 ? null : "Enter how many coins, for example 0.015.",
-    counter: kind !== "swap" ? null : /^[A-Za-z0-9]{2,12}$/.test(counterAsset.trim()) && QTY.test(clean(counterUnits)) && Number(clean(counterUnits)) > 0 ? null : "Enter the coin you received and how many.",
+    counter: !twoCoins ? null : /^[A-Za-z0-9]{2,12}$/.test(counterAsset.trim()) && QTY.test(clean(counterUnits)) && Number(clean(counterUnits)) > 0 ? null : "Enter the coin you received and how many.",
     rate: !rate.trim() ? null : RATE.test(clean(rate)) && Number(clean(rate)) > 0 ? null : "Enter the rate as naira per dollar, for example 1,550.",
   };
   const show = (k: string) => (tried ? errors[k] : null);
@@ -95,10 +104,10 @@ export function AddTransaction({ ws, role, toast, onChanged }: { ws: number; rol
     if (!money) {
       body.asset = asset.trim().toUpperCase();
       body.units = clean(units);
-      if (def.k === "sale" || def.k === "p2p_sale" || def.k === "swap") body.category = category;
+      if (hasCategory) body.category = category;
     }
     if (clean(usdValue) && (needsUsd || def.k === "buy")) body.usd_amount = clean(usdValue);
-    if (def.k === "swap") { body.counter_asset = counterAsset.trim().toUpperCase(); body.counter_units = clean(counterUnits); }
+    if (twoCoins) { body.counter_asset = counterAsset.trim().toUpperCase(); body.counter_units = clean(counterUnits); }
     if (clean(rate)) body.own_rate = clean(rate);
     setBusy(true);
     try {
@@ -158,12 +167,12 @@ export function AddTransaction({ ws, role, toast, onChanged }: { ws: number; rol
                   <Field label="Coin" hint="Its short name, for example BTC or USDT." error={show("asset")}>
                     {(p) => <input {...p} className="field" autoCapitalize="characters" spellCheck={false} value={asset} onChange={(e) => setAsset(e.target.value)} />}
                   </Field>
-                  <Field label={kind === "swap" ? "Coins given" : kind === "buy" || kind === "reward" ? "Coins received" : "Coins sold"} error={show("units")}>
+                  <Field label={kind === "swap" || kind === "convert" ? "Coins given" : kind === "buy" || kind === "reward" || kind === "income" || kind === "gift_in" ? "Coins received" : kind === "gift_out" ? "Coins given away" : kind === "spend" ? "Coins spent" : "Coins sold"} error={show("units")}>
                     {(p) => <input {...p} className="field num" inputMode="decimal" value={units} onChange={(e) => setUnits(e.target.value)} />}
                   </Field>
                 </>
               )}
-              {kind === "swap" && (
+              {twoCoins && (
                 <>
                   <Field label="Coin received" error={show("counter")}>
                     {(p) => <input {...p} className="field" autoCapitalize="characters" spellCheck={false} value={counterAsset} onChange={(e) => setCounterAsset(e.target.value)} />}
@@ -174,18 +183,18 @@ export function AddTransaction({ ws, role, toast, onChanged }: { ws: number; rol
                 </>
               )}
               {(needsNaira || kind === "buy") && (
-                <Field label={kind === "bank_out" ? "Amount paid (₦)" : kind === "buy" ? "Naira paid (₦)" : "Amount received (₦)"}
+                <Field label={kind === "bank_out" ? "Amount paid (₦)" : kind === "buy" ? "Naira paid (₦)" : kind === "liquidation" ? "Naira the coins were sold for (₦)" : "Amount received (₦)"}
                   hint={preview ? `Reads as ${preview}.` : kind === "buy" ? "Leave empty if you paid from a dollar balance, and enter the dollar value instead." : undefined}
                   error={show("amount")}>
                   {(p) => <input {...p} className="field num" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />}
                 </Field>
               )}
               {(needsUsd || kind === "buy") && (
-                <Field label={kind === "reward" ? "Dollar value on the day ($)" : kind === "swap" ? "Dollar value of what you received ($)" : "Dollar value, if paid in dollars ($)"} error={show("usd")}>
+                <Field label={kind === "reward" || kind === "income" ? "Dollar value on the day ($)" : kind === "swap" ? "Dollar value of what you received ($)" : kind === "spend" ? "Dollar value of what you bought ($)" : kind === "gift_in" ? "Giver's cost, or value on the day ($)" : "Dollar value, if paid in dollars ($)"} error={show("usd")}>
                   {(p) => <input {...p} className="field num" inputMode="decimal" value={usdValue} onChange={(e) => setUsdValue(e.target.value)} />}
                 </Field>
               )}
-              {(kind === "sale" || kind === "p2p_sale" || kind === "swap") && (
+              {hasCategory && (
                 <Field label="Type of coin" hint="From NRS Circular 2026/21. It decides whether 1% withholding applies.">
                   {(p) => (
                     <select {...p} className="field" value={category} onChange={(e) => setCategory(e.target.value)}>

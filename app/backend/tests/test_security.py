@@ -367,7 +367,7 @@ def test_password_change_rules_and_other_sessions_end(users):
     c = Client()
     login(c)
     assert post(c, "auth/password/", {"old_password": "wrong", "new_password": "a-brand-new-passphrase-9"}).status_code == 400
-    assert "at least 12" in post(c, "auth/password/", {"old_password": PW, "new_password": "short"}).json()["error"]
+    assert "at least 15" in post(c, "auth/password/", {"old_password": PW, "new_password": "short"}).json()["error"]
     assert post(c, "auth/password/", {"old_password": PW, "new_password": PW}).status_code == 400
     assert post(c, "auth/password/", {"old_password": PW, "new_password": "a-brand-new-passphrase-9"}).status_code == 200
     assert c.get("/api/auth/me/").status_code == 200       # this session carries on
@@ -535,3 +535,60 @@ def test_attestations_cannot_be_changed_after_the_pack_is_locked(ws, accounts, u
     SignOff.objects.update_or_create(workspace=ws, defaults={"prepared_by": users[0], "prepared_at": now, "approved_by": users[1], "approved_at": now, "locked": True})
     r = api(users[1]).post("/api/workspaces/%d/balance-proof/attest/" % ws.pk, {"accounts": [accounts["gtb"].pk]}, format="json")
     assert r.status_code == 409
+
+
+# ── Hardening from the Cloudflare / OWASP / NIST review (docs/research/phase6/security-standards.md) ──
+from django.test import RequestFactory, override_settings
+
+from ledger.netutil import client_ip
+
+
+def _req(xff=None, peer="10.0.0.1"):
+    extra = {"REMOTE_ADDR": peer}
+    if xff is not None:
+        extra["HTTP_X_FORWARDED_FOR"] = xff
+    return RequestFactory().get("/api/health/", **extra)
+
+
+def test_client_ip_ignores_forwarded_header_unless_behind_a_proxy():
+    with override_settings(BEHIND_PROXY=False):
+        assert client_ip(_req("203.0.113.9")) == "10.0.0.1"
+
+
+def test_client_ip_counts_from_the_right_so_a_caller_cannot_forge_it():
+    with override_settings(BEHIND_PROXY=True, PROXY_HOPS=1):
+        assert client_ip(_req("6.6.6.6, 203.0.113.9")) == "203.0.113.9"  # the caller wrote 6.6.6.6; the proxy added the rest
+    with override_settings(BEHIND_PROXY=True, PROXY_HOPS=2):
+        assert client_ip(_req("6.6.6.6, 203.0.113.9, 198.51.100.4")) == "203.0.113.9"
+        assert client_ip(_req("203.0.113.9")) == "10.0.0.1"  # fewer addresses than proxies: not trusted
+        assert client_ip(_req("not-an-ip, also-bad")) == "10.0.0.1"
+
+
+@pytest.mark.django_db
+def test_every_answer_carries_the_security_headers(client):
+    r = client.get("/api/health/")
+    assert r["Content-Security-Policy"] == "default-src 'none'; frame-ancestors 'none'"
+    assert r["Cache-Control"] == "no-store"
+    assert r["X-Content-Type-Options"] == "nosniff"
+    assert r["Referrer-Policy"] == "no-referrer"
+    assert r["Cross-Origin-Opener-Policy"] == "same-origin"
+    assert r["Cross-Origin-Resource-Policy"] == "same-origin"
+    assert "camera=()" in r["Permissions-Policy"]
+    page = client.get("/nothing-here/")  # a page outside /api/ gets the stricter-for-pages policy, not the API one
+    assert "script-src 'self'" in page["Content-Security-Policy"] and "frame-ancestors 'none'" in page["Content-Security-Policy"]
+    assert "unsafe-eval" not in page["Content-Security-Policy"]
+
+
+def test_session_cookie_is_strict_and_http_only():
+    from django.conf import settings
+    assert settings.SESSION_COOKIE_SAMESITE == "Strict" and settings.SESSION_COOKIE_HTTPONLY
+
+
+def test_passwords_must_be_fifteen_characters_and_not_common():
+    from django.contrib.auth.password_validation import validate_password
+    from django.core.exceptions import ValidationError
+    with pytest.raises(ValidationError):
+        validate_password("Abcdef1!ghij")          # 12 characters: passed before, too short now
+    with pytest.raises(ValidationError):
+        validate_password("yfdbufnjh10305070")           # 17 characters, but on the common-password list
+    validate_password("correct horse battery staple")  # length, no composition rules (NIST 800-63B-4)

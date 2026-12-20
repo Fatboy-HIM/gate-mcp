@@ -69,13 +69,14 @@ def ensure_unlocked(ws):
 #     gain or loss on the sale. No NRS or CBN guidance treats a stablecoin's naira price as a naira-per-dollar rate, so it is
 #     only ever shown, labelled as a trade price.
 DOLLAR_STABLECOINS = ("USDT", "USDC")
+NEEDS_OFFICIAL_RATE = ("sale", "p2p_sale", "liquidation", "swap", "spend")  # kinds taxed at the official rate on their date
 
 
 def own_rate_of(t):
     """The naira-per-dollar rate the person's own record shows for a transaction, and where it came from, or (None, None)."""
     if t.own_rate is not None:
         return t.own_rate, "record"
-    if t.asset.upper() in DOLLAR_STABLECOINS and t.fiat_amount and t.units and t.kind in ("buy", "sale", "p2p_sale"):
+    if t.asset.upper() in DOLLAR_STABLECOINS and t.fiat_amount and t.units and t.kind in ("buy", "sale", "p2p_sale", "liquidation"):
         return div(abs(t.fiat_amount), t.units), "stablecoin"
     return None, None
 
@@ -107,7 +108,9 @@ def build_inputs(ws):
                 needed.append(t.occurred_on)
             elif t.usd_amount is None:
                 problems.append({"tx": t.pk, "problem": "A purchase needs the naira paid or its dollar value."})
-        elif t.kind in ("sale", "p2p_sale", "swap"):
+        elif t.kind == "gift_in" and t.usd_amount is None:
+            problems.append({"tx": t.pk, "problem": "A gift received needs its cost in dollars. Enter the donor's cost or the value on the day; it is never guessed."})
+        elif t.kind in NEEDS_OFFICIAL_RATE:
             needed.append(t.occurred_on)
     missing = missing_rate_dates(needed, rates, carry)
     if missing:
@@ -118,9 +121,17 @@ def build_inputs(ws):
                 acqs.append(purchase(t.tag, t.asset, t.occurred_on, t.fiat_amount, t.units, rates, carry))
             elif t.usd_amount is not None:
                 acqs.append(received_with_fmv(t.tag, t.asset, t.occurred_on, t.units, t.usd_amount, "purchase"))
-        elif t.kind == "reward":
-            acqs.append(received_with_fmv(t.tag, t.asset, t.occurred_on, t.units, t.usd_amount or Decimal(0), "reward"))
-        elif t.kind in ("sale", "p2p_sale"):
+        elif t.kind in ("reward", "income", "gift_in"):
+            # reward: staking, mining, airdrop (a nil value is allowed: no realisable value, circular 9.6, so the first sale is all gain).
+            # income: crypto received as pay. gift_in: the recipient's cost is supplied, never guessed (NTA s.36(2)).
+            acqs.append(received_with_fmv(t.tag, t.asset, t.occurred_on, t.units, t.usd_amount or Decimal(0), {"reward": "reward", "income": "income", "gift_in": "gift"}[t.kind]))
+        elif t.kind == "gift_out":
+            disps.append(Disposal(t.tag, t.asset, t.occurred_on, t.units, mode="gift", category=t.category))
+        elif t.kind == "convert":
+            disps.append(Disposal(t.tag, t.asset, t.occurred_on, t.units, mode="convert", carry_asset=t.counter_asset, carry_units=t.counter_units, category=t.category))
+        elif t.kind == "spend":
+            disps.append(Disposal(t.tag, t.asset, t.occurred_on, t.units, proceeds_usd=t.usd_amount, fee_usd=t.fee_usd, category=t.category))
+        elif t.kind in ("sale", "p2p_sale", "liquidation"):
             disps.append(Disposal(t.tag, t.asset, t.occurred_on, t.units, proceeds_ngn=t.fiat_amount, fee_usd=t.fee_usd, category=t.category))
         elif t.kind == "swap":
             disps.append(Disposal(t.tag, t.asset, t.occurred_on, t.units, proceeds_usd=t.usd_amount, fee_usd=t.fee_usd, category=t.category))
@@ -154,7 +165,7 @@ def workspace_rates(ws):
     person's own records show for that day. Read-only: official rates are loaded by staff from CBN's published figures."""
     days = {}
     for t in ws.transactions.select_related("account"):
-        needs_official = (t.kind == "buy" and t.fiat_amount is not None) or t.kind in ("sale", "p2p_sale", "swap")
+        needs_official = (t.kind == "buy" and t.fiat_amount is not None) or t.kind in NEEDS_OFFICIAL_RATE
         own, src = own_rate_of(t)
         if not needs_official and own is None:
             continue
@@ -183,6 +194,32 @@ def workspace_rates(ws):
     return to_json({"rows": rows, "missing": sum(1 for r in rows if r["needed"] and r["official"] is None),
                     "table": {"count": qs.count(), "first": first.on if first else None, "last": last.on if last else None,
                               "latest": {"on": last.on, "rate": last.naira_per_usd, "source": last.source} if last else None}})
+
+
+STABLECOIN_WHT_NOTE = ("Withholding Regulations 2026 (signed 30 November 2026) exempt stablecoin payments from withholding from 1 January 2027. "
+                       "Whether dollar-backed stablecoins such as USDT and USDC qualify is not settled, and the NRS has said it will issue guidance first. "
+                       "Until then this report still expects 1% on stablecoin disposals in withholding categories. Confirm before filing a 2027 return.")
+
+
+def _kind_notes(ws, comp):
+    """Plain-language notes for the accountant, one per situation that is present in these books."""
+    notes, kinds = [], {}
+    for t in ws.transactions.all():
+        kinds.setdefault(t.kind, []).append(t)
+    if kinds.get("gift_in"):
+        notes.append("Gifts received use the cost you entered. Check it with your accountant: the circular points to the donor's cost under NTA s.36(2), and no gain arises until you dispose of the coins.")
+    if kinds.get("convert"):
+        notes.append("Wrapped, bridged and receipt tokens are treated as the same position (circular 10.1 to 10.2): no gain now and the original cost carries over. "
+                     "Use this only where you get back the same economic position, not for an exchange into a different asset.")
+    if kinds.get("spend"):
+        notes.append("Paying for goods or services in crypto is a disposal at the dollar value of what you bought. The seller may also owe VAT on the supply; that is outside this ledger.")
+    if kinds.get("income"):
+        notes.append("Crypto received as pay or business income is taxed on its dollar value on receipt, converted at the official rate. PAYE or withholding on it is not worked out here.")
+    if any(t.kind == "reward" and not t.usd_amount for t in ws.transactions.all()):
+        notes.append("A reward or airdrop has no dollar value entered. It is treated as nil cost, so the whole sale price is taxable gain when you sell it (circular 9.6).")
+    if any(t.asset.upper() in DOLLAR_STABLECOINS for t in ws.transactions.all()):
+        notes.append(STABLECOIN_WHT_NOTE)
+    return notes
 
 
 def gains_report(ws):
@@ -229,7 +266,8 @@ def gains_report(ws):
         "lineage": lineage(comp, txs), "years": years, "shortfall_units": comp.shortfall_units,
         "substituted_rates": [r.on for r in NafemRate.objects.filter(is_substitute=True)],
         "warnings": ["The circular states no start date for the dollar-referenced method, so the first year it applies is a setting you can change.",
-                     "Prices must come from an aggregator the NRS has approved, and no list of approved aggregators has been published yet."],
+                     "Prices must come from an aggregator the NRS has approved, and no list of approved aggregators has been published yet."]
+                    + _kind_notes(ws, comp),
     })
     return to_json(out)
 

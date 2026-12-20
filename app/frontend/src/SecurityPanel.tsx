@@ -323,7 +323,7 @@ function PasswordCard({ toast }: Pick<Props, "toast">) {
       <h3>Password</h3>
       <form className="stack" onSubmit={submit}>
         <Field label="Current password">{(p) => <input {...p} className="field" type="password" autoComplete="current-password" value={old} onChange={(e) => setOld(e.target.value)} />}</Field>
-        <Field label="New password" hint="At least 12 characters. A few random words is easier to remember and harder to guess than a short mix of symbols.">
+        <Field label="New password" hint="At least 15 characters. A few random words is easier to remember and harder to guess than a short mix of symbols.">
           {(p) => <input {...p} className="field" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />}
         </Field>
         <Field label="New password again" error={mismatch ? "The two passwords are different." : err}>
