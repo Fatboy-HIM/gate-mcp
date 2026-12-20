@@ -22,7 +22,7 @@ export interface MfaStart { secret: string; uri: string; qr_svg: string }
 
 export interface TeamMember { id: number; username: string; email: string; role: Role; access_ends: string | null; revoked: boolean }
 export interface AccountRow { id: number; name: string; kind: "bank" | "exchange" | "wallet"; opening_balance: string; opening_as_of: string | null; archived: boolean; rows: number }
-export interface DataRequestRow { id: number; kind: string; kind_label: string; detail: string; status: "open" | "done" | "declined"; response: string; created_at: string; closed_at: string | null }
+export interface DataRequestRow { id: number; kind: string; kind_label: string; detail: string; status: "open" | "done" | "declined"; response: string; created_at: string; due_on: string | null; closed_at: string | null }
 export interface RatesSummary { count: number; first: string | null; last: string | null; substitutes: number }
 
 export interface AccountantOverview {

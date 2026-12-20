@@ -287,7 +287,7 @@ def test_rates_import_is_staff_only_and_validates(db, users, api):
     body = {"rates": [{"on": "2026-11-27", "naira_per_usd": "1500.25", "source": "CBN"}]}
     assert api(users[0]).post("/api/rates/", body, format="json").status_code == 403
     users[0].is_staff = True; users[0].save()
-    assert api(users[0]).post("/api/rates/", body, format="json").json() == {"loaded": 1}
+    assert api(users[0]).post("/api/rates/", body, format="json").json() == {"loaded": 1, "changed": 0, "unchanged": 0}
     assert api(users[0]).post("/api/rates/", {"rates": [{"on": "2026-11-27", "naira_per_usd": "0"}]}, format="json").status_code == 400
     assert api(users[0]).post("/api/rates/", {"rates": [{"on": "nope", "naira_per_usd": "1"}]}, format="json").status_code == 400
     assert api(users[0]).post("/api/rates/", {"rates": [{"on": "2026-11-27", "naira_per_usd": 1500.5}]}, format="json").status_code == 400
