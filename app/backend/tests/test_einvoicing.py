@@ -270,3 +270,22 @@ def test_only_bank_credits_can_pay_an_invoice(seller, buyer, users, accounts):
     out = mk(seller, accounts["gtb"], "bank_out", "2026-12-20", fiat_amount=D("-1000"))
     with pytest.raises(Refused):
         link_payment(seller, users[0], inv, out, "1000")
+
+
+def test_credit_and_debit_notes_change_what_is_still_owed(seller, buyer, users, accounts):
+    inv = stamp(seller, users[0], draft(seller, buyer))  # 107,500
+    cn = stamp(seller, users[0], draft(seller, buyer, "CN0001", type_code="380", corrects=inv,
+                                       lines=[("Refund", "1", "20000", "standard")]))  # 21,500 off
+    assert cn.status == "stamped"
+    credit = mk(seller, accounts["gtb"], "bank_in", "2026-12-20", fiat_amount=D("200000"))
+    with pytest.raises(Refused) as e:
+        link_payment(seller, users[0], inv, credit, "107500")  # only 86,000 owed after the credit note
+    assert e.value.code == "over_payment"
+    # a debit note that has not gone to NRS yet changes nothing
+    dn = draft(seller, buyer, "DN0001", type_code="384", corrects=inv, lines=[("Extra hours", "1", "10000", "standard")])
+    with pytest.raises(Refused):
+        link_payment(seller, users[0], inv, credit, "96750")
+    stamp(seller, users[0], dn)  # 10,750 more
+    link_payment(seller, users[0], inv, credit, "96750")  # 107,500 - 21,500 + 10,750
+    inv.refresh_from_db()
+    assert inv.payment_status == "paid"

@@ -2,14 +2,16 @@
 
 Pure functions, Decimal only, like the rest of the engine.
 
-VAT. The standard rate is 7.5%, as used in NRS Information Circular 2026/05 (VAT, 29 June 2026),
-Illustration 6. Zero-rated and exempt supplies carry no VAT; they are kept apart because a VAT return
-reports them separately.
+VAT. The standard rate is 7.5%, set by the Nigeria Tax Act 2025, s.148, and used in NRS Information
+Circular 2026/05 (VAT, 29 June 2026), Illustration 6. Exempt supplies (s.186) and zero-rated supplies
+(s.187) carry no VAT; they are kept apart because a VAT return reports them separately.
 
 Rounding. Each line's net amount is rounded to the kobo. VAT is then worked out once per VAT category on
 the sum of those nets, and rounded once. Rounding VAT on every line and adding the results can drift by a
 kobo or more on long invoices; working per category is the usual UBL convention and keeps the VAT on the
-invoice equal to rate x taxable amount.
+invoice equal to rate x taxable amount. NRS publishes no rounding rule (checked 20 Dec 2026), and some
+accredited providers add up VAT taken from each line instead, so confirm the method with the chosen
+partner: the two can differ by a kobo.
 
 IRN. NRS builds the IRN from the invoice number, the business's Service ID and the issue date, joined with
 hyphens, for example INV001-94ND90NR-20240611 (NRS MBS Technical Description, v1.0). The hyphen is the
@@ -24,14 +26,15 @@ from datetime import date
 
 from .money import dec, mul, to_kobo
 
-VAT_STANDARD_RATE = dec("0.075")  # NRS Information Circular 2026/05, Illustration 6
+VAT_STANDARD_RATE = dec("0.075")  # Nigeria Tax Act 2025 s.148; NRS Information Circular 2026/05, Illustration 6
 
 STANDARD = "standard"
 ZERO_RATED = "zero_rated"
 EXEMPT = "exempt"
 VAT_CATEGORIES = (STANDARD, ZERO_RATED, EXEMPT)
 
-# NRS invoice type codes (UBL): 381 commercial invoice, 380 credit note, 384 debit note.
+# NRS invoice type codes, from NRS's own invoice-types list: 381 commercial invoice, 380 credit note, 384 debit note.
+# These differ from the UN/EDIFACT 1001 list (where 380 is an invoice and 381 a credit note); follow NRS.
 INVOICE = "381"
 CREDIT_NOTE = "380"
 DEBIT_NOTE = "384"

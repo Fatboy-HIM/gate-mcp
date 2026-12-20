@@ -10,7 +10,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("ledger", "0003_accountant_invitations"),
+        ("ledger", "0004_compliance_controls"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

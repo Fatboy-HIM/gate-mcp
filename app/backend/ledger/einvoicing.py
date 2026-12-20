@@ -19,7 +19,7 @@ from django.utils import timezone
 from taxengine import InvoiceError, Line, build_irn, check_invoice_number, invoice_totals
 
 from . import audit
-from .models import EInvoiceRecord, Invoice, InvoicePayment, OutboxJob
+from .models import SENT_STATUSES, EInvoiceRecord, Invoice, InvoicePayment, OutboxJob
 from .services import Refused, ensure_unlocked
 
 MAX_ATTEMPTS = 5
@@ -129,6 +129,15 @@ def queue_submission(ws, user, invoice, require_approval=False):
     return job
 
 
+def amount_due(invoice):
+    """What the buyer owes on an invoice: its total, less credit notes and plus debit notes that have gone to NRS.
+    A note still in draft or waiting to be sent changes nothing yet."""
+    adj = invoice.corrections.filter(status__in=SENT_STATUSES).order_by().values("type_code").annotate(s=Sum("payable_total"))
+    by_type = {r["type_code"]: r["s"] or Decimal("0") for r in adj}
+    return (invoice.payable_total - by_type.get(Invoice.Type.CREDIT_NOTE, Decimal("0"))
+            + by_type.get(Invoice.Type.DEBIT_NOTE, Decimal("0")))
+
+
 def link_payment(ws, user, invoice, credit, amount):
     """Record that a bank credit paid an invoice, fully or in part, and queue the payment update for NRS."""
     ensure_unlocked(ws)
@@ -145,12 +154,13 @@ def link_payment(ws, user, invoice, credit, amount):
     if used + amount > credit.fiat_amount:
         raise Refused("That bank credit has only %s left to apply." % (credit.fiat_amount - used), "over_credit")
     paid = invoice.payments.aggregate(s=Sum("amount"))["s"] or Decimal("0")
-    if paid + amount > invoice.payable_total:
-        raise Refused("That is more than the %s still owed on this invoice." % (invoice.payable_total - paid), "over_payment")
+    due = amount_due(invoice)
+    if paid + amount > due:
+        raise Refused("That is more than the %s still owed on this invoice." % (due - paid), "over_payment")
     with transaction.atomic():
         InvoicePayment.objects.create(workspace=ws, invoice=invoice, credit=credit, amount=amount, by=user)
         paid += amount
-        invoice.payment_status = Invoice.Payment.PAID if paid == invoice.payable_total else Invoice.Payment.PARTLY_PAID
+        invoice.payment_status = Invoice.Payment.PAID if paid == due else Invoice.Payment.PARTLY_PAID
         invoice.save(update_fields=["payment_status"])
         if invoice.status == Invoice.Status.STAMPED:
             n = invoice.payments.count()
