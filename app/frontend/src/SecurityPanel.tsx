@@ -350,7 +350,7 @@ function ActivityCard({ status }: Pick<Props, "status">) {
                 <tr key={i}>
                   <td className="num">{formatDateTime(e.at)}</td>
                   <td>{EVENT_TEXT[e.kind] ?? e.kind}</td>
-                  <td className="label">{e.ip ?? "Unknown"}{e.agent ? `, ${e.agent.slice(0, 48)}` : ""}</td>
+                  <td className="label">{deviceLabel(e.agent)}{e.ip ? ` · ${e.ip}` : ""}</td>
                 </tr>
               ))}
             </tbody>
@@ -404,4 +404,15 @@ export function SecuritySetup({ status, reload, toast, onSignOut }: Props & { on
       {need.includes("phone") && <ContactCard kind="phone" status={status} reload={reload} toast={toast} />}
     </main>
   );
+}
+
+/** "Chrome on Android" from a browser's user-agent text, so a person can recognise their own device. Falls back to "Unknown device". */
+export function deviceLabel(agent: string | null | undefined): string {
+  const a = agent ?? "";
+  const browser = /Edg\//.test(a) ? "Edge" : /OPR\/|Opera/.test(a) ? "Opera" : /Firefox\//.test(a) ? "Firefox"
+    : /Chrome\/|CriOS\//.test(a) ? "Chrome" : /Safari\//.test(a) ? "Safari" : "";
+  const os = /Android/.test(a) ? "Android" : /iPhone|iPad|iOS/.test(a) ? "iPhone or iPad" : /Windows/.test(a) ? "Windows"
+    : /Mac OS X|Macintosh/.test(a) ? "Mac" : /Linux/.test(a) ? "Linux" : "";
+  if (!browser && !os) return a ? "Unknown device" : "Unknown device";
+  return [browser || "A browser", os && `on ${os}`].filter(Boolean).join(" ");
 }

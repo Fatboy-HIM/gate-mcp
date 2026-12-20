@@ -13,20 +13,24 @@ import { SecuritySetup } from "./SecurityPanel";
 import { applyDensity, readDensity, Settings } from "./Settings";
 import { Import } from "./Import";
 import { Overview } from "./Overview";
+import { AddTransaction } from "./AddTransaction";
+import { Rates } from "./Rates";
 import { Invitations } from "./Invitations";
 import { SignOff } from "./SignOff";
-import { Callout, Card, LoadError, Loading, message, Toast } from "./ui";
+import { Callout, Card, LoadError, Loading, message, rulesLabel, Toast } from "./ui";
 
 interface PageDef { k: string; l: string; group: "books" | "reports" | "more"; only?: "accountant" }
 
-/** In the order the work is done: statements in, queue cleared, balances proved, pack signed off. */
+/** In the order the work is done: records in, queue cleared, balances proved, pack signed off. */
 const PAGES: PageDef[] = [
   { k: "overview", l: "Overview", group: "books" },
-  { k: "import", l: "Import statement", group: "books" },
+  { k: "import", l: "Import a statement", group: "books" },
+  { k: "add", l: "Add a transaction", group: "books" },
   { k: "review", l: "Review queue", group: "books" },
   { k: "proof", l: "Balance proof", group: "books" },
   { k: "signoff", l: "Sign-off", group: "books" },
   { k: "gains", l: "Gains and tax", group: "reports" },
+  { k: "rates", l: "Exchange rates", group: "reports" },
   { k: "audit", l: "Audit trail", group: "reports" },
   { k: "desk", l: "Accountant desk", group: "more", only: "accountant" },
   { k: "settings", l: "Settings", group: "more" },
@@ -63,6 +67,8 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
   const [count, setCount] = useState<number | null>(null);
   const [blockers, setBlockers] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | undefined>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstPage = useRef(true);
@@ -91,9 +97,18 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
   // After moving to another page, put focus on its heading so a screen reader announces where you are
   // and the next Tab starts inside the page, not back at the top of the navigation.
   useEffect(() => {
+    setMenu(false);
     if (firstPage.current) { firstPage.current = false; return; }
     heading.current?.focus({ preventScroll: false });
   }, [page]);
+
+  // Phone menu: Escape closes it and gives focus back to the button that opened it.
+  useEffect(() => {
+    if (!menu) return;
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); menuButton.current?.focus(); } };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [menu]);
 
   useEffect(() => {
     api.get<WorkspaceInfo>(`/workspaces/${id}/`).then((w) => { setInfo(w); setLoadErr(null); }, (e) => setLoadErr(message(e)));
@@ -110,11 +125,18 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
   return (
     <>
       <a className="skip" href="#main-content" onClick={(e) => { e.preventDefault(); heading.current?.focus(); }}>Skip to main content</a>
-      <div className="banner">Draft figures only. Cee Ledger does not give tax advice. Tax rules in use: {info.rulepack}.</div>
+      <div className="banner">Draft figures only. Cee Ledger does not give tax advice. {rulesLabel(info.rulepack)}.</div>
       <div className="shell">
-        <aside className="rail">
-          <div className="brand"><img src="/ceetrine-mark.png" alt="" width={46} height={16} /><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
-          <nav aria-label="Main">
+        <aside className={"rail" + (menu ? " open" : "")}>
+          <div className="rail-top">
+            <div className="brand"><img src="/ceetrine-mark.png" alt="" width={46} height={16} /><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
+            <span className="rail-page" aria-hidden="true">{current.l}</span>
+            <button ref={menuButton} type="button" className="menu-btn" aria-expanded={menu} aria-controls="main-nav" onClick={() => setMenu((m) => !m)}>
+              <span className="menu-icon" aria-hidden="true" />{menu ? "Close" : "Menu"}
+              {!menu && count ? <span className="count" aria-hidden="true">{count}</span> : null}
+            </button>
+          </div>
+          <nav aria-label="Main" id="main-nav">
             {GROUPS.map((g) => {
               const items = visible.filter((p) => p.group === g.k);
               if (items.length === 0) return null;
@@ -147,6 +169,8 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
           {current.k === "overview" && <Overview key={version} ws={id} role={role} info={info} count={count} blockers={blockers} />}
           {current.k === "review" && <Review key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
           {current.k === "import" && <Import ws={id} role={role} toast={toast} onChanged={changed} />}
+          {current.k === "add" && <AddTransaction ws={id} role={role} toast={toast} onChanged={changed} />}
+          {current.k === "rates" && <Rates key={version} ws={id} />}
           {current.k === "gains" && <Gains key={version} ws={id} />}
           {current.k === "proof" && <BalanceProof key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
           {current.k === "signoff" && <SignOff ws={id} info={info} role={role} blockers={blockers} toast={toast} onChanged={changed} />}

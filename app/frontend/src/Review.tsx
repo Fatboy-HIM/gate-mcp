@@ -9,9 +9,9 @@ import { DebitSuggestions } from "./DebitSuggestions";
 import { Chip, Empty, Loading, LoadError, formatDate, message, plural, prefersReducedMotion, useFlip, useLoad } from "./ui";
 
 const WHY: Record<ReviewItem["type"], string> = {
-  sale: "This crypto sale has no bank credit linked to it. Without one, nothing shows where the naira went, and a tax reviewer will ask.",
-  debit: "This bank debit has no category, so the books cannot say whether it is a business cost, personal spending or a transfer between your own accounts.",
-  rate: "There is no official CBN (NAFEM) exchange rate on file for this date, and Cee Ledger does not estimate one.",
+  sale: "This sale has no bank payment linked to it. Without one, nothing shows where the naira went, and a tax reviewer will ask.",
+  debit: "This payment out has no category, so the books cannot say whether it is a business cost, personal spending or a transfer between your own accounts.",
+  rate: "There is no official Central Bank of Nigeria rate (NFEM, formerly NAFEM) on file for this date. Tax figures must use that rate, and Cee Ledger does not guess one.",
   basis: "A sale used coins that no recorded purchase covers. Cee Ledger does not assume a cost of zero, so the gain on this sale is left out until the purchase is added.",
   balance: "The opening balance plus every movement on record does not equal the bank statement.",
   rules: "The tax rules in use have not been confirmed by a tax professional, so every figure stays unverified until they are.",
@@ -20,7 +20,7 @@ const WHY: Record<ReviewItem["type"], string> = {
 const NEXT: Record<ReviewItem["type"], string> = {
   sale: "Link it to a bank credit. Link exact match works when one unlinked credit has the same amount and arrives the same day or the next. If not, choose the credit yourself from your bank statement.",
   debit: "Mark it as a business expense, or leave it here until you know what it was.",
-  rate: "Ask your administrator to load the rate for this date, or to load a substitute rate and disclose it as one.",
+  rate: "Ask Ceetrine support to load the official rate for this date, or a substitute rate that is disclosed as one. See Exchange rates for every date your books need.",
   basis: "Add the missing purchase, or import the exchange history that contains it.",
   balance: "Open Balance proof to see the difference and record a reason for it.",
   rules: "Your accountant confirms the rules on the Sign-off page.",

@@ -141,6 +141,10 @@ class Transaction(models.Model):
     fiat_amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)  # naira: signed for bank rows, positive paid or received for trades
     usd_amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)  # USD fair market value (swap, reward) or USD proceeds
     fee_usd = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    # Naira per US dollar as the person's own record shows it (a bank conversion slip, a P2P order). It is kept and shown
+    # beside the official rate, and the gap between them is reported. Tax figures still use the official CBN (NFEM) rate,
+    # because NRS Circular 2026/21 and Nigeria Tax Act 2025 s.20(4) name that rate.
+    own_rate = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
     counter_asset = models.CharField(max_length=12, blank=True)  # swap: what was received
     counter_units = models.DecimalField(max_digits=38, decimal_places=12, null=True, blank=True)
     category = models.PositiveSmallIntegerField(default=1)  # token category 1-6 (circular para 5.0)
@@ -156,6 +160,7 @@ class Transaction(models.Model):
             models.CheckConstraint(condition=Q(category__gte=1, category__lte=6), name="tx_category_1_to_6"),
             models.CheckConstraint(condition=~Q(kind__in=NEEDS_UNITS) | Q(units__gt=0), name="tx_units_positive_for_trades"),
             models.CheckConstraint(condition=Q(fee_usd__gte=0), name="tx_fee_nonneg"),
+            models.CheckConstraint(condition=Q(own_rate__isnull=True) | Q(own_rate__gt=0), name="tx_own_rate_positive"),
             models.CheckConstraint(condition=~Q(kind="swap") | (Q(usd_amount__gt=0) & ~Q(counter_asset="") & Q(counter_units__gt=0)), name="tx_swap_has_value_and_counter_leg"),
             models.CheckConstraint(condition=~Q(kind__in=["sale", "p2p_sale"]) | Q(fiat_amount__gt=0), name="tx_sale_has_naira_proceeds"),
             models.CheckConstraint(condition=~Q(kind__in=["bank_in", "bank_out"]) | Q(fiat_amount__isnull=False), name="tx_bank_row_has_amount"),

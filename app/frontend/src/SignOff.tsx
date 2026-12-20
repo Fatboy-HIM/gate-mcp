@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { api, ApiError } from "./api";
 import type { Role, WorkspaceInfo } from "./types";
-import { Callout, Card, Chip, Dialog, Field, ReauthDialog, formatDateTime, message, plural } from "./ui";
+import { Callout, Card, Chip, Dialog, Field, ReauthDialog, formatDateTime, message, plural, rulesLabel } from "./ui";
 
 /** Prepare, approve, reopen. The server enforces who may do what and refuses anything out of order;
  *  these buttons only show the steps and report the server's answer. Approving and reopening ask for the
@@ -79,7 +79,7 @@ export function SignOff({ ws, info, role, blockers, toast, onChanged }: { ws: nu
             <div className="stack tight">
               <h3>Confirm the tax rules</h3>
               <p className="label">
-                The accountant confirms they have reviewed the tax rules Cee Ledger applies (rule set {info.rulepack}). Until then, every figure is unverified.
+                The accountant confirms they have reviewed the tax rules Cee Ledger applies ({rulesLabel(info.rulepack)}). Until then, every figure is unverified.
               </p>
               <div>{info.rules_reviewed ? <Chip t="ok">Rules confirmed</Chip> : <Chip t="warn">Not confirmed yet</Chip>}</div>
             </div>

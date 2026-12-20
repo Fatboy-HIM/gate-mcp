@@ -57,10 +57,17 @@ export interface DisposalRow {
   id: string; asset: string; on: string; units: string; rate: string; rate_date: string; rate_carried: boolean;
   proceeds_usd: string; cost_usd: string; gain_usd: string; gain_ngn: string; gross_ngn: string; shortfall_units: string; complete: boolean;
   uses: { lot_id: string; units: string; cost_usd: string }[];
+  /** Where the official rate came from (the loaded table's source label), and whether it is a disclosed stand-in. */
+  rate_source?: string; rate_substitute?: boolean;
+  /** The naira-per-dollar rate the person's own record shows: typed on the record, or the price of a dollar stablecoin. Never used for tax. */
+  own_rate?: string | null; own_rate_source?: "record" | "stablecoin" | null;
+  /** Naira received less the same dollars at the official rate. Positive: the person got more naira than the official rate gives. */
+  rate_gap_ngn?: string | null; description?: string;
 }
 export interface LotRow {
   lot: string; asset: string; acquired: string; origin: string; units: string; cost_usd: string; sold: string; remaining: string;
   used_by: { sale: string; on: string; units: string; cost_usd: string }[];
+  description?: string;
 }
 export interface YearRow {
   year: number; gains_ngn: string; losses_ngn: string; net_ngn: string; disposals: number; loss_used_ngn: string; loss_added_ngn: string;
@@ -69,7 +76,7 @@ export interface YearRow {
 }
 export interface Gains {
   method: string; taxpayer_type?: "individual" | "company"; blocked: boolean; missing_rates: string[]; problems: { tx: number; problem: string }[]; rulepack: string;
-  disposals?: DisposalRow[]; lineage?: LotRow[]; years?: YearRow[]; shortfall_units?: string; warnings?: string[]; first_dollar_year: number;
+  disposals?: DisposalRow[]; lineage?: LotRow[]; rate_gap_total_ngn?: string; years?: YearRow[]; shortfall_units?: string; warnings?: string[]; first_dollar_year: number;
 }
 
 export interface ProofRow {
@@ -93,3 +100,15 @@ export interface ImportResult {
   first: string | null; last: string | null; money_in: string; money_out: string; committed: boolean; added: number;
 }
 export interface DebitSuggestion { id: number; on: string; amount: string; description: string; label: string; reason: string }
+
+export interface OwnRate { tx: number; description: string; account: string; rate: string; source: "record" | "stablecoin"; gap_per_usd: string | null }
+export interface RateDay {
+  on: string; needed: boolean; own: OwnRate[];
+  official: { rate: string; on: string; carried: boolean; source: string; substitute: boolean } | null;
+}
+export interface RatesResponse {
+  rows: RateDay[]; missing: number;
+  table: { count: number; first: string | null; last: string | null; latest: { on: string; rate: string; source: string } | null };
+}
+
+export type TxKind = "buy" | "sale" | "p2p_sale" | "swap" | "reward" | "bank_in" | "bank_out" | "own_transfer";

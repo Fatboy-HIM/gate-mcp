@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "./api";
 import { naira } from "./money";
 import type { RatesSummary, WorkspaceInfo } from "./types";
-import { Callout, Card, Chip, Field, formatDate, message, Switch, useLoad } from "./ui";
+import { Callout, Card, Chip, Field, formatDate, message, rulesLabel, Switch, useLoad } from "./ui";
 
 interface Props {
   ws: number;
@@ -157,7 +157,7 @@ export function SettingsWorkspace({ ws, info, toast, onChanged }: Props) {
       <Card>
         <h3>Tax rules in use</h3>
         <dl className="dl">
-          <div><dt>Rule set</dt><dd>{info.rulepack}</dd></div>
+          <div><dt>Rule set</dt><dd>{rulesLabel(info.rulepack)} <span className="label">({info.rulepack})</span></dd></div>
           <div><dt>Reviewed by an accountant</dt><dd>{info.rules_reviewed ? <Chip t="ok">Yes</Chip> : <Chip t="warn">Not yet</Chip>}</dd></div>
         </dl>
         <p className="label">The rule set follows NRS Information Circular 2026/21. It is not tax advice, and an accountant confirms it before a filing pack can be approved.</p>

@@ -240,3 +240,10 @@ export function Toast({ text, onClose }: { text: string; onClose: () => void }) 
     </div>
   );
 }
+
+/** "ng-pit-2026.12.08-proto" -> "Nigerian personal income tax rules, 8 Dec 2026 version (prototype)". Unknown codes are shown as they are. */
+export function rulesLabel(code: string): string {
+  const m = /^ng-pit-(\d{4})\.(\d{2})\.(\d{2})(-proto)?$/.exec(code);
+  if (!m) return code;
+  return `Nigerian personal income tax rules, ${formatDate(`${m[1]}-${m[2]}-${m[3]}`)} version${m[4] ? " (prototype)" : ""}`;
+}

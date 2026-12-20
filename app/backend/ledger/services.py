@@ -20,6 +20,7 @@ from taxengine import (
     fingerprint, net_by_year, plan_exact_matches, proof_signature, prove, purchase, received_with_fmv, score_candidate, suggest_debit_labels, tax_on, to_kobo,
 )
 from taxengine.gains import missing_rate_dates
+from taxengine.money import dec, div, mul
 
 from . import audit
 from .models import (
@@ -58,6 +59,36 @@ def ensure_unlocked(ws):
 
 
 # ── rates and engine inputs ──
+# Two rates, each for its own job (decided with the owner on 20 Dec 2026, after checking the rules):
+#   * the official CBN rate for the day (NFEM, called NAFEM in NRS Circular 2026/21) values every tax figure, because the circular
+#     (paras 9.1.2, 9.3.1, 9.4) and Nigeria Tax Act 2025 s.20(4) name it;
+#   * the rate the person's own record shows (Transaction.own_rate, or the price of a dollar stablecoin) is kept and shown beside
+#     it, and the naira gap between the two is reported as an exchange difference (IAS 21 para 28 treats a settlement at a rate
+#     other than the recorded one the same way). It never changes a tax figure.
+DOLLAR_STABLECOINS = ("USDT", "USDC")
+
+
+def own_rate_of(t):
+    """The naira-per-dollar rate the person's own record shows for a transaction, and where it came from, or (None, None)."""
+    if t.own_rate is not None:
+        return t.own_rate, "record"
+    if t.asset.upper() in DOLLAR_STABLECOINS and t.fiat_amount and t.units and t.kind in ("buy", "sale", "p2p_sale"):
+        return div(abs(t.fiat_amount), t.units), "stablecoin"
+    return None, None
+
+
+def official_rate_rows(dates):
+    return {r.on: r for r in NafemRate.objects.filter(on__in=set(dates))}
+
+
+def rate_gap_ngn(naira, own, official):
+    """Naira actually received or paid, less what the same dollars are worth at the official rate. Positive: the person's
+    rate was better than the official one for a sale (more naira), or worse for a purchase (more naira paid)."""
+    if not naira or not own or not official:
+        return None
+    return to_kobo(dec(abs(naira)) - mul(div(abs(naira), own), official))
+
+
 def rate_table(ws=None):
     return RateTable({r.on: r.naira_per_usd for r in NafemRate.objects.all()}, "NAFEM table")
 
@@ -102,14 +133,53 @@ def run_engine(ws):
     return {"blocked": not comp.complete, "missing_rates": [], "problems": [], "computation": comp, "rates": inp["rates"]}
 
 
-def lineage(comp):
+def lineage(comp, txs=None):
+    txs = txs or {}
     lots = []
     for l in comp.lots:
         used = [{"sale": d.id, "on": d.on, "units": u.units, "cost_usd": u.cost_usd}
                 for d in comp.disposals for u in d.uses if u.lot_id == l.id]
+        t = txs.get(l.id.removesuffix("-in"))
         lots.append({"lot": l.id, "asset": l.asset, "acquired": l.on, "origin": l.origin, "units": l.units,
-                     "cost_usd": l.cost_usd, "sold": l.sold, "remaining": l.remaining, "used_by": used})
+                     "cost_usd": l.cost_usd, "sold": l.sold, "remaining": l.remaining, "used_by": used,
+                     "description": t.description if t else ""})
     return lots
+
+
+def workspace_rates(ws):
+    """Every date the books need a dollar rate for, with the official rate on file (or that it is missing) and any rate the
+    person's own records show for that day. Read-only: official rates are loaded by staff from CBN's published figures."""
+    days = {}
+    for t in ws.transactions.select_related("account"):
+        needs_official = (t.kind == "buy" and t.fiat_amount is not None) or t.kind in ("sale", "p2p_sale", "swap")
+        own, src = own_rate_of(t)
+        if not needs_official and own is None:
+            continue
+        day = days.setdefault(t.occurred_on, {"on": t.occurred_on, "needed": False, "own": []})
+        day["needed"] = day["needed"] or needs_official
+        if own is not None:
+            day["own"].append({"tx": t.pk, "description": t.description or t.get_kind_display(), "account": t.account.name,
+                               "rate": to_kobo(own), "source": src})
+    table = rate_table()
+    official = official_rate_rows(days)
+    rows = []
+    for on in sorted(days, reverse=True):
+        day = days[on]
+        try:
+            rr = table.resolve(on, ws.carry_back_days)
+            src = official.get(rr.rate_date) or NafemRate.objects.filter(on=rr.rate_date).first()
+            day["official"] = {"rate": rr.rate, "on": rr.rate_date, "carried": rr.carried, "source": src.source if src else "",
+                               "substitute": bool(src and src.is_substitute)}
+        except Exception:  # MissingRate
+            day["official"] = None
+        for o in day["own"]:
+            o["gap_per_usd"] = to_kobo(o["rate"] - day["official"]["rate"]) if day["official"] else None
+        rows.append(day)
+    qs = NafemRate.objects.order_by("on")
+    first, last = qs.first(), qs.last()
+    return to_json({"rows": rows, "missing": sum(1 for r in rows if r["needed"] and r["official"] is None),
+                    "table": {"count": qs.count(), "first": first.on if first else None, "last": last.on if last else None,
+                              "latest": {"on": last.on, "rate": last.naira_per_usd, "source": last.source} if last else None}})
 
 
 def gains_report(ws):
@@ -139,9 +209,21 @@ def gains_report(ws):
                       "extra_tax_ngn": None if figures else extra, "expected_wht_ngn": None if figures else wht,
                       "balance_ngn": None if figures else extra - wht,  # negative means the withholding exceeds the extra tax: a refund
                       "before_start_year": early})
+    txs = {t.tag: t for t in ws.transactions.all()}
+    sources = official_rate_rows([d.rate_date for d in comp.disposals])
+    rows, gap_total = [], Decimal(0)
+    for d in comp.disposals:
+        t = txs.get(d.id)
+        own, own_src = own_rate_of(t) if t else (None, None)
+        src = sources.get(d.rate_date)
+        gap = rate_gap_ngn(t.fiat_amount, own, d.rate) if t and t.fiat_amount else None
+        gap_total += gap or 0
+        rows.append(dataclasses.asdict(d) | {
+            "complete": d.complete, "rate_source": src.source if src else "", "rate_substitute": bool(src and src.is_substitute),
+            "own_rate": own, "own_rate_source": own_src, "rate_gap_ngn": gap, "description": t.description if t else ""})
     out.update({
-        "disposals": [dataclasses.asdict(d) | {"complete": d.complete} for d in comp.disposals],
-        "lineage": lineage(comp), "years": years, "shortfall_units": comp.shortfall_units,
+        "disposals": rows, "rate_gap_total_ngn": to_kobo(gap_total),
+        "lineage": lineage(comp, txs), "years": years, "shortfall_units": comp.shortfall_units,
         "substituted_rates": [r.on for r in NafemRate.objects.filter(is_substitute=True)],
         "warnings": ["The circular states no start date for the dollar-referenced method, so the first year it applies is a setting you can change.",
                      "Prices must come from an aggregator the NRS has approved, and no list of approved aggregators has been published yet."],
@@ -511,7 +593,9 @@ def current_fingerprint(ws):
     snap = {
         "rules": RULEPACK,
         "settings": [ws.method, ws.deduct_fees, ws.carry_back_days, ws.first_dollar_year, ws.other_income_ngn],
-        "rows": [[t.pk, t.kind, t.occurred_on, t.fiat_amount, t.units, t.usd_amount, t.label] for t in ws.transactions.all()],
+        # own_rate joins a row only when it is set, so books approved before the field existed keep their fingerprint
+        "rows": [[t.pk, t.kind, t.occurred_on, t.fiat_amount, t.units, t.usd_amount, t.label] + ([t.own_rate] if t.own_rate is not None else [])
+                 for t in ws.transactions.all()],
         "matches": sorted([m.sale_id, m.credit_id, m.difference] for m in ws.matches.all()),
         "resolutions": sorted([r.transaction_id, r.note] for r in ws.resolutions.all()),
         "rates": sorted([r.on, r.naira_per_usd, r.is_substitute] for r in NafemRate.objects.all()),

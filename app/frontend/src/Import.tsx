@@ -72,7 +72,7 @@ export function Import({ ws, role, toast, onChanged }: { ws: number; role: "owne
     <div className="stack">
       <Card>
         <form className="stack" onSubmit={(e) => send(false, e)}>
-          <p className="label">Import a bank statement as a PDF, CSV or Excel file. Cee Ledger shows what it read before anything is saved, and skips lines you have already imported.</p>
+          <p className="label">Import a statement from your bank or a mobile wallet such as Opay or Moniepoint, as the PDF, CSV or Excel file it gives you. Cee Ledger shows what it read before anything is saved, and skips lines you have already imported. For a cash sale or anything not on a statement, use Add a transaction.</p>
           <div className="row wrap">
             <Field label="Account">
               {(p) => (

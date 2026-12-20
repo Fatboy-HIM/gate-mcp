@@ -32,7 +32,7 @@ export function bookSteps({ role, info, count, blockers, accounts, proof }: {
 
   const imported: Step = banks.length === 0
     ? { key: "import", title: "Bring in your bank statements", state: "todo", status: "No bank account yet",
-        detail: owner ? "Add the naira bank or wallet account your crypto sales are paid into, then import its statement." : "The account owner adds a bank account and imports its statement.",
+        detail: owner ? "Add the naira bank or wallet account your money comes into, then import its statement." : "The account owner adds a bank account and imports its statement.",
         action: owner ? { href: "#settings", label: "Add a bank account" } : undefined }
     : rows === 0
       ? { key: "import", title: "Bring in your bank statements", state: "todo", status: "Nothing imported yet",
@@ -47,7 +47,7 @@ export function bookSteps({ role, info, count, blockers, accounts, proof }: {
     : count === 0
       ? { key: "review", title: "Clear the review queue", state: "done", status: "Nothing to review", detail: "Every sale has its bank credit and every debit has a category." }
       : { key: "review", title: "Clear the review queue", state: "todo", status: `${plural(count, "item")} open, ${blockers} blocking the pack`,
-          detail: "Link each crypto sale to the bank credit it paid into, and say what each debit was for.", action: { href: "#review", label: "Open the review queue" } };
+          detail: "Link each sale to the payment it brought in, and say what each payment out was for.", action: { href: "#review", label: "Open the review queue" } };
 
   const tested = proof.filter((r) => r.proof);
   const differs = tested.filter((r) => r.proof!.state === "differs").length;
@@ -94,7 +94,7 @@ export function Overview({ ws, role, info, count, blockers }: { ws: number; role
   return (
     <>
       <p className="lede">
-        Four steps take your crypto records from bank statements to a filing pack your accountant has approved. Work through them in order; each one shows what is left.
+        Four steps take your records, from bank statements to a filing pack your accountant has approved. It works the same for a salary, a shop, a freelance business or crypto trading. Each step shows what is left.
       </p>
       <Card className="raised">
         <div className="row between">
@@ -128,10 +128,14 @@ export function Overview({ ws, role, info, count, blockers }: { ws: number; role
           </li>
         ))}
       </ol>
-      <section className="row" aria-label="Reports" style={{ ["--gap" as string]: "8px" }}>
-        <span className="label">Reports:</span>
-        <a className="btn ghost sm" href="#gains">Gains and tax</a>
-        <a className="btn ghost sm" href="#audit">Audit trail</a>
+      <section className="quick" aria-labelledby="quick-h">
+        <h2 id="quick-h" className="h-small">Also here</h2>
+        <div className="quick-grid">
+          {role === "owner" && <a className="quick-link" href="#add"><b>Add a transaction</b><span>A cash sale, a client payment or a crypto trade your statement does not show.</span></a>}
+          <a className="quick-link" href="#gains"><b>Gains and tax</b><span>Only if you buy, sell or earn crypto: each gain, in dollars and naira.</span></a>
+          <a className="quick-link" href="#rates"><b>Exchange rates</b><span>The official CBN rate and your own rate for every day your books use.</span></a>
+          <a className="quick-link" href="#audit"><b>Audit trail</b><span>Every change, who made it and when, in a record that cannot be edited.</span></a>
+        </div>
       </section>
     </>
   );
