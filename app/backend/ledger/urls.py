@@ -11,6 +11,7 @@ urlpatterns = [
     path("auth/login/code/", s.login_code_view),
     path("auth/reauth/", s.reauth),
     path("auth/password/", s.change_password),
+    path("auth/sessions/end-others/", s.end_other_sessions),
     path("auth/logout/", v.logout_view),
     path("auth/me/", v.me),
     path("rates/", v.import_rates),

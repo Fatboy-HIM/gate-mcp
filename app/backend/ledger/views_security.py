@@ -22,6 +22,7 @@ from rest_framework.response import Response
 
 from . import security
 from .services import Refused
+from django.contrib.sessions.models import Session
 from .netutil import client_ip
 from .views import handled
 
@@ -142,6 +143,20 @@ def change_password(request):
     security.Profile.objects.filter(user=request.user).update(password_changed_at=timezone.now())
     security.log_event(request, request.user, "password_changed")
     return Response({"ok": True})
+
+
+@api_view(["POST"])
+@handled
+def end_other_sessions(request):
+    """Sign this account out of every other browser and device (OWASP ASVS 7.5.2, 7.4.3). Needs a recent password check."""
+    security.require_fresh(request)
+    mine, ended = request.session.session_key, 0
+    for sess in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
+        if sess.session_key != mine and sess.get_decoded().get("_auth_user_id") == str(request.user.pk):
+            sess.delete()
+            ended += 1
+    security.log_event(request, request.user, "other_sessions_ended")
+    return Response({"ended": ended})
 
 
 @api_view(["GET"])

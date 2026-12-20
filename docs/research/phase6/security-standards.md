@@ -1,7 +1,7 @@
 # Security standards review (December 2026)
 
 Sources read in full or in the relevant part, through Treg (total research spend this phase under $0.02):
-Cloudflare OWASP API Top 10 and rate-limiting best practices; OWASP Session Management cheat sheet; Django 6.1 deployment checklist and CSP how-to (the app pins Django 5.2, so no 6.1-only API was used); NIST SP 800-63B-4 password appendix. Search hits for OWASP ASVS 5.0 and the NDPC GAID 2025 were located but **not read in full**; they are not claimed as verified.
+Cloudflare OWASP API Top 10 and rate-limiting best practices; OWASP Session Management cheat sheet; Django 6.1 deployment checklist and CSP how-to (the app pins Django 5.2, so no 6.1-only API was used); NIST SP 800-63B-4 password appendix. A second pass then read ASVS 5.0.0 chapters V6 and V7 (primary text from the OWASP GitHub repository) and the NDPC GAID 2025 PDF (Treg, $0.00015). See "Second pass" below.
 
 | Source requirement | State in the app |
 | --- | --- |
@@ -29,3 +29,12 @@ New transaction kinds: paying with crypto, income in crypto, liquidation, gift o
 - Holding-period tracking, VAT-on-fees split, connected-party fair-value flag: not modelled.
 - Cloudflare configuration itself (needs your account); steps are in `app/DEPLOY-RAILWAY.md`.
 - The Docker image and a live Railway deploy are still untested from here.
+
+## Second pass (verification)
+
+- **Authorization audit**: all 55 routes checked. Every route with a workspace id goes through `member`, `owner_member`, `accountant_member` or `require_staff`, and sub-object ids (account, member, invitation) are looked up inside the workspace. No gap found. This is a read of the code plus the existing stranger-gets-404 tests, not a penetration test.
+- **Frontend dependencies**: `npm audit` (including dev dependencies) reports 0 vulnerabilities. Backend `pip-audit`: 0.
+- **ASVS 5.0.0 V6 (passwords, authentication)**: 6.2.1 (15+), 6.2.3, 6.2.5 (no composition rules), 6.2.8, 6.2.9 (84-character password accepted, tested), 6.3.1 (lockout and throttles), 6.3.8 (tested: same message and status for a real and a missing username, median 63 ms against 58 ms, within noise), 6.4.2 (no secret questions) met. **6.2.12 (breached-password check, Level 2) is not met**, by choice, see above.
+- **ASVS V7 (sessions)**: 7.2.2 to 7.2.4, 7.3.1 and 7.3.2 (idle and absolute timeouts), 7.4.1, 7.4.3, 7.5.1 (fresh password check before sensitive changes) met. **7.5.2 (see and end other sessions) was missing**: added "Sign out all other devices" (needs a fresh password check, logged, tested). Still not met: listing individual sessions (7.5.2 asks for view as well), 7.4.5 (an administrator ending one user's sessions).
+- **NDPC GAID 2025** security-measure checklist (S.39, Art. 30): personalised passwords, two-factor and multi-factor sign-in, encryption at rest (phone numbers, authenticator secrets and tax IDs are field-encrypted; the database volume's own encryption is Railway's), encryption in transit (HTTPS, HSTS). Not applicable to code: anti-ransomware, anti-malware, locational security. The 72-hour breach notice to the Commission already has a register with a late-reason rule. A formal compliance opinion still needs a Nigerian lawyer.
+- Still open: exchange importers (no real sample files), holding period, VAT split on fees, connected-party flag, Docker image build and live Railway run.

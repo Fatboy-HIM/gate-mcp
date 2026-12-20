@@ -592,3 +592,18 @@ def test_passwords_must_be_fifteen_characters_and_not_common():
     with pytest.raises(ValidationError):
         validate_password("yfdbufnjh10305070")           # 17 characters, but on the common-password list
     validate_password("correct horse battery staple")  # length, no composition rules (NIST 800-63B-4)
+
+
+def test_sign_out_other_sessions_keeps_this_one_and_needs_a_fresh_password_check(users):
+    other = signed_in(users[0])
+    c = Client()
+    login(c)
+    s = c.session
+    s["fresh_at"] = int(time.time()) - 601
+    s.save()
+    assert post(c, "auth/sessions/end-others/").json()["code"] == "reauth"
+    assert other.get("/api/auth/me/").status_code == 200  # nothing ended without the check
+    assert post(c, "auth/reauth/", {"password": PW}).status_code == 200
+    assert post(c, "auth/sessions/end-others/").json() == {"ended": 1}
+    assert other.get("/api/auth/me/").status_code in (401, 403)
+    assert c.get("/api/auth/me/").status_code == 200

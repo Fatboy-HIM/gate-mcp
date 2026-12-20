@@ -17,6 +17,7 @@ const EVENT_TEXT: Record<string, string> = {
   recovery_code_used: "Signed in with a recovery code",
   reauth_failed: "Password check failed",
   password_changed: "Password changed",
+  other_sessions_ended: "Signed out other devices",
   email_code_sent: "Email code sent",
   email_verified: "Email address verified",
   phone_code_sent: "Text code sent",
@@ -329,8 +330,34 @@ function PasswordCard({ toast }: Pick<Props, "toast">) {
         <Field label="New password again" error={mismatch ? "The two passwords are different." : err}>
           {(p) => <input {...p} className="field" type="password" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} />}
         </Field>
-        <div><button className="btn gold" disabled={busy || !old || next.length < 12 || mismatch || !again}>Change password</button></div>
+        <div><button className="btn gold" disabled={busy || !old || next.length < 15 || mismatch || !again}>Change password</button></div>
       </form>
+    </Card>
+  );
+}
+
+function SessionsCard({ toast }: Pick<Props, "toast">) {
+  const confirmed = useReauth();
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  async function endOthers() {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await confirmed(() => api.post<{ ended: number }>("/auth/sessions/end-others/"));
+      toast(r.ended ? `Signed out ${r.ended} other ${r.ended === 1 ? "device" : "devices"}.` : "No other devices were signed in.");
+    } catch (x) {
+      if (!isCancelled(x)) setErr(message(x));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Card>
+      <h3>Signed-in devices</h3>
+      <p className="label">Lost a phone, or used a shared computer? End every other sign-in. This one stays open.</p>
+      {err && <p role="alert">{err}</p>}
+      <div><button className="btn" type="button" disabled={busy} onClick={endOthers}>{busy ? "Working…" : "Sign out all other devices"}</button></div>
     </Card>
   );
 }
@@ -371,6 +398,7 @@ export function SecurityPanel(props: Props) {
       </div>
       <MfaCard {...props} />
       <PasswordCard toast={props.toast} />
+      <SessionsCard toast={props.toast} />
       <ActivityCard status={props.status} />
     </div>
   );
