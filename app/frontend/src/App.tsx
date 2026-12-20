@@ -12,21 +12,29 @@ import { Review } from "./Review";
 import { SecuritySetup } from "./SecurityPanel";
 import { applyDensity, readDensity, Settings } from "./Settings";
 import { Import } from "./Import";
+import { Overview } from "./Overview";
 import { Invitations } from "./Invitations";
 import { SignOff } from "./SignOff";
-import { Callout, Card, LoadError, Loading, message } from "./ui";
+import { Callout, Card, LoadError, Loading, message, Toast } from "./ui";
 
-interface PageDef { k: string; l: string; only?: "accountant" }
+interface PageDef { k: string; l: string; group: "books" | "reports" | "more"; only?: "accountant" }
 
+/** In the order the work is done: statements in, queue cleared, balances proved, pack signed off. */
 const PAGES: PageDef[] = [
-  { k: "review", l: "Review queue" },
-  { k: "import", l: "Import statement" },
-  { k: "gains", l: "Gains and tax" },
-  { k: "proof", l: "Balance proof" },
-  { k: "signoff", l: "Sign-off" },
-  { k: "audit", l: "Audit trail" },
-  { k: "desk", l: "Accountant desk", only: "accountant" },
-  { k: "settings", l: "Settings" },
+  { k: "overview", l: "Overview", group: "books" },
+  { k: "import", l: "Import statement", group: "books" },
+  { k: "review", l: "Review queue", group: "books" },
+  { k: "proof", l: "Balance proof", group: "books" },
+  { k: "signoff", l: "Sign-off", group: "books" },
+  { k: "gains", l: "Gains and tax", group: "reports" },
+  { k: "audit", l: "Audit trail", group: "reports" },
+  { k: "desk", l: "Accountant desk", group: "more", only: "accountant" },
+  { k: "settings", l: "Settings", group: "more" },
+];
+const GROUPS: { k: PageDef["group"]; l: string }[] = [
+  { k: "books", l: "Your books" },
+  { k: "reports", l: "Reports" },
+  { k: "more", l: "Account" },
 ];
 
 const isPrivacy = () => location.hash.slice(1).split("/")[0] === "privacy";
@@ -34,7 +42,7 @@ const isPrivacy = () => location.hash.slice(1).split("/")[0] === "privacy";
 function pageFromHash(role: string): string {
   const h = location.hash.slice(1);
   const hit = PAGES.find((p) => p.k === h && (!p.only || p.only === role));
-  return hit?.k ?? "review";
+  return hit?.k ?? "overview";
 }
 
 function useHashFlag(): boolean {
@@ -50,12 +58,14 @@ function useHashFlag(): boolean {
 function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: Me; onSignOut: () => void; onSecurityChanged: () => void }) {
   const [info, setInfo] = useState<WorkspaceInfo | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
-  const [page, setPage] = useState("review");
+  const [page, setPage] = useState("overview");
   const [version, setVersion] = useState(0);
   const [count, setCount] = useState<number | null>(null);
   const [blockers, setBlockers] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const firstPage = useRef(true);
   const role = me.workspaces.find((w) => w.id === id)?.role ?? "owner";
 
   const toast = useCallback((m: string) => {
@@ -78,6 +88,13 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
     document.title = `${title} · Cee Ledger`;
   }, [page, visible]);
 
+  // After moving to another page, put focus on its heading so a screen reader announces where you are
+  // and the next Tab starts inside the page, not back at the top of the navigation.
+  useEffect(() => {
+    if (firstPage.current) { firstPage.current = false; return; }
+    heading.current?.focus({ preventScroll: false });
+  }, [page]);
+
   useEffect(() => {
     api.get<WorkspaceInfo>(`/workspaces/${id}/`).then((w) => { setInfo(w); setLoadErr(null); }, (e) => setLoadErr(message(e)));
     api.get<ReviewResponse>(`/workspaces/${id}/review/`).then(
@@ -92,28 +109,42 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
 
   return (
     <>
+      <a className="skip" href="#main-content" onClick={(e) => { e.preventDefault(); heading.current?.focus(); }}>Skip to main content</a>
       <div className="banner">Draft figures only. Cee Ledger does not give tax advice. Tax rules in use: {info.rulepack}.</div>
       <div className="shell">
         <aside className="rail">
           <div className="brand"><img src="/ceetrine-mark.png" alt="" width={46} height={16} /><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
           <nav aria-label="Main">
-            {visible.map((p) => (
-              <a key={p.k} href={"#" + p.k} aria-current={current.k === p.k ? "page" : undefined}>
-                {p.l}
-                {p.k === "review" && count ? <span className="count" aria-label={`${count} items to review`}>{count}</span> : null}
-              </a>
-            ))}
+            {GROUPS.map((g) => {
+              const items = visible.filter((p) => p.group === g.k);
+              if (items.length === 0) return null;
+              return (
+                <div className="nav-group" key={g.k} role="group" aria-labelledby={"nav-" + g.k}>
+                  <span className="nav-label" id={"nav-" + g.k}>{g.l}</span>
+                  {items.map((p) => (
+                    <a key={p.k} href={"#" + p.k} aria-current={current.k === p.k ? "page" : undefined}>
+                      {p.l}
+                      {p.k === "review" && count ? <span className="count" aria-label={`${count} items to review`}>{count}</span> : null}
+                    </a>
+                  ))}
+                </div>
+              );
+            })}
           </nav>
-        </aside>
-        <main className="main">
-          <div className="top">
-            <div>
-              <h1>{current.l}</h1>
-              <span className="label">{info.name} (signed in as {me.username}, {role === "owner" ? "the account owner" : "the accountant"})</span>
-            </div>
+          <div className="rail-foot">
+            <span className="who"><b>{me.username}</b><small>{role === "owner" ? "Account owner" : "Accountant"}</small></span>
             <button className="btn sm" onClick={onSignOut}>Sign out</button>
           </div>
+        </aside>
+        <main className="main" id="main-content">
+          <div className="top">
+            <div>
+              <h1 ref={heading} tabIndex={-1}>{current.l}</h1>
+              <span className="label">{info.name}</span>
+            </div>
+          </div>
           <Invitations invites={me.invitations ?? []} onAnswered={onSecurityChanged} toast={toast} />
+          {current.k === "overview" && <Overview key={version} ws={id} role={role} info={info} count={count} blockers={blockers} />}
           {current.k === "review" && <Review key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
           {current.k === "import" && <Import ws={id} role={role} toast={toast} onChanged={changed} />}
           {current.k === "gains" && <Gains key={version} ws={id} />}
@@ -128,7 +159,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
           </footer>
         </main>
       </div>
-      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+      {toastMsg && <Toast text={toastMsg} onClose={() => setToastMsg(null)} />}
     </>
   );
 }
@@ -152,7 +183,7 @@ function Gate({ me, onDone, onSignOut }: { me: Me; onDone: () => void; onSignOut
   return (
     <>
       <SecuritySetup status={status} reload={load} toast={setToastMsg} onSignOut={onSignOut} />
-      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
+      {toastMsg && <Toast text={toastMsg} onClose={() => setToastMsg(null)} />}
       <span className="sr">{me.username}</span>
     </>
   );

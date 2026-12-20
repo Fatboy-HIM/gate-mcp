@@ -136,9 +136,28 @@ CSRF_COOKIE_SAMESITE = "Lax"
 SESSION_COOKIE_AGE = 8 * 60 * 60          # a session never lasts more than a working day
 SESSION_IDLE_SECONDS = 30 * 60            # and ends after 30 quiet minutes (ledger.middleware.ApiGuard)
 FRESH_AUTH_SECONDS = 10 * 60              # sensitive actions need a password check within this window
+
+# Retention and response targets (see docs/compliance-controls.md). Whole days.
+def _days(name, default, low, high):
+    raw = os.environ.get(name, str(default))
+    try:
+        v = int(raw)
+    except ValueError:
+        raise ImproperlyConfigured("%s must be a whole number of days" % name)
+    if not low <= v <= high:
+        raise ImproperlyConfigured("%s must be between %d and %d days" % (name, low, high))
+    return v
+
+
+# Sign-in and security history. The privacy notice says 12 months. Raise it only after counsel advises that the
+# Cybercrimes Act's two-year duty for service providers applies, and change the notice first.
+SECURITY_LOG_DAYS = _days("CEELEDGER_SECURITY_LOG_DAYS", 366, 30, 3 * 366)
+# Our own target for answering a request about personal data. The Act sets no number of days.
+DATA_REQUEST_REPLY_DAYS = _days("CEELEDGER_DATA_REQUEST_REPLY_DAYS", 30, 1, 90)
 SECURE_REFERRER_POLICY = "no-referrer"
 SECURITY_GATE = os.environ.get("CEELEDGER_SECURITY_GATE", "1") == "1"        # block the API until required setup is done
 REQUIRE_MFA_FOR_ACCOUNTANTS = os.environ.get("CEELEDGER_REQUIRE_MFA", "1") == "1"
+REQUIRE_MFA_FOR_STAFF = os.environ.get("CEELEDGER_REQUIRE_MFA_FOR_STAFF", "1") == "1"  # staff tools reach everyone's data
 REQUIRE_PHONE_FOR_ACCOUNTANTS = os.environ.get("CEELEDGER_REQUIRE_PHONE", "1") == "1"
 
 SMS_BACKEND = os.environ.get("CEELEDGER_SMS_BACKEND", "disabled" if PROD else "console")

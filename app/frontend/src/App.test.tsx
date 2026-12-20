@@ -9,6 +9,7 @@ function serve(role: "owner" | "accountant", setup: string[] = []) {
     if (path === "/auth/me/") return json({ username: "ada", setup_needed: setup, workspaces: [{ id: 1, name: "Ada Ventures", role }] });
     if (path === "/workspaces/1/") return json({ id: 1, name: "Ada Ventures", role, method: "FIFO", method_locked: false, deduct_fees: false, carry_back_days: 0, first_dollar_year: 2026, other_income_ngn: "0.00", rules_reviewed: false, rulepack: "rules-1", signoff: { prepared_by: null, prepared_at: null, fingerprint: "", approved_by: null, approved_at: null, locked: false }, tax_id: "", taxpayer_type: "individual" });
     if (path === "/workspaces/1/review/") return json({ items: [], total_stake_ngn: "0.00" });
+    if (path === "/workspaces/1/accounts/" || path === "/workspaces/1/balance-proof/") return json([]);
     if (path === "/security/") return json({ email: "", email_verified: false, phone: "", phone_verified: false, mfa: false, recovery_left: 0, required: { email: true, mfa: false, phone: false }, missing: setup, events: [] });
     return json({});
   }));
@@ -31,11 +32,29 @@ describe("App shell", () => {
     expect(await screen.findByRole("link", { name: "Accountant desk" })).toBeInTheDocument();
   });
 
-  it("sends an owner who types the desk address back to the review queue", async () => {
+  it("sends an owner who types the desk address back to the overview", async () => {
     location.hash = "#desk";
     serve("owner");
     render(<App />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Review queue" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+  });
+
+  it("opens on the overview, with the steps in the order the work is done", async () => {
+    serve("owner");
+    render(<App />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    const links = (await screen.findAllByRole("link")).map((a) => a.textContent);
+    const order = ["Overview", "Import statement", "Review queue", "Balance proof", "Sign-off"].map((l) => links.findIndex((t) => t === l));
+    expect(order.every((i, n) => i >= 0 && (n === 0 || i > order[n - 1]!))).toBe(true);
+    expect(await screen.findByRole("heading", { level: 2, name: "Bring in your bank statements" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Add a bank account" })).toHaveAttribute("href", "#settings");
+  });
+
+  it("offers a skip link and keeps sign-out in reach", async () => {
+    serve("owner");
+    render(<App />);
+    expect(await screen.findByRole("link", { name: "Skip to main content" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   });
 
   it("holds back the books until required setup is finished", async () => {

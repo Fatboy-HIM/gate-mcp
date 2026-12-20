@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "./api";
 import { isCancelled, useReauth } from "./reauth";
 import type { DataRequestRow, Role } from "./types";
-import { Callout, Card, Chip, Empty, Field, formatDateTime, LoadError, Loading, message, useLoad } from "./ui";
+import { Callout, Card, Chip, Empty, Field, formatDate, formatDateTime, LoadError, Loading, message, useLoad } from "./ui";
 
 const KINDS: [string, string][] = [
   ["access", "Get a copy of my data"],
@@ -108,7 +108,7 @@ function Requests() {
                       <td className="num">{formatDateTime(r.created_at)}</td>
                       <td>{r.kind_label}{r.detail && <><br /><span className="label">{r.detail}</span></>}</td>
                       <td><Chip t={STATUS[r.status].t}>{STATUS[r.status].text}</Chip></td>
-                      <td>{r.response || <span className="label">No reply yet</span>}</td>
+                      <td>{r.response || <span className="label">{r.status === "open" && r.due_on ? `No reply yet. We aim to reply by ${formatDate(r.due_on)}.` : "No reply yet"}</span>}</td>
                     </tr>
                   ))}
                 </tbody>

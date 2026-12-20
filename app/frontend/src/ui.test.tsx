@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { Callout, Empty, Field, formatDate, formatDateTime, plural } from "./ui";
+import { Callout, Empty, Field, formatDate, formatDateTime, plural, Toast } from "./ui";
 
 describe("formatDate", () => {
   it("writes ISO dates the Nigerian way without moving the day", () => {
@@ -37,5 +38,15 @@ describe("shared pieces", () => {
     const input = screen.getByLabelText("Note");
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input.getAttribute("aria-describedby")).toMatch(/hint.*err/);
+  });
+});
+
+describe("Toast", () => {
+  it("can be dismissed with its close button", async () => {
+    let closed = false;
+    render(<Toast text="Statement balance saved." onClose={() => { closed = true; }} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Statement balance saved.");
+    await userEvent.click(screen.getByRole("button", { name: "Dismiss message" }));
+    expect(closed).toBe(true);
   });
 });

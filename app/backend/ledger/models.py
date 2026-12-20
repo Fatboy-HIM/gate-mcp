@@ -17,6 +17,14 @@ from django.db.models import F, Q
 from .crypto import EncryptedTextField
 
 
+class AppendOnlyQuerySet(models.QuerySet):
+    def update(self, **kw):
+        raise PermissionError("these records are append-only")
+
+    def delete(self):
+        raise PermissionError("these records are append-only")
+
+
 class Workspace(models.Model):
     class TaxpayerType(models.TextChoices):
         INDIVIDUAL = "individual", "Individual"
@@ -38,6 +46,9 @@ class Workspace(models.Model):
     other_income_ngn = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
     rules_reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     rules_reviewed_at = models.DateTimeField(null=True, blank=True)
+    # A legal hold stops the books being destroyed when their retention period ends (a tax audit, a dispute).
+    legal_hold = models.BooleanField(default=False)
+    legal_hold_reason = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     # e-invoicing: the supplier details NRS needs on every invoice, and the IDs from the NRS portal
     street = models.CharField(max_length=200, blank=True)
@@ -54,6 +65,7 @@ class Workspace(models.Model):
 
     class Meta:
         constraints = [
+            models.CheckConstraint(condition=Q(legal_hold=False) | ~Q(legal_hold_reason=""), name="ws_legal_hold_has_reason"),
             models.CheckConstraint(condition=Q(carry_back_days__lte=7), name="ws_carry_back_max_7"),
             models.CheckConstraint(condition=Q(other_income_ngn__gte=0), name="ws_other_income_nonneg"),
         ]
@@ -109,6 +121,32 @@ class NafemRate(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=Q(naira_per_usd__gt=0), name="rate_positive")]
+
+
+class RateChange(models.Model):
+    """Every load that adds or changes a NAFEM rate. Rates are shared by every workspace and feed every tax figure,
+    so a change must leave a record of who made it, when, and what the value was before. Append-only."""
+    on = models.DateField()
+    old_rate = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)  # empty: the date was new
+    new_rate = models.DecimalField(max_digits=14, decimal_places=4)
+    old_source = models.CharField(max_length=120, blank=True)
+    new_source = models.CharField(max_length=120)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    by_username = models.CharField(max_length=150)
+    at = models.DateTimeField(auto_now_add=True)
+
+    objects = AppendOnlyQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-id"]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise PermissionError("rate changes are append-only")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("rate changes are append-only")
 
 
 class Account(models.Model):
@@ -320,10 +358,88 @@ class DataRequest(models.Model):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
     response = models.CharField(max_length=1000, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # The date we aim to reply by (settings.DATA_REQUEST_REPLY_DAYS). The Act says "without undue delay" and
+    # sets no number of days, so this is our own target, shown to the person and to staff.
+    due_on = models.DateField(null=True, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-id"]
+
+    def save(self, *args, **kwargs):
+        if self.due_on is None:
+            from datetime import timedelta
+            from django.utils import timezone
+            self.due_on = timezone.localdate() + timedelta(days=settings.DATA_REQUEST_REPLY_DAYS)
+        super().save(*args, **kwargs)
+
+    @property
+    def overdue(self):
+        from django.utils import timezone
+        return self.status == self.Status.OPEN and self.due_on is not None and timezone.localdate() > self.due_on
+
+
+class BreachRecord(models.Model):
+    """The record of personal data breaches that the Nigeria Data Protection Act s.40(8) requires, and the
+    clock for s.40(2): tell the Commission within 72 hours of becoming aware of a breach that is likely to put
+    people's rights at risk, and, under s.40(3), tell the people affected immediately when the risk is high.
+    Kept for every breach, including those that did not need to be reported, with the reason."""
+    class Risk(models.TextChoices):
+        UNLIKELY = "unlikely", "Unlikely to put anyone's rights at risk"
+        RISK = "risk", "Likely to put people's rights at risk"
+        HIGH = "high", "Likely to put people's rights at high risk"
+
+    title = models.CharField(max_length=160)
+    aware_at = models.DateTimeField()  # when we became aware: the 72 hours run from here
+    occurred_from = models.DateTimeField(null=True, blank=True)
+    occurred_to = models.DateTimeField(null=True, blank=True)
+    what_happened = models.TextField()
+    data_categories = models.CharField(max_length=300, blank=True)
+    people_affected = models.PositiveIntegerField(null=True, blank=True)  # approximate number
+    risk = models.CharField(max_length=10, choices=Risk.choices)
+    risk_reason = models.CharField(max_length=500, blank=True)  # why we judged the risk this way
+    measures = models.TextField(blank=True)  # what we did to contain it and reduce harm
+    ndpc_notified_at = models.DateTimeField(null=True, blank=True)
+    ndpc_reference = models.CharField(max_length=80, blank=True)
+    late_reason = models.CharField(max_length=500, blank=True)  # required if the Commission was told after 72 hours
+    people_notified_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    NDPC_HOURS = 72
+
+    class Meta:
+        ordering = ["-aware_at"]
+        constraints = [
+            models.CheckConstraint(condition=Q(occurred_to__isnull=True) | Q(occurred_from__isnull=True) | Q(occurred_to__gte=F("occurred_from")), name="breach_period_in_order"),
+            models.CheckConstraint(condition=Q(ndpc_notified_at__isnull=True) | Q(ndpc_notified_at__gte=F("aware_at")), name="breach_ndpc_after_awareness"),
+            # a breach that is likely to put people at risk cannot be closed before the Commission is told
+            models.CheckConstraint(condition=Q(closed_at__isnull=True) | Q(risk="unlikely") | Q(ndpc_notified_at__isnull=False), name="breach_reportable_closed_only_after_ndpc"),
+            models.CheckConstraint(condition=Q(closed_at__isnull=True) | ~Q(risk="high") | Q(people_notified_at__isnull=False), name="breach_high_risk_closed_only_after_people_told"),
+            models.CheckConstraint(condition=~Q(risk="unlikely") | ~Q(risk_reason=""), name="breach_unreported_needs_reason"),
+        ]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def ndpc_due_at(self):
+        from datetime import timedelta
+        return self.aware_at + timedelta(hours=self.NDPC_HOURS)
+
+    def needs_ndpc(self):
+        return self.risk != self.Risk.UNLIKELY and self.ndpc_notified_at is None
+
+    def needs_people(self):
+        return self.risk == self.Risk.HIGH and self.people_notified_at is None
+
+    def ndpc_overdue(self, now=None):
+        from django.utils import timezone
+        return self.needs_ndpc() and (now or timezone.now()) > self.ndpc_due_at
+
+    def notified_late(self):
+        return self.ndpc_notified_at is not None and self.ndpc_notified_at > self.ndpc_due_at
 
 
 class Profile(models.Model):
@@ -361,7 +477,8 @@ class VerificationCode(models.Model):
 
 
 class SecurityEvent(models.Model):
-    """Sign-in and account-security history, shown to the person it belongs to. Pruned after 12 months."""
+    """Sign-in and account-security history, shown to the person it belongs to. Pruned after
+    settings.SECURITY_LOG_DAYS (12 months unless the company sets another period)."""
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     username = models.CharField(max_length=150)
     kind = models.CharField(max_length=30)

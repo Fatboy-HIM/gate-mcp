@@ -284,6 +284,17 @@ def status(user):
     }
 
 
+# ── staff ──
+def require_staff(request, what="do this"):
+    """Staff tools (rates, breaches, requests about personal data, retention) handle everyone's data. They need a
+    staff account and, unless the company turns it off, two-factor sign-in on that account."""
+    from rest_framework.exceptions import PermissionDenied
+    if not request.user.is_staff:
+        raise PermissionDenied("Only staff can %s." % what)
+    if settings.REQUIRE_MFA_FOR_STAFF and not mfa_enabled(request.user):
+        raise Refused("Turn on two-factor sign-in before using staff tools.", "required")
+
+
 # ── fresh checks for sensitive actions ──
 def mark_fresh(request):
     request.session["fresh_at"] = int(time.time())
