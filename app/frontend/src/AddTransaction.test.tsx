@@ -30,7 +30,7 @@ describe("AddTransaction", () => {
     await userEvent.type(screen.getByLabelText("Description"), "Shop rent, November");
     await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
     expect(posts[0]).toMatchObject({ account: "7", kind: "bank_out", fiat_amount: "-180000", description: "Shop rent, November" });
-    expect(posts[0].own_rate).toBeUndefined();
+    expect(posts[0]?.own_rate).toBeUndefined();
     expect(toast).toHaveBeenCalled();
   });
 

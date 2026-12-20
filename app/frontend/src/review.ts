@@ -10,7 +10,7 @@ export const TYPE_LABEL: Record<ReviewType, string> = {
   rate: "Missing rate",
   basis: "Missing purchase",
   balance: "Balance break",
-  rules: "Rules",
+  rules: "Rules not confirmed",
 };
 
 const keyOf = (i: ReviewItem) => (i.tx != null ? `tx:${i.tx}` : `id:${i.id}`);

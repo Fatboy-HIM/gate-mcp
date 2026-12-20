@@ -18,7 +18,7 @@ const WHY: Record<ReviewItem["type"], string> = {
 };
 
 const NEXT: Record<ReviewItem["type"], string> = {
-  sale: "Link it to a bank credit. Link exact match works when one unlinked credit has the same amount and arrives the same day or the next. If not, choose the credit yourself from your bank statement.",
+  sale: "Link it to the bank payment it brought in. Link exact match works when one unlinked payment has the same amount and arrives the same day or the next. If not, choose the payment yourself from your bank statement.",
   debit: "Mark it as a business expense, or leave it here until you know what it was.",
   rate: "Ask Ceetrine support to load the official rate for this date, or a substitute rate that is disclosed as one. See Exchange rates for every date your books need.",
   basis: "Add the missing purchase, or import the exchange history that contains it.",
@@ -135,7 +135,7 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
                     <div className="qitem">
                       <button className="item" aria-current={cur?.id === i.id ? "true" : undefined} onClick={() => choose(i.id)}>
                         <span className="line">
-                          <b className="num">{i.stake ? naira(i.stake, 0) : "No amount"}</b>
+                          {i.stake ? <b className="num">{naira(i.stake, 0)}</b> : <b>{TYPE_LABEL[i.type] ?? "To check"}</b>}
                           <Chip t={i.severity === "BLOCK" ? "bad" : "warn"}>{sev(i)}</Chip>
                         </span>
                         <span className="what">{headline(i)}</span>
