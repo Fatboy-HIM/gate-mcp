@@ -3,8 +3,11 @@
 Two laws pull in different directions, and this module is where they meet:
 
 * The Nigeria Data Protection Act 2023 says personal data is kept no longer than needed (s.24(1)(d)) and gives
-  people the right to have it erased (s.34(1)(d), s.34(2)). The NDPC's GAID 2025, Article 38, says the right to
-  be forgotten does not apply where processing is needed to comply with a legal obligation.
+  people the right to have it erased (s.34(1)(d), s.34(2)). The Act itself has no express exception for records
+  the law requires: s.34(2)(b) obliges erasure only where the controller has no other lawful basis to keep the
+  data, and s.25(1)(b)(ii) makes compliance with a legal obligation such a basis. The NDPC's GAID 2025,
+  Article 38(2)(b)(i), states the exception expressly: the right to be forgotten does not apply where keeping
+  the data is needed to comply with a legal obligation.
 * The Nigeria Tax Administration Act 2025, s.31(5), says books and records are kept for at least six years after
   the year of assessment they relate to.
 
