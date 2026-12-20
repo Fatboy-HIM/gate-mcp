@@ -57,7 +57,7 @@ export function SignOff({ ws, info, role, blockers, toast, onChanged }: { ws: nu
       <Card>
         <h2 className="sr">Steps</h2>
         <ol className="steps">
-          <li>
+          <li className={prepared ? "done" : undefined}>
             <div className="stack tight">
               <h3>Prepare the pack</h3>
               <p className="label">
@@ -75,7 +75,7 @@ export function SignOff({ ws, info, role, blockers, toast, onChanged }: { ws: nu
                 {!owner ? <span className="label">Only the account owner prepares the pack.</span> : locked ? <span className="label">The books are locked. Reopen the sign-off to prepare again.</span> : null}
             </div>
           </li>
-          <li>
+          <li className={info.rules_reviewed ? "done" : undefined}>
             <div className="stack tight">
               <h3>Confirm the tax rules</h3>
               <p className="label">
@@ -88,7 +88,7 @@ export function SignOff({ ws, info, role, blockers, toast, onChanged }: { ws: nu
                 {!accountant && !info.rules_reviewed && <span className="label">Only the accountant confirms the rules.</span>}
             </div>
           </li>
-          <li>
+          <li className={locked ? "done" : undefined}>
             <div className="stack tight">
               <h3>Approve the pack</h3>
               <p className="label">

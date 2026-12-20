@@ -24,6 +24,9 @@ without extra configuration.
 
 - Sign-in (`Login.tsx`) is two steps when the account has two-factor sign-in. People who still owe a security step
   (verified email, and for accountants an authenticator app and phone) see `SecuritySetup` instead of the books.
+- The app opens on the **Overview** (`Overview.tsx`), which shows the four steps from statements to an approved filing pack
+  (import, review queue, balance proof, sign-off), what is left in each and one button for the next step. The navigation
+  follows the same order, grouped into Your books, Reports and Account; your name and Sign out sit at the foot of the rail.
 - The app shell (`App.tsx`) is role aware. The **Accountant desk** exists only for accountants; the server also refuses
   owners on those endpoints, so hiding the link is a convenience and not the protection.
 - **Settings** (`Settings.tsx`): your account and security, workspace and rules, accounts, who has access (owner only),
