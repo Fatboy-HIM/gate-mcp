@@ -290,7 +290,7 @@ def export(request, pk):
 # ── a person's data requests (access, correction, erasure and so on) ──
 def _request_json(r):
     return {"id": r.pk, "kind": r.kind, "kind_label": r.get_kind_display(), "detail": r.detail, "status": r.status,
-            "response": r.response, "created_at": r.created_at, "closed_at": r.closed_at}
+            "response": r.response, "created_at": r.created_at, "due_on": r.due_on, "closed_at": r.closed_at}
 
 
 @api_view(["GET", "POST"])

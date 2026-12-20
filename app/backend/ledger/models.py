@@ -17,6 +17,14 @@ from django.db.models import F, Q
 from .crypto import EncryptedTextField
 
 
+class AppendOnlyQuerySet(models.QuerySet):
+    def update(self, **kw):
+        raise PermissionError("these records are append-only")
+
+    def delete(self):
+        raise PermissionError("these records are append-only")
+
+
 class Workspace(models.Model):
     class TaxpayerType(models.TextChoices):
         INDIVIDUAL = "individual", "Individual"
@@ -38,10 +46,26 @@ class Workspace(models.Model):
     other_income_ngn = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
     rules_reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     rules_reviewed_at = models.DateTimeField(null=True, blank=True)
+    # A legal hold stops the books being destroyed when their retention period ends (a tax audit, a dispute).
+    legal_hold = models.BooleanField(default=False)
+    legal_hold_reason = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # e-invoicing: the supplier details NRS needs on every invoice, and the IDs from the NRS portal
+    street = models.CharField(max_length=200, blank=True)
+    city = models.CharField(max_length=80, blank=True)
+    state = models.CharField(max_length=80, blank=True)
+    postal_code = models.CharField(max_length=20, blank=True)
+    country = models.CharField(max_length=2, default="NG")
+    business_email = models.CharField(max_length=254, blank=True)
+    business_phone = models.CharField(max_length=30, blank=True)
+    nrs_business_id = models.CharField(max_length=64, blank=True)   # NRS portal: My Account > API Integration
+    nrs_service_id = models.CharField(max_length=8, blank=True)     # the 8-character middle part of the IRN template
+    einvoicing_enabled = models.BooleanField(default=False)
+    einvoice_provider = models.CharField(max_length=40, blank=True)  # the accredited access point provider chosen
 
     class Meta:
         constraints = [
+            models.CheckConstraint(condition=Q(legal_hold=False) | ~Q(legal_hold_reason=""), name="ws_legal_hold_has_reason"),
             models.CheckConstraint(condition=Q(carry_back_days__lte=7), name="ws_carry_back_max_7"),
             models.CheckConstraint(condition=Q(other_income_ngn__gte=0), name="ws_other_income_nonneg"),
         ]
@@ -97,6 +121,32 @@ class NafemRate(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=Q(naira_per_usd__gt=0), name="rate_positive")]
+
+
+class RateChange(models.Model):
+    """Every load that adds or changes a NAFEM rate. Rates are shared by every workspace and feed every tax figure,
+    so a change must leave a record of who made it, when, and what the value was before. Append-only."""
+    on = models.DateField()
+    old_rate = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)  # empty: the date was new
+    new_rate = models.DecimalField(max_digits=14, decimal_places=4)
+    old_source = models.CharField(max_length=120, blank=True)
+    new_source = models.CharField(max_length=120)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    by_username = models.CharField(max_length=150)
+    at = models.DateTimeField(auto_now_add=True)
+
+    objects = AppendOnlyQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-id"]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            raise PermissionError("rate changes are append-only")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionError("rate changes are append-only")
 
 
 class Account(models.Model):
@@ -313,10 +363,88 @@ class DataRequest(models.Model):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.OPEN)
     response = models.CharField(max_length=1000, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # The date we aim to reply by (settings.DATA_REQUEST_REPLY_DAYS). The Act says "without undue delay" and
+    # sets no number of days, so this is our own target, shown to the person and to staff.
+    due_on = models.DateField(null=True, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["-id"]
+
+    def save(self, *args, **kwargs):
+        if self.due_on is None:
+            from datetime import timedelta
+            from django.utils import timezone
+            self.due_on = timezone.localdate() + timedelta(days=settings.DATA_REQUEST_REPLY_DAYS)
+        super().save(*args, **kwargs)
+
+    @property
+    def overdue(self):
+        from django.utils import timezone
+        return self.status == self.Status.OPEN and self.due_on is not None and timezone.localdate() > self.due_on
+
+
+class BreachRecord(models.Model):
+    """The record of personal data breaches that the Nigeria Data Protection Act s.40(8) requires, and the
+    clock for s.40(2): tell the Commission within 72 hours of becoming aware of a breach that is likely to put
+    people's rights at risk, and, under s.40(3), tell the people affected immediately when the risk is high.
+    Kept for every breach, including those that did not need to be reported, with the reason."""
+    class Risk(models.TextChoices):
+        UNLIKELY = "unlikely", "Unlikely to put anyone's rights at risk"
+        RISK = "risk", "Likely to put people's rights at risk"
+        HIGH = "high", "Likely to put people's rights at high risk"
+
+    title = models.CharField(max_length=160)
+    aware_at = models.DateTimeField()  # when we became aware: the 72 hours run from here
+    occurred_from = models.DateTimeField(null=True, blank=True)
+    occurred_to = models.DateTimeField(null=True, blank=True)
+    what_happened = models.TextField()
+    data_categories = models.CharField(max_length=300, blank=True)
+    people_affected = models.PositiveIntegerField(null=True, blank=True)  # approximate number
+    risk = models.CharField(max_length=10, choices=Risk.choices)
+    risk_reason = models.CharField(max_length=500, blank=True)  # why we judged the risk this way
+    measures = models.TextField(blank=True)  # what we did to contain it and reduce harm
+    ndpc_notified_at = models.DateTimeField(null=True, blank=True)
+    ndpc_reference = models.CharField(max_length=80, blank=True)
+    late_reason = models.CharField(max_length=500, blank=True)  # required if the Commission was told after 72 hours
+    people_notified_at = models.DateTimeField(null=True, blank=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    NDPC_HOURS = 72
+
+    class Meta:
+        ordering = ["-aware_at"]
+        constraints = [
+            models.CheckConstraint(condition=Q(occurred_to__isnull=True) | Q(occurred_from__isnull=True) | Q(occurred_to__gte=F("occurred_from")), name="breach_period_in_order"),
+            models.CheckConstraint(condition=Q(ndpc_notified_at__isnull=True) | Q(ndpc_notified_at__gte=F("aware_at")), name="breach_ndpc_after_awareness"),
+            # a breach that is likely to put people at risk cannot be closed before the Commission is told
+            models.CheckConstraint(condition=Q(closed_at__isnull=True) | Q(risk="unlikely") | Q(ndpc_notified_at__isnull=False), name="breach_reportable_closed_only_after_ndpc"),
+            models.CheckConstraint(condition=Q(closed_at__isnull=True) | ~Q(risk="high") | Q(people_notified_at__isnull=False), name="breach_high_risk_closed_only_after_people_told"),
+            models.CheckConstraint(condition=~Q(risk="unlikely") | ~Q(risk_reason=""), name="breach_unreported_needs_reason"),
+        ]
+
+    def __str__(self):
+        return self.title
+
+    @property
+    def ndpc_due_at(self):
+        from datetime import timedelta
+        return self.aware_at + timedelta(hours=self.NDPC_HOURS)
+
+    def needs_ndpc(self):
+        return self.risk != self.Risk.UNLIKELY and self.ndpc_notified_at is None
+
+    def needs_people(self):
+        return self.risk == self.Risk.HIGH and self.people_notified_at is None
+
+    def ndpc_overdue(self, now=None):
+        from django.utils import timezone
+        return self.needs_ndpc() and (now or timezone.now()) > self.ndpc_due_at
+
+    def notified_late(self):
+        return self.ndpc_notified_at is not None and self.ndpc_notified_at > self.ndpc_due_at
 
 
 class Profile(models.Model):
@@ -354,7 +482,8 @@ class VerificationCode(models.Model):
 
 
 class SecurityEvent(models.Model):
-    """Sign-in and account-security history, shown to the person it belongs to. Pruned after 12 months."""
+    """Sign-in and account-security history, shown to the person it belongs to. Pruned after
+    settings.SECURITY_LOG_DAYS (12 months unless the company sets another period)."""
     user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     username = models.CharField(max_length=150)
     kind = models.CharField(max_length=30)
@@ -365,3 +494,241 @@ class SecurityEvent(models.Model):
     class Meta:
         ordering = ["-id"]
         indexes = [models.Index(fields=["user", "-id"])]
+
+
+# ── e-invoicing ──────────────────────────────────────────────────────────────────────────────────
+# Five tables for the invoices themselves (Party, Item, Invoice, InvoiceLine, InvoicePayment) and two for
+# the NRS connection through an accredited access point provider (EInvoiceRecord, OutboxJob).
+# Field names follow what NRS asks for on an invoice, so sending one is a translation step, not a redesign.
+# Once an invoice has gone to NRS it is evidence: it is never edited or deleted, only corrected by a
+# credit note (380) or a debit note (384), as NRS requires.
+
+VAT_CATEGORY_CHOICES = [("standard", "Standard rate"), ("zero_rated", "Zero-rated"), ("exempt", "Exempt")]
+
+
+class Party(models.Model):
+    """A buyer. Business and government buyers need a TIN on a B2B or B2G tax invoice; consumers do not."""
+    class Kind(models.TextChoices):
+        BUSINESS = "business", "Business"
+        GOVERNMENT = "government", "Government"
+        CONSUMER = "consumer", "Consumer"
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="parties")
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.BUSINESS)
+    name = models.CharField(max_length=200)
+    tin = EncryptedTextField(blank=True, default="")  # encrypted at rest, like the workspace TIN
+    email = models.CharField(max_length=254, blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    street = models.CharField(max_length=200, blank=True)
+    city = models.CharField(max_length=80, blank=True)
+    state = models.CharField(max_length=80, blank=True)
+    postal_code = models.CharField(max_length=20, blank=True)
+    country = models.CharField(max_length=2, default="NG")
+    archived = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [
+            models.CheckConstraint(condition=~Q(name=""), name="party_has_a_name"),
+            models.CheckConstraint(condition=Q(kind="consumer") | ~Q(tin=""), name="party_business_or_government_has_tin"),
+        ]
+
+
+class Item(models.Model):
+    """Something the business sells. The code is an HS code for goods or a service code, from NRS's lists."""
+    class Kind(models.TextChoices):
+        GOODS = "goods", "Goods"
+        SERVICE = "service", "Service"
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="items")
+    kind = models.CharField(max_length=7, choices=Kind.choices, default=Kind.SERVICE)
+    name = models.CharField(max_length=200)
+    code = models.CharField(max_length=20, blank=True)
+    unit_price = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    vat_category = models.CharField(max_length=10, choices=VAT_CATEGORY_CHOICES, default="standard")
+    archived = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [
+            models.CheckConstraint(condition=~Q(name=""), name="item_has_a_name"),
+            models.CheckConstraint(condition=Q(unit_price__gte=0), name="item_price_nonneg"),
+            models.UniqueConstraint(fields=["workspace", "name"], name="item_name_unique_per_workspace"),
+        ]
+
+
+SENT_STATUSES = ("sent", "stamped")
+
+
+class Invoice(models.Model):
+    class Type(models.TextChoices):
+        INVOICE = "381", "Invoice"
+        CREDIT_NOTE = "380", "Credit note"
+        DEBIT_NOTE = "384", "Debit note"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        READY = "ready", "Ready to send"
+        SENT = "sent", "Sent, waiting for NRS"
+        STAMPED = "stamped", "Accepted and stamped by NRS"
+        REJECTED = "rejected", "Rejected by NRS"
+
+    class Payment(models.TextChoices):
+        UNPAID = "unpaid", "Unpaid"
+        PARTLY_PAID = "partly_paid", "Partly paid"
+        PAID = "paid", "Paid"
+
+    # once sent, only these may change: NRS's answer and the payment position
+    MUTABLE_AFTER_SENDING = {"status", "payment_status"}
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="invoices")
+    number = models.CharField(max_length=30)  # letters and digits only: it becomes the first part of the IRN
+    type_code = models.CharField(max_length=3, choices=Type.choices, default=Type.INVOICE)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    buyer = models.ForeignKey(Party, null=True, blank=True, on_delete=models.PROTECT, related_name="invoices")  # empty for a B2C receipt
+    corrects = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="corrections")
+    issue_date = models.DateField()
+    due_date = models.DateField(null=True, blank=True)
+    currency = models.CharField(max_length=3, default="NGN")
+    note = models.CharField(max_length=500, blank=True)
+    net_total = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    vat_total = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    payable_total = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    payment_status = models.CharField(max_length=12, choices=Payment.choices, default=Payment.UNPAID)
+    prepared_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-issue_date", "-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["workspace", "number"], name="invoice_number_unique_per_workspace"),
+            models.CheckConstraint(condition=~Q(number=""), name="invoice_has_a_number"),
+            # a credit or debit note always points to the invoice it corrects; an invoice never does
+            models.CheckConstraint(condition=Q(type_code="381", corrects__isnull=True) | (~Q(type_code="381") & Q(corrects__isnull=False)), name="invoice_correction_points_to_original"),
+            models.CheckConstraint(condition=Q(net_total__gte=0, vat_total__gte=0, payable_total__gte=0), name="invoice_totals_nonneg"),
+            models.CheckConstraint(condition=Q(due_date__isnull=True) | Q(due_date__gte=F("issue_date")), name="invoice_due_not_before_issue"),
+            # maker-checker, as on the sign-off
+            models.CheckConstraint(condition=Q(approved_by__isnull=True) | ~Q(approved_by=F("prepared_by")), name="invoice_approver_is_not_preparer"),
+        ]
+
+    @property
+    def is_sent(self):
+        return self.status in SENT_STATUSES
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            before = Invoice.objects.filter(pk=self.pk).first()
+            if before is not None and before.is_sent:
+                changed = {f.attname for f in self._meta.concrete_fields if getattr(before, f.attname) != getattr(self, f.attname)}
+                if changed - self.MUTABLE_AFTER_SENDING:
+                    raise PermissionError("This invoice has gone to NRS and can't be changed. Issue a credit or debit note instead.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if Invoice.objects.filter(pk=self.pk, status__in=SENT_STATUSES).exists():
+            raise PermissionError("This invoice has gone to NRS and can't be deleted. Issue a credit note instead.")
+        return super().delete(*args, **kwargs)
+
+
+class InvoiceLine(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="lines")
+    position = models.PositiveSmallIntegerField(default=1)
+    item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    description = models.CharField(max_length=300)
+    code = models.CharField(max_length=20, blank=True)  # copied from the item, so a later catalogue change doesn't rewrite history
+    quantity = models.DecimalField(max_digits=20, decimal_places=6)
+    unit_price = models.DecimalField(max_digits=20, decimal_places=2)
+    discount = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    vat_category = models.CharField(max_length=10, choices=VAT_CATEGORY_CHOICES, default="standard")
+    net_amount = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(condition=Q(quantity__gt=0), name="line_quantity_positive"),
+            models.CheckConstraint(condition=Q(unit_price__gte=0, discount__gte=0, net_amount__gte=0), name="line_amounts_nonneg"),
+            models.CheckConstraint(condition=~Q(description=""), name="line_has_a_description"),
+        ]
+
+    def _guard(self):
+        if Invoice.objects.filter(pk=self.invoice_id, status__in=SENT_STATUSES).exists():
+            raise PermissionError("This invoice has gone to NRS and its lines can't be changed.")
+
+    def save(self, *args, **kwargs):
+        self._guard()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        self._guard()
+        return super().delete(*args, **kwargs)
+
+
+class InvoicePayment(models.Model):
+    """Links an invoice to the bank credit that paid it, in full or in part. The service checks that a credit
+    is never applied for more than its amount; the database checks the rest."""
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="invoice_payments")
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="payments")
+    credit = models.ForeignKey(Transaction, on_delete=models.PROTECT, related_name="invoice_payments")
+    amount = models.DecimalField(max_digits=20, decimal_places=2)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="invoice_payment_positive"),
+            models.UniqueConstraint(fields=["invoice", "credit"], name="invoice_payment_once_per_credit"),
+        ]
+
+
+class EInvoiceRecord(models.Model):
+    """What came back from NRS, through the access point provider, for one invoice."""
+    invoice = models.OneToOneField(Invoice, on_delete=models.PROTECT, related_name="einvoice")
+    irn = models.CharField(max_length=60, unique=True)
+    provider = models.CharField(max_length=40)
+    csid = models.TextField(blank=True)       # NRS's cryptographic stamp
+    qr_data = models.TextField(blank=True)    # what the QR code on the invoice encodes
+    provider_ref = models.CharField(max_length=120, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    stamped_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=~Q(irn=""), name="einvoice_has_irn")]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            before = EInvoiceRecord.objects.filter(pk=self.pk).first()
+            if before and before.stamped_at and (before.irn, before.csid, before.qr_data) != (self.irn, self.csid, self.qr_data):
+                raise PermissionError("A stamped e-invoice record can't be changed.")
+        super().save(*args, **kwargs)
+
+
+class OutboxJob(models.Model):
+    """Work waiting to go to the access point provider. A job is retried until it succeeds or gives up;
+    its key (action + IRN) is unique, so a retry can never send the same thing twice."""
+    class Action(models.TextChoices):
+        VALIDATE = "validate", "Validate"
+        SUBMIT = "submit", "Sign and send"
+        UPDATE_PAYMENT = "update_payment", "Update payment status"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting"
+        DONE = "done", "Done"
+        FAILED = "failed", "Gave up"
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="outbox")
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="jobs")
+    action = models.CharField(max_length=16, choices=Action.choices)
+    key = models.CharField(max_length=120)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        indexes = [models.Index(fields=["status", "next_attempt_at"])]
+        constraints = [models.UniqueConstraint(fields=["action", "key"], name="outbox_job_key_unique")]
