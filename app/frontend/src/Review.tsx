@@ -11,7 +11,7 @@ import { Chip, Empty, Loading, LoadError, formatDate, message, plural, prefersRe
 const WHY: Record<ReviewItem["type"], string> = {
   sale: "This sale has no bank payment linked to it. Without one, nothing shows where the naira went, and a tax reviewer will ask.",
   debit: "This payment out has no category, so the books cannot say whether it is a business cost, personal spending or a transfer between your own accounts.",
-  rate: "There is no official Central Bank of Nigeria rate (NFEM, formerly NAFEM) on file for this date. Tax figures must use that rate, and Cee Ledger does not guess one.",
+  rate: "There is no official Central Bank of Nigeria rate (NFEM, which NRS Circular 2026/21 calls NAFEM) on file for this date. Tax figures must use that rate, and Cee Ledger does not guess one.",
   basis: "A sale used coins that no recorded purchase covers. Cee Ledger does not assume a cost of zero, so the gain on this sale is left out until the purchase is added.",
   balance: "The opening balance plus every movement on record does not equal the bank statement.",
   rules: "The tax rules in use have not been confirmed by a tax professional, so every figure stays unverified until they are.",

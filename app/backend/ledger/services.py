@@ -61,10 +61,13 @@ def ensure_unlocked(ws):
 # ── rates and engine inputs ──
 # Two rates, each for its own job (decided with the owner on 20 Dec 2026, after checking the rules):
 #   * the official CBN rate for the day (NFEM, called NAFEM in NRS Circular 2026/21) values every tax figure, because the circular
-#     (paras 9.1.2, 9.3.1, 9.4) and Nigeria Tax Act 2025 s.20(4) name it;
+#     (paras 9.1.1, 9.1.2, 9.3.1, 9.4) and Nigeria Tax Act 2025 s.20(4) name it;
 #   * the rate the person's own record shows (Transaction.own_rate, or the price of a dollar stablecoin) is kept and shown beside
-#     it, and the naira gap between the two is reported as an exchange difference (IAS 21 para 28 treats a settlement at a rate
-#     other than the recorded one the same way). It never changes a tax figure.
+#     it, with the naira gap between the two. It never changes a tax figure. In the accounts, IAS 21 para 28 calls that gap an
+#     exchange difference only when dollars held in an account are converted to naira. For a coin sold for naira there is no
+#     foreign-currency item to settle (IFRIC agenda decision, June 2019: crypto is IAS 38 or IAS 2), so the gap is part of the
+#     gain or loss on the sale. No NRS or CBN guidance treats a stablecoin's naira price as a naira-per-dollar rate, so it is
+#     only ever shown, labelled as a trade price.
 DOLLAR_STABLECOINS = ("USDT", "USDC")
 
 

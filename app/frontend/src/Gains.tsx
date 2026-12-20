@@ -36,7 +36,7 @@ export function Gains({ ws }: { ws: number }) {
       <>
         <Callout tone="danger" title="Gains cannot be worked out yet">
           {data.missing_rates.length > 0 && (
-            <p>There is no official Central Bank of Nigeria rate (NFEM, formerly NAFEM) on file for {data.missing_rates.map(formatDate).join(", ")}. Tax figures must use that rate, so Cee Ledger does not guess one. Ask Ceetrine support to load it.</p>
+            <p>There is no official Central Bank of Nigeria rate (NFEM, which NRS Circular 2026/21 calls NAFEM) on file for {data.missing_rates.map(formatDate).join(", ")}. Tax figures must use that rate, so Cee Ledger does not guess one. Ask Ceetrine support to load it.</p>
           )}
           {data.problems.map((p) => <p key={p.tx}>Transaction {p.tx}: {p.problem}</p>)}
           <div className="row"><a className="btn sm" href="#review">Open the review queue</a></div>

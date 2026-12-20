@@ -36,7 +36,7 @@ export function Rates({ ws }: { ws: number }) {
           <div>
             <dt><Chip t="info">Official rate</Chip></dt>
             <dd>
-              The Central Bank of Nigeria publishes one rate a day for the official market, the Nigerian Foreign Exchange Market (NFEM, formerly NAFEM).
+              The Central Bank of Nigeria publishes one rate a day for the official market, the Nigerian Foreign Exchange Market (NFEM, which NRS Circular 2026/21 calls NAFEM).
               CBN describes it as a volume-weighted average that "stands as the official exchange rate for the day". Tax figures must use it.
               CBN offers no data feed, so Ceetrine support loads the published figures, and a stand-in is always marked as one.
             </dd>
