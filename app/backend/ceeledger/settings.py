@@ -26,6 +26,9 @@ if PROD:
     if len(SECRET_KEY) < 50:
         raise ImproperlyConfigured("CEELEDGER_SECRET_KEY must be set to a random string of at least 50 characters")
     ALLOWED_HOSTS = [h for h in os.environ.get("CEELEDGER_ALLOWED_HOSTS", "").split(",") if h]
+    _railway = os.environ.get("RAILWAY_PUBLIC_DOMAIN", "")  # Railway fills this in for the service's public address
+    if _railway:
+        ALLOWED_HOSTS.append(_railway)
     if not ALLOWED_HOSTS:
         raise ImproperlyConfigured("CEELEDGER_ALLOWED_HOSTS must list the public host names, comma separated")
 else:
@@ -56,6 +59,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",  # serves the built web app; harmless when there is no build
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -79,7 +83,23 @@ TEMPLATES = [{
     ]},
 }]
 
-DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": os.environ.get("CEELEDGER_DB", BASE_DIR / "db.sqlite3")}}
+def _database():
+    """DATABASE_URL (postgres://user:pass@host:port/name) selects PostgreSQL; without it, SQLite."""
+    url = os.environ.get("DATABASE_URL", "")
+    if not url:
+        if PROD:
+            raise ImproperlyConfigured("DATABASE_URL must point at the PostgreSQL database in production")
+        return {"ENGINE": "django.db.backends.sqlite3", "NAME": os.environ.get("CEELEDGER_DB", BASE_DIR / "db.sqlite3")}
+    from urllib.parse import unquote, urlparse
+    u = urlparse(url)
+    if u.scheme not in ("postgres", "postgresql"):
+        raise ImproperlyConfigured("DATABASE_URL must start with postgres:// or postgresql://")
+    return {"ENGINE": "django.db.backends.postgresql", "NAME": unquote(u.path.lstrip("/")), "USER": unquote(u.username or ""),
+            "PASSWORD": unquote(u.password or ""), "HOST": u.hostname or "", "PORT": str(u.port or 5432),
+            "CONN_MAX_AGE": 60, "OPTIONS": {"sslmode": os.environ.get("CEELEDGER_DB_SSLMODE", "prefer")}}
+
+
+DATABASES = {"default": _database()}
 
 PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.Argon2PasswordHasher",
@@ -99,6 +119,8 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+WHITENOISE_ROOT = BASE_DIR / "web_dist"  # the Vite build, copied here by the Dockerfile; absent in development
+WHITENOISE_INDEX_FILE = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 REST_FRAMEWORK = {
@@ -123,6 +145,8 @@ if PROD:
     SECURE_REFERRER_POLICY = "same-origin"
     X_FRAME_OPTIONS = "DENY"
     CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("CEELEDGER_TRUSTED_ORIGINS", "").split(",") if o]
+    if os.environ.get("RAILWAY_PUBLIC_DOMAIN"):
+        CSRF_TRUSTED_ORIGINS.append("https://" + os.environ["RAILWAY_PUBLIC_DOMAIN"])
 else:
     # The Vite dev server (5173) and preview server (4173) forward /api to this server, so the browser's
     # origin is theirs. Without this, sign-in is refused by the CSRF origin check.
@@ -175,7 +199,7 @@ if PROD:
     CACHES = {"default": {"BACKEND": "django.core.cache.backends.db.DatabaseCache", "LOCATION": "ceeledger_cache"}}
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
-APP_URL = os.environ.get("CEELEDGER_APP_URL", "" if PROD else "http://localhost:5173")  # the address put in invitation emails
+APP_URL = os.environ.get("CEELEDGER_APP_URL", ("https://" + os.environ["RAILWAY_PUBLIC_DOMAIN"]) if PROD and os.environ.get("RAILWAY_PUBLIC_DOMAIN") else "" if PROD else "http://localhost:5173")  # the address put in invitation emails
 DEFAULT_FROM_EMAIL = os.environ.get("CEELEDGER_FROM_EMAIL", "Cee Ledger <no-reply@localhost>")
 
 LOGGING = {  # no request bodies, no codes (the console SMS sender is the one development exception)

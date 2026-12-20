@@ -7,9 +7,10 @@ segno>=1.6,<2              # QR codes for authenticator setup
 openpyxl>=3.1,<4           # reading Excel bank statements
 defusedxml>=0.7            # openpyxl uses it to read workbooks safely
 pdfplumber>=0.11.11,<0.12  # reading PDF bank statements (pins pdfminer.six at 20260107 or later, which has the pickle fixes)
-# production only: a real web server and PostgreSQL driver
-# gunicorn>=22
-# psycopg[binary]>=3.2
+# production: web server, PostgreSQL driver, static file serving
+gunicorn>=22
+psycopg[binary]>=3.2
+whitenoise>=6.7
 # test only
 pytest>=8
 pytest-django>=4.9

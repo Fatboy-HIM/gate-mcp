@@ -1,0 +1,9 @@
+node_modules
+dist
+.venv
+db.sqlite3
+staticfiles
+web_dist
+__pycache__
+*.pyc
+.pytest_cache
