@@ -50,6 +50,18 @@ class Workspace(models.Model):
     legal_hold = models.BooleanField(default=False)
     legal_hold_reason = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # e-invoicing: the supplier details NRS needs on every invoice, and the IDs from the NRS portal
+    street = models.CharField(max_length=200, blank=True)
+    city = models.CharField(max_length=80, blank=True)
+    state = models.CharField(max_length=80, blank=True)
+    postal_code = models.CharField(max_length=20, blank=True)
+    country = models.CharField(max_length=2, default="NG")
+    business_email = models.CharField(max_length=254, blank=True)
+    business_phone = models.CharField(max_length=30, blank=True)
+    nrs_business_id = models.CharField(max_length=64, blank=True)   # NRS portal: My Account > API Integration
+    nrs_service_id = models.CharField(max_length=8, blank=True)     # the 8-character middle part of the IRN template
+    einvoicing_enabled = models.BooleanField(default=False)
+    einvoice_provider = models.CharField(max_length=40, blank=True)  # the accredited access point provider chosen
 
     class Meta:
         constraints = [
@@ -477,3 +489,241 @@ class SecurityEvent(models.Model):
     class Meta:
         ordering = ["-id"]
         indexes = [models.Index(fields=["user", "-id"])]
+
+
+# ── e-invoicing ──────────────────────────────────────────────────────────────────────────────────
+# Five tables for the invoices themselves (Party, Item, Invoice, InvoiceLine, InvoicePayment) and two for
+# the NRS connection through an accredited access point provider (EInvoiceRecord, OutboxJob).
+# Field names follow what NRS asks for on an invoice, so sending one is a translation step, not a redesign.
+# Once an invoice has gone to NRS it is evidence: it is never edited or deleted, only corrected by a
+# credit note (380) or a debit note (384), as NRS requires.
+
+VAT_CATEGORY_CHOICES = [("standard", "Standard rate"), ("zero_rated", "Zero-rated"), ("exempt", "Exempt")]
+
+
+class Party(models.Model):
+    """A buyer. Business and government buyers need a TIN on a B2B or B2G tax invoice; consumers do not."""
+    class Kind(models.TextChoices):
+        BUSINESS = "business", "Business"
+        GOVERNMENT = "government", "Government"
+        CONSUMER = "consumer", "Consumer"
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="parties")
+    kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.BUSINESS)
+    name = models.CharField(max_length=200)
+    tin = EncryptedTextField(blank=True, default="")  # encrypted at rest, like the workspace TIN
+    email = models.CharField(max_length=254, blank=True)
+    phone = models.CharField(max_length=30, blank=True)
+    street = models.CharField(max_length=200, blank=True)
+    city = models.CharField(max_length=80, blank=True)
+    state = models.CharField(max_length=80, blank=True)
+    postal_code = models.CharField(max_length=20, blank=True)
+    country = models.CharField(max_length=2, default="NG")
+    archived = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [
+            models.CheckConstraint(condition=~Q(name=""), name="party_has_a_name"),
+            models.CheckConstraint(condition=Q(kind="consumer") | ~Q(tin=""), name="party_business_or_government_has_tin"),
+        ]
+
+
+class Item(models.Model):
+    """Something the business sells. The code is an HS code for goods or a service code, from NRS's lists."""
+    class Kind(models.TextChoices):
+        GOODS = "goods", "Goods"
+        SERVICE = "service", "Service"
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="items")
+    kind = models.CharField(max_length=7, choices=Kind.choices, default=Kind.SERVICE)
+    name = models.CharField(max_length=200)
+    code = models.CharField(max_length=20, blank=True)
+    unit_price = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    vat_category = models.CharField(max_length=10, choices=VAT_CATEGORY_CHOICES, default="standard")
+    archived = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["name", "id"]
+        constraints = [
+            models.CheckConstraint(condition=~Q(name=""), name="item_has_a_name"),
+            models.CheckConstraint(condition=Q(unit_price__gte=0), name="item_price_nonneg"),
+            models.UniqueConstraint(fields=["workspace", "name"], name="item_name_unique_per_workspace"),
+        ]
+
+
+SENT_STATUSES = ("sent", "stamped")
+
+
+class Invoice(models.Model):
+    class Type(models.TextChoices):
+        INVOICE = "381", "Invoice"
+        CREDIT_NOTE = "380", "Credit note"
+        DEBIT_NOTE = "384", "Debit note"
+
+    class Status(models.TextChoices):
+        DRAFT = "draft", "Draft"
+        READY = "ready", "Ready to send"
+        SENT = "sent", "Sent, waiting for NRS"
+        STAMPED = "stamped", "Accepted and stamped by NRS"
+        REJECTED = "rejected", "Rejected by NRS"
+
+    class Payment(models.TextChoices):
+        UNPAID = "unpaid", "Unpaid"
+        PARTLY_PAID = "partly_paid", "Partly paid"
+        PAID = "paid", "Paid"
+
+    # once sent, only these may change: NRS's answer and the payment position
+    MUTABLE_AFTER_SENDING = {"status", "payment_status"}
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="invoices")
+    number = models.CharField(max_length=30)  # letters and digits only: it becomes the first part of the IRN
+    type_code = models.CharField(max_length=3, choices=Type.choices, default=Type.INVOICE)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    buyer = models.ForeignKey(Party, null=True, blank=True, on_delete=models.PROTECT, related_name="invoices")  # empty for a B2C receipt
+    corrects = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT, related_name="corrections")
+    issue_date = models.DateField()
+    due_date = models.DateField(null=True, blank=True)
+    currency = models.CharField(max_length=3, default="NGN")
+    note = models.CharField(max_length=500, blank=True)
+    net_total = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    vat_total = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    payable_total = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    payment_status = models.CharField(max_length=12, choices=Payment.choices, default=Payment.UNPAID)
+    prepared_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-issue_date", "-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["workspace", "number"], name="invoice_number_unique_per_workspace"),
+            models.CheckConstraint(condition=~Q(number=""), name="invoice_has_a_number"),
+            # a credit or debit note always points to the invoice it corrects; an invoice never does
+            models.CheckConstraint(condition=Q(type_code="381", corrects__isnull=True) | (~Q(type_code="381") & Q(corrects__isnull=False)), name="invoice_correction_points_to_original"),
+            models.CheckConstraint(condition=Q(net_total__gte=0, vat_total__gte=0, payable_total__gte=0), name="invoice_totals_nonneg"),
+            models.CheckConstraint(condition=Q(due_date__isnull=True) | Q(due_date__gte=F("issue_date")), name="invoice_due_not_before_issue"),
+            # maker-checker, as on the sign-off
+            models.CheckConstraint(condition=Q(approved_by__isnull=True) | ~Q(approved_by=F("prepared_by")), name="invoice_approver_is_not_preparer"),
+        ]
+
+    @property
+    def is_sent(self):
+        return self.status in SENT_STATUSES
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            before = Invoice.objects.filter(pk=self.pk).first()
+            if before is not None and before.is_sent:
+                changed = {f.attname for f in self._meta.concrete_fields if getattr(before, f.attname) != getattr(self, f.attname)}
+                if changed - self.MUTABLE_AFTER_SENDING:
+                    raise PermissionError("This invoice has gone to NRS and can't be changed. Issue a credit or debit note instead.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        if Invoice.objects.filter(pk=self.pk, status__in=SENT_STATUSES).exists():
+            raise PermissionError("This invoice has gone to NRS and can't be deleted. Issue a credit note instead.")
+        return super().delete(*args, **kwargs)
+
+
+class InvoiceLine(models.Model):
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="lines")
+    position = models.PositiveSmallIntegerField(default=1)
+    item = models.ForeignKey(Item, null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    description = models.CharField(max_length=300)
+    code = models.CharField(max_length=20, blank=True)  # copied from the item, so a later catalogue change doesn't rewrite history
+    quantity = models.DecimalField(max_digits=20, decimal_places=6)
+    unit_price = models.DecimalField(max_digits=20, decimal_places=2)
+    discount = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+    vat_category = models.CharField(max_length=10, choices=VAT_CATEGORY_CHOICES, default="standard")
+    net_amount = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
+
+    class Meta:
+        ordering = ["position", "id"]
+        constraints = [
+            models.CheckConstraint(condition=Q(quantity__gt=0), name="line_quantity_positive"),
+            models.CheckConstraint(condition=Q(unit_price__gte=0, discount__gte=0, net_amount__gte=0), name="line_amounts_nonneg"),
+            models.CheckConstraint(condition=~Q(description=""), name="line_has_a_description"),
+        ]
+
+    def _guard(self):
+        if Invoice.objects.filter(pk=self.invoice_id, status__in=SENT_STATUSES).exists():
+            raise PermissionError("This invoice has gone to NRS and its lines can't be changed.")
+
+    def save(self, *args, **kwargs):
+        self._guard()
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        self._guard()
+        return super().delete(*args, **kwargs)
+
+
+class InvoicePayment(models.Model):
+    """Links an invoice to the bank credit that paid it, in full or in part. The service checks that a credit
+    is never applied for more than its amount; the database checks the rest."""
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="invoice_payments")
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="payments")
+    credit = models.ForeignKey(Transaction, on_delete=models.PROTECT, related_name="invoice_payments")
+    amount = models.DecimalField(max_digits=20, decimal_places=2)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(amount__gt=0), name="invoice_payment_positive"),
+            models.UniqueConstraint(fields=["invoice", "credit"], name="invoice_payment_once_per_credit"),
+        ]
+
+
+class EInvoiceRecord(models.Model):
+    """What came back from NRS, through the access point provider, for one invoice."""
+    invoice = models.OneToOneField(Invoice, on_delete=models.PROTECT, related_name="einvoice")
+    irn = models.CharField(max_length=60, unique=True)
+    provider = models.CharField(max_length=40)
+    csid = models.TextField(blank=True)       # NRS's cryptographic stamp
+    qr_data = models.TextField(blank=True)    # what the QR code on the invoice encodes
+    provider_ref = models.CharField(max_length=120, blank=True)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    stamped_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.JSONField(default=dict, blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=~Q(irn=""), name="einvoice_has_irn")]
+
+    def save(self, *args, **kwargs):
+        if self.pk is not None:
+            before = EInvoiceRecord.objects.filter(pk=self.pk).first()
+            if before and before.stamped_at and (before.irn, before.csid, before.qr_data) != (self.irn, self.csid, self.qr_data):
+                raise PermissionError("A stamped e-invoice record can't be changed.")
+        super().save(*args, **kwargs)
+
+
+class OutboxJob(models.Model):
+    """Work waiting to go to the access point provider. A job is retried until it succeeds or gives up;
+    its key (action + IRN) is unique, so a retry can never send the same thing twice."""
+    class Action(models.TextChoices):
+        VALIDATE = "validate", "Validate"
+        SUBMIT = "submit", "Sign and send"
+        UPDATE_PAYMENT = "update_payment", "Update payment status"
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Waiting"
+        DONE = "done", "Done"
+        FAILED = "failed", "Gave up"
+
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="outbox")
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="jobs")
+    action = models.CharField(max_length=16, choices=Action.choices)
+    key = models.CharField(max_length=120)
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.PENDING)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["id"]
+        indexes = [models.Index(fields=["status", "next_attempt_at"])]
+        constraints = [models.UniqueConstraint(fields=["action", "key"], name="outbox_job_key_unique")]
