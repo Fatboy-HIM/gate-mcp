@@ -31,7 +31,7 @@ describe("Review", () => {
     render(<Review ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
     expect(await screen.findByText("₦621,000")).toBeInTheDocument();
     expect(screen.getAllByText("8 Nov 2026").length).toBeGreaterThan(0);
-    expect(screen.getByText(/has no bank credit linked to it/)).toBeInTheDocument();
+    expect(screen.getByText(/has no bank payment linked to it/)).toBeInTheDocument();
     expect(screen.getByText(/3 items open, 1 blocking the pack/)).toBeInTheDocument();
   });
 

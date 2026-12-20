@@ -1,0 +1,67 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AddTransaction } from "./AddTransaction";
+
+const accounts = [{ id: 7, name: "GTBank", kind: "bank", opening_balance: "0.00", opening_as_of: null, archived: false, rows: 0 },
+                  { id: 8, name: "Bybit", kind: "exchange", opening_balance: "0.00", opening_as_of: null, archived: false, rows: 0 }];
+
+function mock() {
+  const posts: Record<string, string>[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
+    if (url.endsWith("/accounts/")) return new Response(JSON.stringify(accounts), { status: 200 });
+    posts.push(JSON.parse(String(init?.body)));
+    return new Response(JSON.stringify({ id: 1 }), { status: 201 });
+  }));
+  return posts;
+}
+afterEach(() => vi.unstubAllGlobals());
+
+describe("AddTransaction", () => {
+  it("records money going out as a negative naira amount, with commas typed the way people write them", async () => {
+    const posts = mock();
+    const toast = vi.fn();
+    render(<AddTransaction ws={1} role="owner" toast={toast} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByLabelText(/Money went out/));
+    expect(screen.queryByRole("option", { name: "Bybit" })).toBeNull(); // only bank accounts for money in and out
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "7");
+    await userEvent.type(screen.getByLabelText("Amount paid (₦)"), "180,000");
+    expect(screen.getByText("Reads as ₦180,000.00.")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Description"), "Shop rent, November");
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(posts[0]).toMatchObject({ account: "7", kind: "bank_out", fiat_amount: "-180000", description: "Shop rent, November" });
+    expect(posts[0]?.own_rate).toBeUndefined();
+    expect(toast).toHaveBeenCalled();
+  });
+
+  it("keeps the rate on the record beside a P2P sale, and explains the stablecoin price when it is left empty", async () => {
+    const posts = mock();
+    render(<AddTransaction ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByLabelText(/Sold crypto to a person/));
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "8");
+    await userEvent.type(screen.getByLabelText("Coin"), "usdt");
+    await userEvent.type(screen.getByLabelText("Coins sold"), "200");
+    await userEvent.type(screen.getByLabelText("Amount received (₦)"), "314000");
+    expect(screen.getByText(/Cee Ledger shows ₦1,570.00, your price per coin/)).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Type of coin"), "2");
+    await userEvent.type(screen.getByLabelText(/Rate on your record/), "1,575");
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(posts[0]).toMatchObject({ kind: "p2p_sale", asset: "USDT", units: "200", fiat_amount: "314000", category: "2", own_rate: "1575" });
+  });
+
+  it("does not send anything until the required fields are filled", async () => {
+    const posts = mock();
+    render(<AddTransaction ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByLabelText(/Money came in/));
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(screen.getByText("Choose the account.")).toBeInTheDocument();
+    expect(screen.getByText(/Enter the amount in naira/)).toBeInTheDocument();
+    expect(posts).toHaveLength(0);
+  });
+
+  it("tells an accountant that only the owner adds transactions", async () => {
+    mock();
+    render(<AddTransaction ws={1} role="accountant" toast={() => {}} onChanged={() => {}} />);
+    expect(await screen.findByText("Only the account owner adds transactions")).toBeInTheDocument();
+  });
+});

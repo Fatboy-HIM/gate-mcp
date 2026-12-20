@@ -72,8 +72,8 @@ export function Import({ ws, role, toast, onChanged }: { ws: number; role: "owne
     <div className="stack">
       <Card>
         <form className="stack" onSubmit={(e) => send(false, e)}>
-          <p className="label">Import a bank statement as a PDF, CSV or Excel file. Cee Ledger shows what it read before anything is saved, and skips lines you have already imported.</p>
-          <div className="row wrap">
+          <p className="label">Import a statement from your bank or a mobile wallet such as Opay or Moniepoint, as the PDF, CSV or Excel file it gives you. Cee Ledger shows what it read before anything is saved, and skips lines you have already imported. For a cash sale or anything not on a statement, use Add a transaction.</p>
+          <div className="form-grid">
             <Field label="Account">
               {(p) => (
                 <select {...p} className="field" value={account} onChange={(e) => { setAccount(e.target.value); setResult(null); }}>
@@ -85,19 +85,22 @@ export function Import({ ws, role, toast, onChanged }: { ws: number; role: "owne
             <Field label="Statement file" hint="PDF, CSV or Excel (.xlsx), up to 10 MB.">
               {(p) => <input {...p} ref={input} className="field" type="file" accept=".pdf,.csv,.xlsx,application/pdf,text/csv" onChange={(e) => { setFile(e.target.files?.[0] ?? null); setResult(null); setNeedPassword(false); setErr(null); }} />}
             </Field>
+            {needPassword && <Field label="PDF password" hint="Banks often use your account number or date of birth. The password is used once to open the file and is not stored.">{(p) => <input {...p} className="field" type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>}
+            <Field label="Date order" hint="Leave on automatic unless the preview shows dates swapped.">
+              {(p) => (
+                <select {...p} className="field" value={order} onChange={(e) => setOrder(e.target.value)}>
+                  <option value="">Automatic (day first)</option>
+                  <option value="dmy">Day, month, year</option>
+                  <option value="mdy">Month, day, year</option>
+                </select>
+              )}
+            </Field>
           </div>
-          {needPassword && <Field label="PDF password" hint="Banks often use your account number or date of birth. The password is used once to open the file and is not stored.">{(p) => <input {...p} className="field" type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>}
-          <Field label="Date order" hint="Leave on automatic unless the preview shows dates swapped.">
-            {(p) => (
-              <select {...p} className="field" value={order} onChange={(e) => setOrder(e.target.value)}>
-                <option value="">Automatic (day first)</option>
-                <option value="dmy">Day, month, year</option>
-                <option value="mdy">Month, day, year</option>
-              </select>
-            )}
-          </Field>
           {err && <Callout tone="danger" role="alert">{err}</Callout>}
-          <div><button className="btn gold" type="submit" disabled={busy || !file || !account}>{busy && !saved ? "Reading…" : "Read the statement"}</button></div>
+          <div className="row form-actions">
+            <button className="btn gold" type="submit" disabled={busy || !file || !account}>{busy && !saved ? "Reading…" : "Read the statement"}</button>
+            {!busy && (!file || !account) && <span className="label">Choose {!account && !file ? "an account and a file" : !account ? "an account" : "a file"} first.</span>}
+          </div>
         </form>
       </Card>
 

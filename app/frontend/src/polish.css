@@ -1,0 +1,101 @@
+/* ── Overhaul, 20 Dec 2026: every kind of user, two exchange rates, phone layouts ──
+   Uses only the tokens in styles.css. Standards behind the choices:
+   * WCAG 2.2 AA: 1.4.3 contrast (every text colour here is at least 4.5:1 on its background), 1.4.10 reflow (no sideways
+     scrolling at 320 CSS px: wide tables become stacked rows), 2.4.11 focus not obscured, 2.5.8 target size (24 px minimum;
+     we use 44 px on touch screens, the size Apple's Human Interface Guidelines ask for).
+   * Single-column forms with labels above fields and field widths that match the answer (Baymard Institute form research). */
+
+/* The rail's black runs the full height of the page, however long the page is. */
+@media (min-width: 821px) {
+  .shell { background: linear-gradient(to right, var(--ink) 0 224px, transparent 224px); }
+  .rail-page, .menu-btn { display: none; }
+}
+.rail-top { display: contents; }
+
+/* Small headings inside cards and sections. */
+.h-small { font: 600 var(--step-1)/1.3 var(--font-display); margin: 0 0 var(--s-2); }
+
+/* Readable form widths: a stacked form never stretches a field across a wide screen. */
+form.stack > .field-group, form.stack > .row > .field-group { max-width: 34rem; }
+.form-page { max-width: 920px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: var(--s-4) var(--s-5); align-items: start; }
+.form-actions { padding-top: var(--s-2); border-top: 1px solid var(--line); }
+
+/* "What happened?" choice cards. */
+fieldset.choice-grid { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--s-4) var(--s-5); min-width: 0; }
+fieldset.choice-grid > legend { grid-column: 1 / -1; padding: 0; float: left; width: 100%; }
+fieldset.choice-grid > .error { grid-column: 1 / -1; color: var(--bad); font-weight: 600; font-size: var(--step--1); margin: 0; }
+.choice-group { display: grid; gap: var(--s-2); align-content: start; }
+.nav-label-dark { color: var(--muted); font-size: 11.5px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; margin: 0; }
+.choice b { font-weight: 600; }
+
+/* Two rates explained side by side. */
+.rate-pair { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--s-3) var(--s-5); }
+.rate-pair > div { display: grid; gap: var(--s-2); align-content: start; }
+.rate-pair dt { margin: 0; }
+.rate-pair dd { margin: 0; color: var(--muted); font-size: var(--step--1); line-height: 1.55; max-width: 62ch; }
+.two-rates { display: grid; gap: var(--s-3); justify-items: start; }
+.rate-gap-total { margin: 0; padding: var(--s-3) var(--s-4); background: var(--gold-soft); border-radius: var(--r-s); color: #4d3500; font-size: var(--step--1); max-width: none; }
+.callout-list { margin: var(--s-1) 0 0; padding-left: 18px; font-size: var(--step--1); display: grid; gap: 2px; }
+
+/* Overview: the other places, as cards with a sentence each rather than bare links. */
+.quick-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--s-3); }
+.quick-link { display: grid; gap: 4px; padding: var(--s-4); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); color: var(--text); text-decoration: none; transition: border-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out); }
+.quick-link b { font-weight: 650; color: var(--gold-text); text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+.quick-link span { color: var(--muted); font-size: var(--step--1); line-height: 1.45; }
+.quick-link:hover { border-color: var(--line-strong); box-shadow: var(--shadow-1); }
+
+/* Figures line up on the decimal point and never break across lines. */
+td.r.num, th.r { white-space: nowrap; }
+td.r .label { white-space: normal; }
+
+/* Touch screens: every control at least 44 px tall. */
+@media (pointer: coarse) {
+  .btn, .btn.sm, .field, .seg button, .tab { min-height: 44px; }
+  .choice { min-height: 48px; }
+}
+
+/* ── phones and narrow windows ── */
+@media (max-width: 820px) {
+  /* A top bar with the brand, the page name and a Menu button; the full menu opens underneath it. */
+  .rail { -webkit-mask-image: none; mask-image: none; position: sticky; top: 0; z-index: 40; flex-direction: column; align-items: stretch; padding: 0; gap: 0; overflow: visible; }
+  .rail-top { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) var(--s-3); min-height: 56px; }
+  .rail .brand { margin: 0; padding: 6px 8px; }
+  .rail .brand div { display: none; }
+  .rail-page { color: #fff; font-weight: 600; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-btn { display: inline-flex; align-items: center; gap: var(--s-2); min-height: 44px; padding: 0 var(--s-3); border: 1px solid #4a4e55; border-radius: var(--r-s); background: transparent; color: #fff; font-weight: 600; cursor: pointer; }
+  .menu-btn:hover { background: var(--ink-3); }
+  .menu-btn:focus-visible { outline: 2px solid var(--gold-line); outline-offset: 2px; }
+  .menu-icon, .menu-icon::before, .menu-icon::after { display: block; width: 16px; height: 2px; background: currentColor; border-radius: 1px; position: relative; }
+  .menu-icon::before, .menu-icon::after { content: ""; position: absolute; left: 0; }
+  .menu-icon::before { top: -5px; } .menu-icon::after { top: 5px; }
+  .menu-btn[aria-expanded="true"] .menu-icon { background: transparent; }
+  .menu-btn[aria-expanded="true"] .menu-icon::before { top: 0; transform: rotate(45deg); }
+  .menu-btn[aria-expanded="true"] .menu-icon::after { top: 0; transform: rotate(-45deg); }
+  .rail nav, .rail .rail-foot { display: none; }
+  .rail.open nav { display: grid; gap: var(--s-4); padding: var(--s-2) var(--s-3) var(--s-3); border-top: 1px solid var(--ink-3); max-height: calc(100vh - 140px); overflow-y: auto; }
+  .rail.open .nav-group { display: grid; }
+  .rail.open .nav-label { display: block; }
+  .rail.open a { min-height: 44px; white-space: normal; }
+  .rail.open a[aria-current="page"]::before { left: -12px; right: auto; top: 10px; bottom: 10px; width: 3px; height: auto; }
+  .rail.open .rail-foot { display: flex; margin: 0; padding: var(--s-3); border-top: 1px solid var(--ink-3); border-left: 0; }
+  .rail.open .rail-foot .who { display: grid; }
+  .top h1 { font-size: var(--step-2); }
+  .page-head .actions, .top .actions { width: 100%; }
+}
+
+/* Wide tables become one card per row on a phone, each figure under its own label (WCAG 1.4.10 reflow). */
+@media (max-width: 640px) {
+  table.stackable thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.stackable, table.stackable tbody, table.stackable tr, table.stackable td { display: block; width: 100%; }
+  table.stackable tr { padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--line); }
+  table.stackable tbody tr:last-child { border-bottom: 0; }
+  table.stackable td { border: 0; padding: 4px 0; display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-4); text-align: right; white-space: normal; }
+  table.stackable td::before { content: attr(data-label); color: var(--muted); font-size: var(--step--1); font-weight: 500; text-align: left; flex: none; max-width: 48%; }
+  table.stackable td > * { min-width: 0; }
+  table.stackable td:first-child { display: block; text-align: left; padding-bottom: var(--s-2); margin-bottom: 2px; border-bottom: 1px dashed var(--line); font-size: var(--step-0); }
+  table.stackable td:first-child::before { display: none; }
+  .tablewrap.sticky-first table.stackable td:first-child { position: static; box-shadow: none; white-space: normal; }
+  .tablewrap:has(table.stackable) { overflow: visible; }
+}
+.two-rates > .rate-pair, .two-rates > .rate-gap-total { justify-self: stretch; }

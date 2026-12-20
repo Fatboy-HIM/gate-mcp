@@ -44,7 +44,7 @@ describe("App shell", () => {
     render(<App />);
     expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
     const links = (await screen.findAllByRole("link")).map((a) => a.textContent);
-    const order = ["Overview", "Import statement", "Review queue", "Balance proof", "Sign-off"].map((l) => links.findIndex((t) => t === l));
+    const order = ["Overview", "Import a statement", "Add a transaction", "Review queue", "Balance proof", "Sign-off"].map((l) => links.findIndex((t) => t === l));
     expect(order.every((i, n) => i >= 0 && (n === 0 || i > order[n - 1]!))).toBe(true);
     expect(await screen.findByRole("heading", { level: 2, name: "Bring in your bank statements" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add a bank account" })).toHaveAttribute("href", "#settings");

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api } from "./api";
 import type { AccountantOverview } from "./types";
-import { Callout, Card, Chip, Empty, formatDateTime, LoadError, Loading, message, plural, useLoad } from "./ui";
+import { Callout, Card, Chip, Empty, formatDateTime, LoadError, Loading, message, plural, rulesLabel, useLoad } from "./ui";
 
 interface Props {
   ws: number;
@@ -82,7 +82,7 @@ export function Accountant({ ws, toast, onChanged }: Props) {
           <p className="label">
             {rules.reviewed ? `Confirmed by ${rules.by}, ${formatDateTime(rules.at!)}.` : "You must confirm that the rules below suit this client before you can approve a pack."}
           </p>
-          <p className="label">Rule set: {rules.rulepack}</p>
+          <p className="label">Rule set: {rulesLabel(rules.rulepack)} ({rules.rulepack})</p>
           {!rules.reviewed && <button className="btn sm gold" onClick={confirmRules} disabled={busy}>Confirm the rules</button>}
         </Card>
 

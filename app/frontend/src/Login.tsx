@@ -57,7 +57,7 @@ export function Login({ onDone, notice }: { onDone: () => void; notice?: string 
         <img src="/ceetrine-logo-full.png" alt="Ceetrine" width={132} height={65} />
         <div>
           <h1>Sign in to Cee Ledger</h1>
-          <p className="label">Crypto bookkeeping and tax records for you and your accountant.</p>
+          <p className="label">Clear books and tax records for individuals, freelancers and businesses, ready for your accountant.</p>
         </div>
         {notice && <Callout tone="info" title="Signed out" role="status">{notice}</Callout>}
         {step === "password" ? (

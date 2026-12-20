@@ -181,7 +181,7 @@ class TransactionIn(serializers.ModelSerializer):
     class Meta:
         model = Transaction
         fields = ["account", "occurred_on", "kind", "description", "reference", "asset", "units", "fiat_amount", "usd_amount",
-                  "fee_usd", "counter_asset", "counter_units", "category", "label", "source", "source_ref"]
+                  "fee_usd", "counter_asset", "counter_units", "category", "label", "source", "source_ref", "own_rate"]
 
 
 @api_view(["GET", "POST"])
@@ -264,6 +264,12 @@ def sale_credits(request, pk, tx):
 def gains(request, pk):
     ws, _ = member(request, pk)
     return Response(services.gains_report(ws))
+
+
+@api_view(["GET"])
+def rates(request, pk):
+    ws, _ = member(request, pk)
+    return Response(services.workspace_rates(ws))
 
 
 @api_view(["GET"])
