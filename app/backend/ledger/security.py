@@ -53,6 +53,22 @@ def log_event(request, user, kind, username=None):
     SecurityEvent.objects.create(user=user, username=username or (user.get_username() if user else ""), kind=kind, ip=ip, agent=agent)
 
 
+def notify_new_device(request, user):
+    """Email the account holder when a sign-in comes from a browser they have not used before (ASVS 6.3.5). The first
+    sign-in ever is not a surprise, so it sends nothing. A mail failure never blocks sign-in."""
+    agent = request.META.get("HTTP_USER_AGENT", "")[:160]
+    seen = SecurityEvent.objects.filter(user=user, kind="login_ok")
+    if not user.email or not seen.exists() or seen.filter(agent=agent).exists():
+        return
+    try:
+        send_mail("New sign-in to Cee Ledger",
+                  "Your account was just signed in from a browser or device we have not seen before.\n\nDevice: %s\nAddress: %s\n\n"
+                  "If this was you, no action is needed. If not, sign in, change your password and use \"Sign out all other devices\" in Security."
+                  % (agent or "unknown", client_ip(request)), None, [user.email], fail_silently=True)
+    except Exception:
+        pass
+
+
 # ── contact details ──
 def normalise_email(raw):
     email = str(raw or "").strip().lower()

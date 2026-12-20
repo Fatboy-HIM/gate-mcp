@@ -6,6 +6,7 @@ Sign-in is two steps when a person has an authenticator app:
 The first step does not sign anyone in when a second factor is on. It only remembers, in the session,
 that the password was right, for five minutes.
 """
+import hashlib
 import json
 import time
 
@@ -51,6 +52,9 @@ def _body(request):
 def _complete(request, user):
     login(request, user)  # also issues a new session key
     request.session["last_seen"] = request.session["login_at"] = int(time.time())
+    request.session["agent"] = request.META.get("HTTP_USER_AGENT", "")[:160]
+    request.session["ip"] = client_ip(request)
+    security.notify_new_device(request, user)
     security.mark_fresh(request)
     cache.delete("fails:" + user.get_username().lower())
     security.log_event(request, user, "login_ok")
@@ -145,17 +149,69 @@ def change_password(request):
     return Response({"ok": True})
 
 
+def _sid(key):
+    """A public handle for a session: the key itself is the credential and is never sent to anyone."""
+    return hashlib.sha256(key.encode()).hexdigest()[:16]
+
+
+def _user_sessions(user):
+    for sess in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
+        data = sess.get_decoded()
+        if data.get("_auth_user_id") == str(user.pk):
+            yield sess, data
+
+
+@api_view(["GET"])
+def list_sessions(request):
+    """Where this account is signed in (ASVS 7.5.2)."""
+    mine = request.session.session_key
+    rows = [{"id": _sid(s.session_key), "current": s.session_key == mine, "device": d.get("agent", ""), "ip": d.get("ip", ""),
+             "signed_in_at": d.get("login_at"), "last_seen": d.get("last_seen")} for s, d in _user_sessions(request.user)]
+    return Response(sorted(rows, key=lambda r: -(r["last_seen"] or 0)))
+
+
+@api_view(["POST"])
+@handled
+def end_session(request, sid):
+    security.require_fresh(request)
+    for s, _ in _user_sessions(request.user):
+        if _sid(s.session_key) == sid:
+            if s.session_key == request.session.session_key:
+                raise Refused("That is this device. Use sign out instead.", "invalid")
+            s.delete()
+            security.log_event(request, request.user, "other_sessions_ended")
+            return Response({"ended": 1})
+    raise Refused("That sign-in is already over.", "not_found")
+
+
 @api_view(["POST"])
 @handled
 def end_other_sessions(request):
     """Sign this account out of every other browser and device (OWASP ASVS 7.5.2, 7.4.3). Needs a recent password check."""
     security.require_fresh(request)
     mine, ended = request.session.session_key, 0
-    for sess in Session.objects.filter(expire_date__gt=timezone.now()).iterator():
-        if sess.session_key != mine and sess.get_decoded().get("_auth_user_id") == str(request.user.pk):
+    for sess, _ in list(_user_sessions(request.user)):
+        if sess.session_key != mine:
             sess.delete()
             ended += 1
     security.log_event(request, request.user, "other_sessions_ended")
+    return Response({"ended": ended})
+
+
+@api_view(["POST"])
+@handled
+def staff_end_sessions(request, uid):
+    """Staff can end every session of one user, for a lost device or a leaver (ASVS 7.4.5). Needs a fresh password check."""
+    security.require_staff(request, "end another person's sessions")
+    security.require_fresh(request)
+    target = get_user_model().objects.filter(pk=uid).first()
+    if target is None:
+        raise Refused("No such user.", "not_found")
+    ended = 0
+    for sess, _ in list(_user_sessions(target)):
+        sess.delete()
+        ended += 1
+    security.log_event(request, target, "sessions_ended_by_staff")
     return Response({"ended": ended})
 
 

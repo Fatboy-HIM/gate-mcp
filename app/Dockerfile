@@ -13,6 +13,8 @@ COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 COPY --from=web /web/dist ./web_dist
-RUN mkdir -p staticfiles
+RUN mkdir -p staticfiles && useradd --system --no-create-home --uid 10001 app && chown -R app /app && chmod +x start.sh
+# the web process never needs root
+USER app
 EXPOSE 8000
 CMD ["./start.sh"]

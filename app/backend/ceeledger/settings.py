@@ -116,6 +116,9 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
 
+if os.environ.get("CEELEDGER_BREACHED_PASSWORD_CHECK", "1" if PROD else "0") == "1":
+    AUTH_PASSWORD_VALIDATORS.append({"NAME": "ledger.validators.BreachedPasswordValidator"})  # k-anonymity range lookup; fails open
+
 LANGUAGE_CODE = "en-gb"
 TIME_ZONE = "Africa/Lagos"  # dates are read in Lagos time
 USE_I18N = True

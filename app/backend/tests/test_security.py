@@ -607,3 +607,69 @@ def test_sign_out_other_sessions_keeps_this_one_and_needs_a_fresh_password_check
     assert post(c, "auth/sessions/end-others/").json() == {"ended": 1}
     assert other.get("/api/auth/me/").status_code in (401, 403)
     assert c.get("/api/auth/me/").status_code == 200
+
+
+# ── Second hardening round: breached passwords, session list, staff session end, new-device email ──
+def test_breached_password_check_uses_only_a_hash_prefix_and_fails_open():
+    import hashlib
+    from ledger.validators import pwned_count
+    h = hashlib.sha1(b"hunter2hunter2hunter2").hexdigest().upper()
+    seen = []
+    def fake(prefix):
+        seen.append(prefix)
+        return "0000000000000000000000000000000000A:3\r\n%s:42\r\n" % h[5:]
+    assert pwned_count("hunter2hunter2hunter2", fake) == 42
+    assert seen == [h[:5]] and len(seen[0]) == 5          # nothing but five hex characters left the server
+    assert pwned_count("a-different-long-passphrase", lambda p: "ABC:1\r\n") == 0
+
+    def down(prefix):
+        raise OSError("no network")
+    assert pwned_count("anything at all really", down) == 0  # the service being down never blocks a password change
+
+
+def test_breached_validator_rejects(monkeypatch):
+    from django.core.exceptions import ValidationError
+    from ledger import validators
+    monkeypatch.setattr(validators, "pwned_count", lambda pw, fetch=None: 7)
+    with pytest.raises(ValidationError):
+        validators.BreachedPasswordValidator().validate("whatever-long-enough-1")
+
+
+def test_session_list_and_end_one(users):
+    other = signed_in(users[0])
+    c = Client()
+    login(c)
+    rows = c.get("/api/auth/sessions/").json()
+    assert len(rows) == 2 and sum(r["current"] for r in rows) == 1
+    assert all("session_key" not in r and len(r["id"]) == 16 for r in rows)  # a handle, never the credential
+    target = next(r for r in rows if not r["current"])
+    mine = next(r for r in rows if r["current"])
+    assert post(c, "auth/sessions/%s/end/" % mine["id"]).status_code == 400   # use sign out for this device
+    assert post(c, "auth/sessions/%s/end/" % target["id"]).json() == {"ended": 1}
+    assert post(c, "auth/sessions/%s/end/" % target["id"]).status_code == 400  # already over
+    assert other.get("/api/auth/me/").status_code in (401, 403)
+
+
+def test_staff_can_end_a_users_sessions_but_others_cannot(users):
+    victim = signed_in(users[1])
+    c = Client()
+    login(c)
+    assert post(c, "staff/users/%d/end-sessions/" % users[1].pk).status_code == 403  # not staff
+    users[0].is_staff = True
+    users[0].save()
+    r = post(c, "staff/users/%d/end-sessions/" % users[1].pk)
+    assert r.status_code == 200 and r.json() == {"ended": 1}
+    assert victim.get("/api/auth/me/").status_code in (401, 403)
+
+
+def test_new_device_sign_in_sends_an_email_but_the_first_and_a_known_one_do_not(users, settings):
+    users[0].email = "jessie@example.com"
+    users[0].save()
+    mail.outbox.clear()
+    c = Client(HTTP_USER_AGENT="Browser-A")
+    login(c)
+    assert not [m for m in mail.outbox if "New sign-in" in m.subject]        # first sign-in ever
+    Client(HTTP_USER_AGENT="Browser-A").post("/api/auth/login/", {"username": "jessie", "password": PW}, **JSON)
+    assert not [m for m in mail.outbox if "New sign-in" in m.subject]        # same browser again
+    Client(HTTP_USER_AGENT="Browser-B").post("/api/auth/login/", {"username": "jessie", "password": PW}, **JSON)
+    assert len([m for m in mail.outbox if "New sign-in" in m.subject]) == 1  # a new one
