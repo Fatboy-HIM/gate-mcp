@@ -110,7 +110,8 @@ export function Gains({ ws }: { ws: number }) {
         {withOwn.length > 0 && (
           <p className="rate-gap-total">
             Across {plural(withOwn.length, "sale")} with your own rate, you received <b className="num">{gapWords(gapTotal)}</b> than the official rate would give.
-            Accountants call this an <i>exchange difference</i>: money made or lost only because your rate differed from the official one.
+            On a coin sold for naira, this gap is not a separate exchange gain or loss: it is already part of that sale's gain or loss in your accounts, and it never changes the tax.
+            The term <i>exchange difference</i> applies only when dollars held in an account are converted to naira.
           </p>
         )}
         <a className="btn ghost sm" href="#rates">See every rate your books use</a>

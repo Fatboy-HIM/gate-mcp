@@ -25,6 +25,10 @@ describe("Gains", () => {
     expect(within(row).getByText("Trade price")).toBeInTheDocument();
     expect(within(row).getByText("+₦15,800 vs official")).toBeInTheDocument();
     expect(screen.getByText("₦15,800.00 more")).toBeInTheDocument();
+    // IFRIC, June 2019: a coin is not a foreign-currency item, so the gap on a coin sale is part of its gain, not an exchange difference
+    const note = screen.getByText("₦15,800.00 more").closest("p")!;
+    expect(note.textContent).toContain("already part of that sale's gain or loss");
+    expect(note.textContent).not.toMatch(/Accountants call this an exchange difference/);
   });
 
   it("explains, rather than shows empty tables, when the books have no crypto", async () => {
