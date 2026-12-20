@@ -2,6 +2,7 @@ from django.urls import path
 
 from . import views as v
 from . import views_more as m
+from . import views_compliance as c
 from . import views_security as s
 
 urlpatterns = [
@@ -45,6 +46,14 @@ urlpatterns = [
     path("rates/summary/", m.rates_summary),
     path("privacy/requests/", m.data_requests),
     path("health/", m.health),
+    # staff tools for the company's data protection duties
+    path("staff/breaches/", c.breaches),
+    path("staff/breaches/<int:bid>/", c.breach_detail),
+    path("staff/data-requests/", c.data_requests),
+    path("staff/data-requests/<int:rid>/reply/", c.data_request_reply),
+    path("staff/data-requests/<int:rid>/erase/", c.data_request_erase),
+    path("staff/retention/", c.retention_report),
+    path("staff/workspaces/<int:pk>/legal-hold/", c.legal_hold),
     # account security
     path("security/", s.security_status),
     path("security/email/", s.email_send),

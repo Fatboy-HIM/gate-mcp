@@ -14,6 +14,7 @@ def _no_gate(settings):
     """The setup gate (verified email, 2FA) has its own tests; every other test signs in directly."""
     settings.SECURITY_GATE = False
     settings.SMS_BACKEND = "memory"
+    settings.REQUIRE_MFA_FOR_STAFF = False  # staff two-factor has its own test
     from django.core.cache import cache
     cache.clear()  # throttle counters must not leak from one test to the next
 

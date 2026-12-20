@@ -18,7 +18,7 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
 from . import audit, security, services, statements
-from .models import Account, Membership, NafemRate, Transaction, Workspace
+from .models import Account, Membership, NafemRate, RateChange, Transaction, Workspace
 
 STATUS = {"role": 403, "reauth": 403, "locked": 409, "stale": 409, "same_person": 409, "blocked": 409, "already_linked": 409, "not_prepared": 409,
           "rules": 409, "difference": 409, "not_approved": 409, "already_on": 409, "not_started": 409, "not_on": 409, "required": 409,
@@ -357,13 +357,19 @@ def audit_log(request, pk):
 @api_view(["POST"])
 @handled
 def import_rates(request):
-    if not request.user.is_staff:
-        raise PermissionDenied("Only staff can load the NAFEM table.")
-    rows = request.data.get("rates")
+    """Load NAFEM rates (staff only). Rates feed every workspace's tax figures, so: a fresh password check, a
+    record of every value added or changed (RateChange), and no change to a rate on a day that a locked, approved
+    filing pack already relies on. The books must keep showing the figures that were approved (Nigeria Tax
+    Administration Act 2025, s.31)."""
+    security.require_staff(request, "load the NAFEM table")
+    security.require_fresh(request)
+    rows = request.data.get("rates") if isinstance(request.data, dict) else None
     if not isinstance(rows, list) or not rows or len(rows) > 5000:
         raise services.Refused("Send rates as a list of up to 5000 rows.", "invalid")
-    made = 0
+    clean = {}
     for r in rows:
+        if not isinstance(r, dict):
+            raise services.Refused("Each row must be an object with 'on' and 'naira_per_usd'.", "invalid")
         try:
             on = date.fromisoformat(str(r.get("on")))
         except (ValueError, AttributeError):
@@ -371,10 +377,26 @@ def import_rates(request):
         v = dec_field(r, "naira_per_usd")
         if v <= 0:
             raise services.Refused("Rates must be positive.", "invalid")
-        NafemRate.objects.update_or_create(on=on, defaults={"naira_per_usd": v, "source": str(r.get("source", "unspecified"))[:120],
-                                                            "is_substitute": bool(r.get("is_substitute", False))})
-        made += 1
-    return Response({"loaded": made})
+        sub = r.get("is_substitute", False)
+        clean[on] = (v, str(r.get("source", "unspecified"))[:120] or "unspecified", _truth(sub, "is_substitute"))
+    existing = {x.on: x for x in NafemRate.objects.filter(on__in=list(clean))}
+    changing = [on for on, (v, src, sub) in clean.items()
+                if on in existing and (existing[on].naira_per_usd != v or existing[on].source != src or existing[on].is_substitute != sub)]
+    locked_days = sorted(set(Transaction.objects.filter(occurred_on__in=changing, workspace__signoff__locked=True)
+                             .values_list("occurred_on", flat=True)))
+    if locked_days:
+        raise services.Refused("These days are used by an approved, locked filing pack, so their rates cannot change: %s. "
+                               "Reopen the pack first, or add a corrected rate as a separate note." % ", ".join(d.isoformat() for d in locked_days[:10]), "locked")
+    with transaction.atomic():
+        for on, (v, src, sub) in clean.items():
+            old = existing.get(on)
+            if old is not None and on not in changing:
+                continue
+            NafemRate.objects.update_or_create(on=on, defaults={"naira_per_usd": v, "source": src, "is_substitute": sub})
+            RateChange.objects.create(on=on, old_rate=old.naira_per_usd if old else None, new_rate=v,
+                                      old_source=old.source if old else "", new_source=src,
+                                      by=request.user, by_username=request.user.get_username())
+    return Response({"loaded": len(clean), "changed": len(changing), "unchanged": sum(1 for on in clean if on in existing and on not in changing)})
 
 
 def _flag(v):
