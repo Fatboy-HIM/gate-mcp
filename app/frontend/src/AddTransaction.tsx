@@ -18,7 +18,7 @@ export const KINDS: KindDef[] = [
   { k: "sale", l: "Sold crypto on an exchange", hint: "The exchange paid you naira for coins.", group: "crypto", accounts: ["exchange", "wallet"] },
   { k: "p2p_sale", l: "Sold crypto to a person (P2P)", hint: "A buyer sent naira to your bank and you released the coins.", group: "crypto", accounts: ["exchange", "wallet"] },
   { k: "swap", l: "Swapped one coin for another", hint: "No naira changed hands. The swap counts as a sale at its dollar value.", group: "crypto", accounts: ["exchange", "wallet"] },
-  { k: "reward", l: "Received a reward", hint: "Staking, mining or an airdrop. Its dollar value on the day is income.", group: "crypto", accounts: ["exchange", "wallet"] },
+  { k: "reward", l: "Received a reward", hint: "Staking, mining, DeFi yield or an airdrop. Its value on the day it became yours is income.", group: "crypto", accounts: ["exchange", "wallet"] },
 ];
 
 // NRS Circular 2026/21 para 5.0. Category 6 (sovereign digital currency such as eNaira) is treated as fiat, so it is not offered.
@@ -29,6 +29,9 @@ const CATEGORIES = [
   { v: "4", l: "Utility or governance token" },
   { v: "5", l: "NFT" },
 ];
+
+/** Kinds a person can make directly with someone else, with no platform in between (NRS Circular 2026/21 para 8.2, Category C). */
+export const OFF_PLATFORM_KINDS: TxKind[] = ["buy", "p2p_sale", "swap"];
 
 const AMOUNT = /^\d{1,15}(\.\d{1,2})?$/;
 const QTY = /^\d{1,26}(\.\d{1,12})?$/;
@@ -52,6 +55,8 @@ export function AddTransaction({ ws, role, toast, onChanged }: { ws: number; rol
   const [rate, setRate] = useState("");
   const [description, setDescription] = useState("");
   const [reference, setReference] = useState("");
+  const [offPlatform, setOffPlatform] = useState(false);
+  const [noMarket, setNoMarket] = useState(false);
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -68,7 +73,8 @@ export function AddTransaction({ ws, role, toast, onChanged }: { ws: number; rol
 
   const money = def?.group === "money";
   const needsNaira = kind === "bank_in" || kind === "bank_out" || kind === "sale" || kind === "p2p_sale";
-  const needsUsd = kind === "swap" || kind === "reward";
+  const needsUsd = kind === "swap" || (kind === "reward" && !noMarket);
+  const canBeOffPlatform = kind !== "" && OFF_PLATFORM_KINDS.includes(kind);
   const errors: Record<string, string | null> = {
     kind: kind ? null : "Choose what happened.",
     account: account ? null : "Choose the account.",
@@ -100,12 +106,15 @@ export function AddTransaction({ ws, role, toast, onChanged }: { ws: number; rol
     if (clean(usdValue) && (needsUsd || def.k === "buy")) body.usd_amount = clean(usdValue);
     if (def.k === "swap") { body.counter_asset = counterAsset.trim().toUpperCase(); body.counter_units = clean(counterUnits); }
     if (clean(rate)) body.own_rate = clean(rate);
+    const extra: Record<string, boolean> = {};
+    if (canBeOffPlatform && offPlatform) extra.off_platform = true;
+    if (def.k === "reward" && noMarket) extra.no_market_value = true;
     setBusy(true);
     try {
-      await api.post(`/workspaces/${ws}/transactions/`, body);
+      await api.post(`/workspaces/${ws}/transactions/`, { ...body, ...extra });
       toast(`Saved: ${def.l.toLowerCase()} on ${on}.`);
       onChanged();
-      setAmount(""); setUsdValue(""); setUnits(""); setCounterUnits(""); setRate(""); setDescription(""); setReference(""); setTried(false);
+      setAmount(""); setUsdValue(""); setUnits(""); setCounterUnits(""); setRate(""); setDescription(""); setReference(""); setOffPlatform(false); setNoMarket(false); setTried(false);
     } catch (x) {
       setErr(message(x));
     } finally {
@@ -129,7 +138,7 @@ export function AddTransaction({ ws, role, toast, onChanged }: { ws: number; rol
                 <p className="nav-label-dark">{g === "money" ? "Money in and out" : "Crypto"}</p>
                 {KINDS.filter((k) => k.group === g).map((k) => (
                   <label key={k.k} className={"choice" + (kind === k.k ? " on" : "")}>
-                    <input type="radio" name="kind" value={k.k} checked={kind === k.k} onChange={() => { setKind(k.k); setAccount(""); }} />
+                    <input type="radio" name="kind" value={k.k} checked={kind === k.k} onChange={() => { setKind(k.k); setAccount(""); setOffPlatform(false); setNoMarket(false); }} />
                     <span className="choice-main"><b>{k.l}</b><span className="choice-meta">{k.hint}</span></span>
                   </label>
                 ))}
@@ -150,7 +159,8 @@ export function AddTransaction({ ws, role, toast, onChanged }: { ws: number; rol
                   </select>
                 )}
               </Field>
-              <Field label="Date" error={show("on")}>
+              <Field label={kind === "reward" ? "Date it became yours" : "Date"} error={show("on")}
+                hint={kind === "reward" ? "The day you could move or sell it. For a reward held in a staking lock, that is the day it was released to you." : undefined}>
                 {(p) => <input {...p} className="field num" type="date" max={today()} value={on} onChange={(e) => setOn(e.target.value)} />}
               </Field>
               {!money && (
@@ -184,6 +194,24 @@ export function AddTransaction({ ws, role, toast, onChanged }: { ws: number; rol
                 <Field label={kind === "reward" ? "Dollar value on the day ($)" : kind === "swap" ? "Dollar value of what you received ($)" : "Dollar value, if paid in dollars ($)"} error={show("usd")}>
                   {(p) => <input {...p} className="field num" inputMode="decimal" value={usdValue} onChange={(e) => setUsdValue(e.target.value)} />}
                 </Field>
+              )}
+              {kind === "reward" && (
+                <label className="check-row">
+                  <input type="checkbox" checked={noMarket} onChange={(e) => { setNoMarket(e.target.checked); if (e.target.checked) setUsdValue(""); }} />
+                  <span><b>It had no market price that day</b><span className="label">
+                    Only when nobody was trading it and it could not be redeemed. Nothing is taxed now, and the whole amount is taxed when you sell.
+                    Keep a note of how you checked, for six years (NRS Circular 2026/21, para 9.6).
+                  </span></span>
+                </label>
+              )}
+              {canBeOffPlatform && (
+                <label className="check-row">
+                  <input type="checkbox" checked={offPlatform} onChange={(e) => setOffPlatform(e.target.checked)} />
+                  <span><b>Made directly with a person, with no platform in between</b><span className="label">
+                    For example wallet to wallet, through a chat app, or in person. No platform takes tax on these, so you declare them yourself on your annual return
+                    (NRS Circular 2026/21, para 8.2). Leave it unticked for a trade on an exchange's P2P market.
+                  </span></span>
+                </label>
               )}
               {(kind === "sale" || kind === "p2p_sale" || kind === "swap") && (
                 <Field label="Type of coin" hint="From NRS Circular 2026/21. It decides whether 1% withholding applies.">

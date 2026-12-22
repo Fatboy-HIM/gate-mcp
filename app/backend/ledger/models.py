@@ -167,6 +167,9 @@ class Account(models.Model):
 
 
 NEEDS_UNITS = ["buy", "sale", "p2p_sale", "swap", "reward"]
+OFF_PLATFORM_KINDS = ["buy", "p2p_sale", "swap"]  # "sale" means sold on an exchange, so it is never off-platform
+OFF_PLATFORM_ERROR = "Only a purchase, a P2P sale or a swap can be marked as made directly with a person."
+NO_MARKET_VALUE_ERROR = "Only a reward with no dollar value can be marked as having no market price."
 
 
 class Transaction(models.Model):
@@ -195,6 +198,14 @@ class Transaction(models.Model):
     # beside the official rate, and the gap between them is reported. Tax figures still use the official CBN (NFEM) rate,
     # because NRS Circular 2026/21 and Nigeria Tax Act 2025 s.20(4) name that rate.
     own_rate = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
+    # A trade made directly with another person, with no platform of any kind in between (wallet to wallet, a messaging
+    # app, in person). NRS Circular 2026/21 para 8.2 calls this Category C: no one withholds tax, and the person reports it
+    # on their own annual self-assessment return. Only a purchase, a P2P sale or a swap can be off-platform.
+    off_platform = models.BooleanField(default=False)
+    # A reward (an airdrop, say) with no active market, bid price or way to redeem it on the day it was received. Para 9.6(4):
+    # nothing is taxed at receipt, its cost is nil, and the whole proceeds are taxed when it is sold. Para 9.6(5): the person
+    # keeps a record of why it had no value, for six years.
+    no_market_value = models.BooleanField(default=False)
     counter_asset = models.CharField(max_length=12, blank=True)  # swap: what was received
     counter_units = models.DecimalField(max_digits=38, decimal_places=12, null=True, blank=True)
     category = models.PositiveSmallIntegerField(default=1)  # token category 1-6 (circular para 5.0)
@@ -215,6 +226,10 @@ class Transaction(models.Model):
             models.CheckConstraint(condition=~Q(kind__in=["sale", "p2p_sale"]) | Q(fiat_amount__gt=0), name="tx_sale_has_naira_proceeds"),
             models.CheckConstraint(condition=~Q(kind__in=["bank_in", "bank_out"]) | Q(fiat_amount__isnull=False), name="tx_bank_row_has_amount"),
             models.UniqueConstraint(fields=["workspace", "source", "source_ref"], condition=~Q(source_ref=""), name="tx_import_idempotent"),
+            models.CheckConstraint(condition=Q(off_platform=False) | Q(kind__in=OFF_PLATFORM_KINDS), name="tx_off_platform_only_on_trades",
+                                   violation_error_message=OFF_PLATFORM_ERROR),
+            models.CheckConstraint(condition=Q(no_market_value=False) | (Q(kind="reward") & (Q(usd_amount__isnull=True) | Q(usd_amount=0))),
+                                   name="tx_no_market_value_only_on_unvalued_rewards", violation_error_message=NO_MARKET_VALUE_ERROR),
         ]
 
     @property

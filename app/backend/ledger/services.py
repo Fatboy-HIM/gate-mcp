@@ -19,6 +19,7 @@ from taxengine import (
     LABEL_BUY, Candidate, Disposal, Method, Money, RateTable, apply_loss_carry_forward, compute, expected_disposal_wht,
     fingerprint, net_by_year, plan_exact_matches, proof_signature, prove, purchase, received_with_fmv, score_candidate, suggest_debit_labels, tax_on, to_kobo,
 )
+from taxengine.annual import YearNet
 from taxengine.gains import missing_rate_dates
 from taxengine.money import dec, div, mul
 
@@ -27,7 +28,7 @@ from .models import (
     Account, Attestation, BalanceStatement, BreakReason, Invitation, Match, Membership, NafemRate, Resolution, SignOff, Transaction, Workspace,
 )
 
-RULEPACK = "ng-pit-2026.12.08-proto"  # bump when a rule changes: it is part of every fingerprint
+RULEPACK = "ng-pit-2026.12.22-proto"  # bump when a rule changes: it is part of every fingerprint
 MIN_REASON = 8
 
 
@@ -109,6 +110,11 @@ def build_inputs(ws):
                 problems.append({"tx": t.pk, "problem": "A purchase needs the naira paid or its dollar value."})
         elif t.kind in ("sale", "p2p_sale", "swap"):
             needed.append(t.occurred_on)
+        elif t.kind == "reward":
+            if t.usd_amount:  # its naira income is its dollar value at the official rate for the day (circular para 9.6(1))
+                needed.append(t.occurred_on)
+            elif not t.no_market_value:
+                problems.append({"tx": t.pk, "problem": REWARD_NEEDS_VALUE})
     missing = missing_rate_dates(needed, rates, carry)
     if missing:
         return {"missing_rates": missing, "problems": problems, "rates": rates}
@@ -126,6 +132,29 @@ def build_inputs(ws):
             disps.append(Disposal(t.tag, t.asset, t.occurred_on, t.units, proceeds_usd=t.usd_amount, fee_usd=t.fee_usd, category=t.category))
             acqs.append(received_with_fmv(t.tag + "-in", t.counter_asset, t.occurred_on, t.counter_units, t.usd_amount, "swap"))
     return {"acqs": acqs, "disps": disps, "problems": problems, "rates": rates, "missing_rates": []}
+
+
+REWARD_NEEDS_VALUE = ("A reward needs its dollar value on the day it became yours, or a note that it had no market price that day. "
+                      "Its value that day is income (NRS Circular 2026/21 paras 6.1.1(3), 9.5(4) and 9.6).")
+
+
+def reward_income(ws, rates):
+    """Staking, mining, DeFi and airdrop rewards as income, one row per receipt.
+
+    NRS Circular 2026/21: rewards are taxable income on the date of receipt, not when sold (paras 6.1.1(2), 9.5(4)); income is
+    recognised on the day the person gets unrestricted ownership or control (6.1.1(3)); the amount is the dollar fair market value
+    that day, converted to naira at the CBN rate for that day (9.6(1)); and the same value becomes the coins' cost, so it is not
+    taxed again on sale (9.6(2), already done by the lot built in build_inputs). A reward with no active market, bid price or way to
+    redeem it that day is nil at receipt, with a nil cost (9.6(4)). Call only once every reward date has an official rate."""
+    rows = []
+    for t in ws.transactions.filter(kind="reward").order_by("occurred_on", "id"):
+        row = {"tx": t.pk, "on": t.occurred_on, "asset": t.asset, "units": t.units, "usd": t.usd_amount, "description": t.description,
+               "no_market_value": not t.usd_amount, "rate": None, "rate_date": None, "rate_carried": False, "income_ngn": Decimal("0.00")}
+        if t.usd_amount:
+            rr = rates.resolve(t.occurred_on, ws.carry_back_days)
+            row.update(rate=rr.rate, rate_date=rr.rate_date, rate_carried=rr.carried, income_ngn=to_kobo(mul(t.usd_amount, rr.rate)))
+        rows.append(row)
+    return rows
 
 
 def run_engine(ws):
@@ -154,7 +183,8 @@ def workspace_rates(ws):
     person's own records show for that day. Read-only: official rates are loaded by staff from CBN's published figures."""
     days = {}
     for t in ws.transactions.select_related("account"):
-        needs_official = (t.kind == "buy" and t.fiat_amount is not None) or t.kind in ("sale", "p2p_sale", "swap")
+        needs_official = ((t.kind == "buy" and t.fiat_amount is not None) or t.kind in ("sale", "p2p_sale", "swap")
+                          or (t.kind == "reward" and bool(t.usd_amount)))
         own, src = own_rate_of(t)
         if not needs_official and own is None:
             continue
@@ -194,14 +224,28 @@ def gains_report(ws):
     comp = run["computation"]
     if comp is None:
         return to_json(out)
+    rewards = reward_income(ws, run["rates"])
+    reward_by_year = {}
+    for r in rewards:
+        reward_by_year[r["on"].year] = reward_by_year.get(r["on"].year, Decimal(0)) + r["income_ngn"]
     nets = net_by_year(comp.disposals)
+    for y in reward_by_year:  # a year with rewards and no sales still has income to report
+        nets.setdefault(y, YearNet(y, Decimal(0), Decimal(0), Decimal(0), 0))
+    nets = dict(sorted(nets.items()))
+    # Crypto losses are set only against crypto gains (circular para 9.4, NTA 2025 s.28(3)(b)(iv)), so reward income stays out of
+    # the loss carry-forward and is added to income after it.
     taxes = apply_loss_carry_forward(nets)
     other = ws.other_income_ngn
+    txs = {t.tag: t for t in ws.transactions.all()}
+    off = {tag for tag, t in txs.items() if t.off_platform}
     years = []
     for yt in taxes:
-        with_g = tax_on(other + yt.taxable_gain_ngn).tax
+        rw = reward_by_year.get(yt.year, Decimal(0))
+        with_g = tax_on(other + rw + yt.taxable_gain_ngn).tax
         without = tax_on(other).tax
-        wht = expected_disposal_wht([d for d in comp.disposals if d.on.year == yt.year])
+        # 1% is withheld only by a registered platform (para 8.1). A trade made directly with a person has no one to withhold it
+        # (para 8.2, Category C), so there is nothing to credit for it.
+        wht = expected_disposal_wht([d for d in comp.disposals if d.on.year == yt.year and d.id not in off])
         extra = with_g - without
         # Personal income tax bands and the dollar method are all the engine knows. A company is taxed differently, and a year before the
         # method applies falls under the earlier rules, so no tax figure is given for either: the gain itself is still shown.
@@ -211,8 +255,7 @@ def gains_report(ws):
                       "tax_with_gain_ngn": None if figures else with_g, "tax_without_gain_ngn": None if figures else without,
                       "extra_tax_ngn": None if figures else extra, "expected_wht_ngn": None if figures else wht,
                       "balance_ngn": None if figures else extra - wht,  # negative means the withholding exceeds the extra tax: a refund
-                      "before_start_year": early})
-    txs = {t.tag: t for t in ws.transactions.all()}
+                      "reward_income_ngn": rw, "before_start_year": early})
     sources = official_rate_rows([d.rate_date for d in comp.disposals])
     rows, gap_total = [], Decimal(0)
     for d in comp.disposals:
@@ -223,15 +266,54 @@ def gains_report(ws):
         gap_total += gap or 0
         rows.append(dataclasses.asdict(d) | {
             "complete": d.complete, "rate_source": src.source if src else "", "rate_substitute": bool(src and src.is_substitute),
-            "own_rate": own, "own_rate_source": own_src, "rate_gap_ngn": gap, "description": t.description if t else ""})
+            "own_rate": own, "own_rate_source": own_src, "rate_gap_ngn": gap, "description": t.description if t else "",
+            "off_platform": d.id in off})
+    warnings = ["The circular states no start date for the dollar-referenced method, so the first year it applies is a setting you can change.",
+                "Prices must come from an aggregator the NRS has approved, and no list of approved aggregators has been published yet."]
+    if any(not r["no_market_value"] for r in rewards):
+        warnings.append("A registered platform that pays a reward should take 10% tax from it first (circular para 8.1). Cee Ledger does not "
+                        "credit that yet, so give your accountant the platform's statement of any tax it took.")
     out.update({
         "disposals": rows, "rate_gap_total_ngn": to_kobo(gap_total),
         "lineage": lineage(comp, txs), "years": years, "shortfall_units": comp.shortfall_units,
+        "rewards": rewards, "self_reported": self_reported_totals(txs, comp.disposals),
         "substituted_rates": [r.on for r in NafemRate.objects.filter(is_substitute=True)],
-        "warnings": ["The circular states no start date for the dollar-referenced method, so the first year it applies is a setting you can change.",
-                     "Prices must come from an aggregator the NRS has approved, and no list of approved aggregators has been published yet."],
+        "warnings": warnings,
     })
     return to_json(out)
+
+
+def set_reward_value(ws, user, t, usd):
+    """usd is the dollar value on the day received, or None for a reward with no market price that day (para 9.6(4))."""
+    ensure_unlocked(ws)
+    if usd is not None and usd <= 0:
+        raise Refused("Enter a dollar value above zero, or mark that it had no market price that day.", "invalid")
+    before = {"usd_amount": t.usd_amount, "no_market_value": t.no_market_value}
+    t.usd_amount, t.no_market_value = (to_kobo(usd), False) if usd is not None else (None, True)
+    t.save(update_fields=["usd_amount", "no_market_value"])
+    audit.append(ws, user, "Set the value of a reward", {"tx": t.pk, "from": before,
+                                                           "to": {"usd_amount": t.usd_amount, "no_market_value": t.no_market_value}})
+
+
+def self_reported_totals(txs, disposals):
+    """Year totals of trades made directly with another person (circular para 8.2, Category C). No platform reports them or
+    withholds tax on them, so the person declares them on their own annual return. Sales and swaps carry their gain or loss in
+    naira at the official rate, as every other disposal does; purchases carry the naira paid."""
+    out = {}
+    blank = lambda y: {"year": y, "sales": 0, "proceeds_ngn": Decimal(0), "gain_ngn": Decimal(0), "purchases": 0, "paid_ngn": Decimal(0)}
+    for d in disposals:
+        t = txs.get(d.id)
+        if t and t.off_platform:
+            row = out.setdefault(d.on.year, blank(d.on.year))
+            row["sales"] += 1
+            row["proceeds_ngn"] += d.gross_ngn
+            row["gain_ngn"] += d.gain_ngn
+    for t in txs.values():
+        if t.off_platform and t.kind == "buy":
+            row = out.setdefault(t.occurred_on.year, blank(t.occurred_on.year))
+            row["purchases"] += 1
+            row["paid_ngn"] += t.fiat_amount or Decimal(0)
+    return [out[y] for y in sorted(out)]
 
 
 # ── balance proof ──
@@ -309,8 +391,14 @@ def review_items(ws):
             items.append({"id": "debit:%d" % t.pk, "type": "debit", "severity": "WARN", "tx": t.pk, "stake": abs(t.fiat_amount), "when": t.occurred_on,
                           "title": "Bank debit with no category", "description": t.description})
     run = run_engine(ws)
+    for p in run["problems"]:
+        t = next((x for x in txs if x.pk == p["tx"]), None)
+        reward = bool(t and t.kind == "reward")
+        items.append({"id": "detail:%d" % p["tx"], "type": "detail", "severity": "BLOCK", "tx": p["tx"], "stake": None,
+                      "when": t.occurred_on if t else None, "title": "Reward needs its value" if reward else "Transaction needs more detail",
+                      "description": p["problem"], "action": "reward_value" if reward else None})
     for d in run["missing_rates"]:
-        stake = sum((abs(t.fiat_amount or t.usd_amount or Decimal(0)) for t in txs if t.occurred_on == d and t.kind in ("buy", "sale", "p2p_sale", "swap")), Decimal(0))
+        stake = sum((abs(t.fiat_amount or t.usd_amount or Decimal(0)) for t in txs if t.occurred_on == d and t.kind in ("buy", "sale", "p2p_sale", "swap", "reward")), Decimal(0))
         items.append({"id": "rate:%s" % d.isoformat(), "type": "rate", "severity": "BLOCK", "tx": None, "stake": stake, "when": d,
                       "title": "No NAFEM rate for this date", "description": d.isoformat()})
     comp = run["computation"]
@@ -597,7 +685,9 @@ def current_fingerprint(ws):
         "rules": RULEPACK,
         "settings": [ws.method, ws.deduct_fees, ws.carry_back_days, ws.first_dollar_year, ws.other_income_ngn],
         # own_rate joins a row only when it is set, so books approved before the field existed keep their fingerprint
+        # the same goes for the off-platform and no-market-value marks, which join only when set
         "rows": [[t.pk, t.kind, t.occurred_on, t.fiat_amount, t.units, t.usd_amount, t.label] + ([t.own_rate] if t.own_rate is not None else [])
+                 + (["off_platform"] if t.off_platform else []) + (["no_market_value"] if t.no_market_value else [])
                  for t in ws.transactions.all()],
         "matches": sorted([m.sale_id, m.credit_id, m.difference] for m in ws.matches.all()),
         "resolutions": sorted([r.transaction_id, r.note] for r in ws.resolutions.all()),

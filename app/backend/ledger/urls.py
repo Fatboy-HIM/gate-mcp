@@ -23,6 +23,7 @@ urlpatterns = [
     path("workspaces/<int:pk>/review/batch/", v.review_batch),
     path("workspaces/<int:pk>/matches/", v.link_one),
     path("workspaces/<int:pk>/sales/<int:tx>/credits/", v.sale_credits),
+    path("workspaces/<int:pk>/rewards/<int:tx>/value/", v.reward_value),
     path("workspaces/<int:pk>/gains/", v.gains),
     path("workspaces/<int:pk>/rates/", v.rates),
     path("workspaces/<int:pk>/balance-proof/", v.balance_proof),

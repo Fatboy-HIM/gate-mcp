@@ -181,7 +181,8 @@ class TransactionIn(serializers.ModelSerializer):
     class Meta:
         model = Transaction
         fields = ["account", "occurred_on", "kind", "description", "reference", "asset", "units", "fiat_amount", "usd_amount",
-                  "fee_usd", "counter_asset", "counter_units", "category", "label", "source", "source_ref", "own_rate"]
+                  "fee_usd", "counter_asset", "counter_units", "category", "label", "source", "source_ref", "own_rate",
+                  "off_platform", "no_market_value"]
 
 
 @api_view(["GET", "POST"])
@@ -258,6 +259,20 @@ def sale_credits(request, pk, tx):
     if sale is None:
         raise NotFound("That sale is not in this workspace.")
     return Response(services.credit_candidates(ws, sale, show_all=request.query_params.get("all") == "1"))
+
+
+@api_view(["POST"])
+@handled
+def reward_value(request, pk, tx):
+    """Give a reward its dollar value on the day it became the person's, or mark that it had no market price that day."""
+    ws, _ = member(request, pk, roles=["owner"], denied="Only the owner can change a transaction.")
+    t = ws.transactions.filter(pk=tx, kind="reward").first()
+    if t is None:
+        raise NotFound("That reward is not in this workspace.")
+    no_market = _truth(request.data.get("no_market_value", False), "no_market_value")
+    usd = None if no_market else dec_field(request.data, "usd_amount")
+    services.set_reward_value(ws, request.user, t, usd)
+    return Response(services.to_json({"id": t.pk, "usd_amount": t.usd_amount, "no_market_value": t.no_market_value}))
 
 
 @api_view(["GET"])

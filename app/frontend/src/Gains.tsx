@@ -52,6 +52,8 @@ export function Gains({ ws }: { ws: number }) {
   const warnings = data.warnings ?? [];
   const gapTotal = data.rate_gap_total_ngn ?? "0.00";
   const withOwn = disposals.filter((d) => d.own_rate);
+  const rewards = data.rewards ?? [];
+  const selfReported = data.self_reported ?? [];
   if (years.length === 0 && (data.lineage ?? []).length === 0) {
     return (
       <Empty title="No crypto or investment sales in your books"
@@ -91,7 +93,7 @@ export function Gains({ ws }: { ws: number }) {
       {latest && (
         <section className="grid3" aria-label={`Summary for ${latest.year}`}>
           <Card className="stat tight"><span className="label">Net gain in {latest.year}</span><span className="big num">{naira(latest.net_ngn, 0)}</span></Card>
-          <Card className="stat tight"><span className="label">Extra tax from gains in {latest.year}</span><span className="big num">{figure(latest.extra_tax_ngn, 0)}</span></Card>
+          <Card className="stat tight"><span className="label">Extra tax from crypto in {latest.year}</span><span className="big num">{figure(latest.extra_tax_ngn, 0)}</span></Card>
           <Card className="stat tight raised"><span className="label">Balance to pay for {latest.year}</span><span className="big num">{balance(latest.balance_ngn, 0)}</span></Card>
         </section>
       )}
@@ -124,7 +126,7 @@ export function Gains({ ws }: { ws: number }) {
             <thead>
               <tr>
                 <th>Year</th><th className="r">Net gain</th><th className="r">Loss used</th><th className="r">Loss carried forward</th>
-                <th className="r">Taxable gain</th><th className="r">Extra tax</th><th className="r">1% withholding</th><th className="r">Balance to pay</th>
+                <th className="r">Taxable gain</th><th className="r">Reward income</th><th className="r">Extra tax</th><th className="r">1% withholding</th><th className="r">Balance to pay</th>
               </tr>
             </thead>
             <tbody>
@@ -138,6 +140,7 @@ export function Gains({ ws }: { ws: number }) {
                   <td className="r num" data-label="Loss used">{naira(y.loss_used_ngn)}</td>
                   <td className="r num" data-label="Loss carried forward">{naira(y.loss_carried_ngn)}</td>
                   <td className="r num" data-label="Taxable gain">{naira(y.taxable_gain_ngn)}</td>
+                  <td className="r num" data-label="Reward income">{naira(y.reward_income_ngn ?? "0")}</td>
                   <td className="r num" data-label="Extra tax">{figure(y.extra_tax_ngn)}</td>
                   <td className="r num" data-label="1% withholding">{figure(y.expected_wht_ngn)}</td>
                   <td className="r num" data-label="Balance to pay"><b>{balance(y.balance_ngn)}</b></td>
@@ -147,12 +150,68 @@ export function Gains({ ws }: { ws: number }) {
           </table>
         </div>
         <p className="label">
-          Extra tax is the increase in personal income tax caused by the gains. 1% withholding is what a registered exchange or platform should have taken from sales of category 1, 3 and 5 assets.
-          Sales you made off a platform have no withholding to credit, so the real balance can be higher. Balance to pay is extra tax less that withholding. If the withholding is larger, the difference is shown as refundable.
+          Reward income is staking, mining, DeFi and airdrop rewards at their value on the day you received them. Crypto losses are only set against crypto gains, so they never reduce it.
+          Extra tax is the increase in personal income tax caused by the gains and rewards together. 1% withholding is what a registered exchange or platform should have taken from sales of category 1, 3 and 5 assets.
+          Sales you marked as made directly with a person get no withholding credit, because nobody took any. Balance to pay is extra tax less that withholding. If the withholding is larger, the difference is shown as refundable.
           {early.length > 0 && ` Years marked Before ${data.first_dollar_year} fall under the earlier capital gains rules, so no tax is worked out for them. Ask your accountant.`}
         </p>
         </>}
       </section>
+      {rewards.length > 0 && (
+        <section className="stack tight" aria-labelledby="rewards">
+          <h2 id="rewards">Rewards counted as income</h2>
+          <p className="label">
+            NRS Circular 2026/21 taxes a reward when you receive it, not when you sell it: its dollar value on the day it became yours, at the official CBN rate for that day
+            (paras 9.5(4) and 9.6). That same value becomes the coins' cost, so it is not taxed again when you sell them.
+          </p>
+          <div className="tablewrap sticky-first">
+            <table className="stackable">
+              <thead>
+                <tr><th>Received on</th><th className="r">Quantity</th><th className="r">Dollar value</th><th className="r">Official rate (₦ per $)</th><th className="r">Income</th></tr>
+              </thead>
+              <tbody>
+                {rewards.map((r) => (
+                  <tr key={r.tx}>
+                    <td className="num" data-label="Received on">{formatDate(r.on)}{r.description && <div className="label">{r.description}</div>}</td>
+                    <td className="r num" data-label="Quantity">{trimUnits(r.units)} {r.asset}</td>
+                    <td className="r num" data-label="Dollar value">{r.no_market_value ? <span className="label">No market price</span> : usd(r.usd ?? "0")}</td>
+                    <td className="r num" data-label="Official rate">{r.rate ? <>{naira(r.rate)}{r.rate_carried && r.rate_date && <div className="label">CBN, from {formatDate(r.rate_date)}</div>}</> : <span className="label">Not needed</span>}</td>
+                    <td className="r num" data-label="Income"><b>{naira(r.income_ngn)}</b>{r.no_market_value && <div className="label">Taxed in full when sold</div>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {selfReported.length > 0 && (
+        <section className="stack tight" aria-labelledby="self-reported">
+          <h2 id="self-reported">Trades you report yourself</h2>
+          <p className="label">
+            Trades you made directly with a person, with no platform in between. No platform reports them or takes tax on them, so you declare them on your own annual return
+            (NRS Circular 2026/21, para 8.2). Their gains are already in the yearly figures above. These totals are what to check them against.
+          </p>
+          <div className="tablewrap sticky-first">
+            <table className="stackable">
+              <thead>
+                <tr><th>Year</th><th className="r">Sales and swaps</th><th className="r">Received</th><th className="r">Gain in naira</th><th className="r">Purchases</th><th className="r">Paid</th></tr>
+              </thead>
+              <tbody>
+                {selfReported.map((y) => (
+                  <tr key={y.year}>
+                    <td data-label="Year"><b className="num">{y.year}</b></td>
+                    <td className="r num" data-label="Sales and swaps">{y.sales}</td>
+                    <td className="r num" data-label="Received">{naira(y.proceeds_ngn)}</td>
+                    <td className="r num" data-label="Gain in naira"><b>{naira(y.gain_ngn)}</b></td>
+                    <td className="r num" data-label="Purchases">{y.purchases}</td>
+                    <td className="r num" data-label="Paid">{naira(y.paid_ngn)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
       <section className="stack tight" aria-labelledby="by-sale">
         <h2 id="by-sale">Each sale</h2>
         {disposals.length === 0 ? <p className="label">No sales are recorded yet. Each sale appears here with its cost, gain and the rates used.</p> : (
@@ -171,6 +230,7 @@ export function Gains({ ws }: { ws: number }) {
                     {formatDate(d.on)}
                     {d.description && <div className="label">{d.description}</div>}
                     {!d.complete && <div><Chip t="bad">Cost missing</Chip></div>}
+                    {d.off_platform && <div><Chip t="warn">Self-reported</Chip></div>}
                   </td>
                   <td className="r num" data-label="Quantity">{trimUnits(d.units)} {d.asset}</td>
                   <td className="r num" data-label="Proceeds">{usd(d.proceeds_usd)}</td>

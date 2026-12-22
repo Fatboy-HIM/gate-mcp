@@ -263,7 +263,7 @@ def export(request, pk):
     security.require_fresh(request)
     audit.append(ws, request.user, "Exported the workspace data", {"type": request.GET.get("type", "json")})
     cols = ["id", "occurred_on", "account", "kind", "description", "reference", "asset", "units", "fiat_amount", "usd_amount", "fee_usd",
-            "counter_asset", "counter_units", "category", "label", "source", "source_ref"]
+            "counter_asset", "counter_units", "category", "label", "source", "source_ref", "own_rate", "off_platform", "no_market_value"]
     rows = list(ws.transactions.select_related("account"))
     if request.GET.get("type") == "csv":  # not ?format=, which Django REST framework reserves
         resp = HttpResponse(content_type="text/csv; charset=utf-8")

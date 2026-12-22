@@ -6,6 +6,7 @@ import { BATCHABLE, TYPE_LABEL } from "./review";
 import { BatchBar } from "./BatchBar";
 import { CreditPicker } from "./CreditPicker";
 import { DebitSuggestions } from "./DebitSuggestions";
+import { RewardValue } from "./RewardValue";
 import { Chip, Empty, Loading, LoadError, formatDate, message, plural, prefersReducedMotion, useFlip, useLoad } from "./ui";
 
 const WHY: Record<ReviewItem["type"], string> = {
@@ -15,6 +16,7 @@ const WHY: Record<ReviewItem["type"], string> = {
   basis: "A sale used coins that no recorded purchase covers. Cee Ledger does not assume a cost of zero, so the gain on this sale is left out until the purchase is added.",
   balance: "The opening balance plus every movement on record does not equal the bank statement.",
   rules: "The tax rules in use have not been confirmed by a tax professional, so every figure stays unverified until they are.",
+  detail: "A transaction is missing a figure the tax rules need, so the gains and income cannot be worked out until it is added.",
 };
 
 const NEXT: Record<ReviewItem["type"], string> = {
@@ -24,6 +26,7 @@ const NEXT: Record<ReviewItem["type"], string> = {
   basis: "Add the missing purchase, or import the exchange history that contains it.",
   balance: "Open Balance proof to see the difference and record a reason for it.",
   rules: "Your accountant confirms the rules on the Sign-off page.",
+  detail: "For a reward, enter its dollar value on the day it became yours, or tick that it had no market price that day. For anything else, ask your accountant how to correct the record.",
 };
 
 /** The line a person recognises the item by: the bank narration for sales and debits, the server title for the rest. */
@@ -174,6 +177,10 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
                   <div><dt>Why it is flagged</dt><dd>{WHY[cur.type]}</dd></div>
                   <div><dt>What to do</dt><dd>{NEXT[cur.type]}</dd></div>
                 </dl>
+                {cur.tx != null && cur.type === "detail" && cur.action === "reward_value" && (
+                  canAct ? <RewardValue key={cur.id} ws={ws} tx={cur.tx} onSaved={(text) => { toast(text); reload(); onChanged(); }} />
+                    : <p className="label" style={{ marginTop: 16 }}>The account owner adds the value. You can review it here.</p>
+                )}
                 {cur.tx != null && (cur.type === "sale" || cur.type === "debit") && (
                   canAct ? (
                     <div className="row" style={{ marginTop: 16 }}>

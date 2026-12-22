@@ -43,11 +43,13 @@ export interface WorkspaceInfo {
 
 export interface SignOffState { prepared_by: string | null; prepared_at: string | null; fingerprint: string; approved_by: string | null; approved_at: string | null; locked: boolean }
 
-export type ReviewType = "sale" | "debit" | "rate" | "basis" | "balance" | "rules";
+export type ReviewType = "sale" | "debit" | "rate" | "basis" | "balance" | "rules" | "detail";
 
 export interface ReviewItem {
   id: string; type: ReviewType; severity: "BLOCK" | "WARN"; tx: number | null; stake: string | null;
   when: string | null; title: string; description: string;
+  /** A fix the queue can offer in place. "reward_value": give a reward its dollar value, or mark that it had no market price. */
+  action?: "reward_value" | null;
 }
 export interface ReviewResponse { items: ReviewItem[]; total_stake_ngn: string }
 
@@ -63,6 +65,8 @@ export interface DisposalRow {
   own_rate?: string | null; own_rate_source?: "record" | "stablecoin" | null;
   /** Naira received less the same dollars at the official rate. Positive: the person got more naira than the official rate gives. */
   rate_gap_ngn?: string | null; description?: string;
+  /** Made directly with another person, with no platform in between (NRS Circular 2026/21 para 8.2, Category C). */
+  off_platform?: boolean;
 }
 export interface LotRow {
   lot: string; asset: string; acquired: string; origin: string; units: string; cost_usd: string; sold: string; remaining: string;
@@ -73,10 +77,20 @@ export interface YearRow {
   year: number; gains_ngn: string; losses_ngn: string; net_ngn: string; disposals: number; loss_used_ngn: string; loss_added_ngn: string;
   loss_carried_ngn: string; taxable_gain_ngn: string; tax_with_gain_ngn: string | null; tax_without_gain_ngn: string | null; extra_tax_ngn: string | null;
   expected_wht_ngn: string | null; balance_ngn: string | null; before_start_year: boolean;
+  /** Staking, mining, DeFi and airdrop rewards received in the year, at their naira value on the day received. Added to income. */
+  reward_income_ngn?: string;
 }
+/** One reward as income: its dollar value on the day it became the person's, at the official rate for that day. */
+export interface RewardRow {
+  tx: number; on: string; asset: string; units: string; usd: string | null; description: string; no_market_value: boolean;
+  rate: string | null; rate_date: string | null; rate_carried: boolean; income_ngn: string;
+}
+/** A year's trades made directly with another person, which the person declares on their own return. */
+export interface SelfReportedYear { year: number; sales: number; proceeds_ngn: string; gain_ngn: string; purchases: number; paid_ngn: string }
 export interface Gains {
   method: string; taxpayer_type?: "individual" | "company"; blocked: boolean; missing_rates: string[]; problems: { tx: number; problem: string }[]; rulepack: string;
   disposals?: DisposalRow[]; lineage?: LotRow[]; rate_gap_total_ngn?: string; years?: YearRow[]; shortfall_units?: string; warnings?: string[]; first_dollar_year: number;
+  rewards?: RewardRow[]; self_reported?: SelfReportedYear[];
 }
 
 export interface ProofRow {

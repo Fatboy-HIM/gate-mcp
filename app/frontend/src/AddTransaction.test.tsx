@@ -49,6 +49,44 @@ describe("AddTransaction", () => {
     expect(posts[0]).toMatchObject({ kind: "p2p_sale", asset: "USDT", units: "200", fiat_amount: "314000", category: "2", own_rate: "1575" });
   });
 
+  it("marks a sale made directly with a person, so no withholding is credited for it", async () => {
+    const posts = mock();
+    render(<AddTransaction ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByLabelText(/Sold crypto to a person/));
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "8");
+    await userEvent.type(screen.getByLabelText("Coin"), "btc");
+    await userEvent.type(screen.getByLabelText("Coins sold"), "0.01");
+    await userEvent.type(screen.getByLabelText("Amount received (₦)"), "910000");
+    await userEvent.click(screen.getByLabelText(/Made directly with a person/));
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(posts[0]).toMatchObject({ kind: "p2p_sale", asset: "BTC", off_platform: true });
+  });
+
+  it("does not offer the direct-trade mark on an exchange sale", async () => {
+    mock();
+    render(<AddTransaction ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByLabelText(/Sold crypto on an exchange/));
+    expect(screen.queryByLabelText(/Made directly with a person/)).toBeNull();
+  });
+
+  it("asks for a reward's dollar value on the day it became yours, unless it had no market price", async () => {
+    const posts = mock();
+    render(<AddTransaction ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByLabelText(/Received a reward/));
+    expect(screen.getByLabelText("Date it became yours")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "8");
+    await userEvent.type(screen.getByLabelText("Coin"), "xyz");
+    await userEvent.type(screen.getByLabelText("Coins received"), "500");
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(screen.getByText(/Enter the dollar value on the day/)).toBeInTheDocument();
+    expect(posts).toHaveLength(0);
+    await userEvent.click(screen.getByLabelText(/It had no market price that day/));
+    expect(screen.queryByLabelText("Dollar value on the day ($)")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(posts[0]).toMatchObject({ kind: "reward", asset: "XYZ", units: "500", no_market_value: true });
+    expect(posts[0]?.usd_amount).toBeUndefined();
+  });
+
   it("does not send anything until the required fields are filled", async () => {
     const posts = mock();
     render(<AddTransaction ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
