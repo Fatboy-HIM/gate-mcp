@@ -1,6 +1,7 @@
 """Endpoints added on 28 Dec 2026: withholding receipts, the year-end filing checklist, reference lists (SEC status, state tax
 offices, e-invoicing dates), the data protection evidence pack and CBN rate files. Checks follow views.py: membership first, then
 role, then services."""
+import re
 from datetime import date, datetime
 
 from django.db import transaction
@@ -73,7 +74,9 @@ def wht_receipt(request, pk, tx):
 def filing_checklist(request, pk):
     ws, _ = member(request, pk)
     raw = request.query_params.get("year")
-    year = int(raw) if raw and raw.isdigit() else timezone.localdate().year
+    if raw and not re.fullmatch(r"[0-9]{4}", raw):
+        raise services.Refused("Choose a year between 2015 and 2100.", "invalid")
+    year = int(raw) if raw else timezone.localdate().year
     if not 2015 <= year <= 2100:
         raise services.Refused("Choose a year between 2015 and 2100.", "invalid")
     return Response(yearend.filing_checklist(ws, year))

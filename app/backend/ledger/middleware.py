@@ -1,5 +1,6 @@
 """One middleware for everything under /api/:
 
+0. Size limit. A request body over MAX_REQUEST_BYTES is refused before anything reads it.
 1. Idle timeout. A session that has been quiet for SESSION_IDLE_SECONDS is ended.
 2. Setup gate. Until a person has done what their role requires (verified email; for accountants also
    a verified phone and an authenticator app) every call except sign-in, security setup and privacy requests is refused.
@@ -27,7 +28,9 @@ class ApiGuard:
 
     def __call__(self, request):
         blocked = None
-        if request.path.startswith("/api/") and request.user.is_authenticated:
+        if request.path.startswith("/api/"):
+            blocked = self._too_large(request)
+        if blocked is None and request.path.startswith("/api/") and request.user.is_authenticated:
             blocked = self._idle(request) or self._gate(request)
         response = blocked or self.get_response(request)
         if request.path.startswith("/api/"):
@@ -36,6 +39,15 @@ class ApiGuard:
         response.setdefault("Permissions-Policy", "geolocation=(), camera=(), microphone=(), payment=(), usb=()")
         response.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         return response
+
+    def _too_large(self, request):
+        try:
+            size = int(request.META.get("CONTENT_LENGTH") or 0)
+        except ValueError:
+            return JsonResponse({"error": "The request could not be read.", "code": "invalid"}, status=400)
+        if size > settings.MAX_REQUEST_BYTES:
+            return JsonResponse({"error": "That upload is too large. Files can be up to 10 MB.", "code": "too_large"}, status=413)
+        return None
 
     def _idle(self, request):
         now = int(time.time())

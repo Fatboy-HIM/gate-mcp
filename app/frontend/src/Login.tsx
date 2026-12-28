@@ -54,7 +54,7 @@ export function Login({ onDone, notice }: { onDone: () => void; notice?: string 
   return (
     <div className="login-page">
       <div className="login card stack">
-        <img src="/ceetrine-logo-full.png" alt="Ceetrine" width={132} height={65} />
+        <img src={import.meta.env.BASE_URL + "ceetrine-logo-full.png"} alt="Ceetrine" width={132} height={65} />
         <div>
           <h1>Sign in to Cee Ledger</h1>
           <p className="label">Clear books and tax records for individuals, freelancers and businesses, ready for your accountant.</p>

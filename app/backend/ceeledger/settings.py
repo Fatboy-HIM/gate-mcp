@@ -106,8 +106,10 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
-    "DEFAULT_THROTTLE_CLASSES": [],
-    "DEFAULT_THROTTLE_RATES": {"login": "10/min"},
+    # A ceiling on calls per signed-in person, so a stolen session or a runaway script cannot hammer the API (ASVS 5.0 V2.4,
+    # OWASP API4:2023). Far above what a person clicking through the app makes. Sign-in has its own, stricter limits.
+    "DEFAULT_THROTTLE_CLASSES": ["rest_framework.throttling.UserRateThrottle"],
+    "DEFAULT_THROTTLE_RATES": {"login": "10/min", "user": os.environ.get("CEELEDGER_USER_RATE", "300/min")},
     "COERCE_DECIMAL_TO_STRING": True,
 }
 
@@ -115,6 +117,9 @@ if PROD:
     SECURE_SSL_REDIRECT = os.environ.get("CEELEDGER_SSL_REDIRECT", "1") == "1"
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https") if os.environ.get("CEELEDGER_BEHIND_PROXY") == "1" else None
     SESSION_COOKIE_SECURE = True
+    # The __Host- prefix makes browsers refuse the cookie unless it is Secure, has Path=/ and names no Domain, so a sibling
+    # subdomain cannot plant or overwrite a session (ASVS 5.0 V3.3; RFC 6265bis s.4.1.3.2).
+    SESSION_COOKIE_NAME = "__Host-sessionid"
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
@@ -128,6 +133,21 @@ else:
     # origin is theirs. Without this, sign-in is refused by the CSRF origin check.
     CSRF_TRUSTED_ORIGINS = [f"http://{h}:{p}" for h in ("localhost", "127.0.0.1") for p in (5173, 4173)]
 SESSION_COOKIE_HTTPONLY = True
+
+# How many reverse proxies stand in front of the app. 0 (the default) trusts no X-Forwarded-For header at all. With 1, the
+# address the nearest proxy saw is used for sign-in limits and the security log (ledger.security.client_ip).
+try:
+    TRUSTED_PROXY_COUNT = int(os.environ.get("CEELEDGER_TRUSTED_PROXIES", "0"))
+except ValueError:
+    raise ImproperlyConfigured("CEELEDGER_TRUSTED_PROXIES must be a whole number")
+if not 0 <= TRUSTED_PROXY_COUNT <= 5:
+    raise ImproperlyConfigured("CEELEDGER_TRUSTED_PROXIES must be between 0 and 5")
+
+# The largest request the API reads. A statement may be 10 MB; anything bigger is refused before it is read or written to a
+# temporary file, so nobody can fill the disk or memory with one upload (ledger.middleware.ApiGuard). The web server in front
+# should set the same limit (nginx: client_max_body_size 12m).
+MAX_REQUEST_BYTES = 12 * 1024 * 1024
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024   # JSON and form fields (files are counted by MAX_REQUEST_BYTES)
 SESSION_COOKIE_SAMESITE = "Lax"
 CSRF_COOKIE_SAMESITE = "Lax"
 

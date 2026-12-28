@@ -33,7 +33,16 @@ export function readCookie(name: string, source: string = document.cookie): stri
   return null;
 }
 
+/** True only in the preview build (`npm run build:preview`), which runs with made-up data and no server. */
+export const PREVIEW = import.meta.env.VITE_DEMO === "1";
+
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  if (PREVIEW) { // constant-false in the normal build, so the stand-in server and its data are left out of it
+    const { demoRequest } = await import("./demo/server");
+    const r = await demoRequest(method, path, body);
+    if (r.status >= 400) throw failure({ status: r.status } as Response, r.data);
+    return r.data as T;
+  }
   const headers: Record<string, string> = { Accept: "application/json" };
   const form = typeof FormData !== "undefined" && body instanceof FormData;
   if (body !== undefined && !form) headers["Content-Type"] = "application/json"; // a form sets its own, with the boundary
@@ -69,6 +78,9 @@ export const api = {
   upload: <T,>(p: string, form: FormData) => request<T>("POST", p, form),
   /** Save a file the server sends (an export). Errors come back as ApiError, the same as any other call. */
   async download(path: string, fallbackName: string) {
+    if (PREVIEW) {
+      throw new ApiError(409, "Downloads are switched off in the preview. In the real app this saves a file of your transactions.", "preview");
+    }
     const res = await fetch("/api" + path, { credentials: "same-origin", headers: { Accept: "*/*" } });
     if (!res.ok) {
       let data: unknown = null;
@@ -80,17 +92,21 @@ export const api = {
       throw failure(res, data);
     }
     const name = /filename="?([^";]+)"?/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? fallbackName;
-    const url = URL.createObjectURL(await res.blob());
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    save(await res.blob(), name);
   },
   /** Fetch the CSRF cookie before the first unsafe request (login). */
   async prime() {
     await request("GET", "/auth/csrf/");
   },
 };
+
+function save(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

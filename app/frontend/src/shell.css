@@ -1,0 +1,225 @@
+/* ── Adaptive shell and canonical layouts (Dec 2026) ──
+   Loaded after styles.css, extras.css and polish.css, and uses only their tokens.
+
+   Sources
+   * Material 3, Layout: window size classes and the three canonical layouts (feed, list-detail, supporting pane),
+     m3.material.io/foundations/layout/canonical-examples/overview. Breakpoints in CSS px: compact 0–599,
+     medium 600–839, expanded 840–1199, large 1200+. App.tsx picks the navigation from the same classes (layout.tsx).
+   * Apple Human Interface Guidelines, Layout: order content by importance, group related items, keep functionality
+     the same as the window changes size, respect safe areas, leave room for larger text.
+   * WCAG 2.1 AA. Every colour pair added here was checked with the WCAG relative-luminance formula; the ratio is in a
+     comment beside it. Targets: 48 px for navigation bar and rail items (Material), 44 px for everything else on touch
+     screens (Apple), 16 px text in fields on compact windows so phones do not zoom when a field takes focus.
+
+   Navigation by window class
+     compact   top app bar (brand, workspace switcher, account menu) + navigation bar at the bottom, 5 destinations
+     medium    navigation rail, 80 px, the same 5 destinations, icons with labels; top app bar beside it
+     expanded  the same rail (Material: a narrow rail leaves room for two panes); top app bar beside it
+     large     the labelled rail listing every page, with the switcher at its top and your name at its foot
+   Books, Reports and More hold several pages each: on compact, medium and expanded those pages sit in a row of links
+   (.subnav) at the top of the page, so every page is at most two taps away. */
+
+.shell[data-wc] { --pad-x: var(--s-6); }
+.shell[data-wc="compact"] { --pad-x: var(--s-4); --navbar-h: 72px; grid-template-columns: minmax(0, 1fr); background: none; }
+.shell[data-wc="medium"], .shell[data-wc="expanded"] {
+  --pad-x: var(--s-5);
+  grid-template-columns: 80px minmax(0, 1fr);
+  background: linear-gradient(to right, var(--ink) 0 80px, transparent 80px);
+}
+.content { min-width: 0; display: flex; flex-direction: column; }
+.shell[data-wc] .main { padding: var(--s-5) var(--pad-x) 96px; }
+.shell[data-wc="compact"] .main {
+  padding-left: max(var(--pad-x), env(safe-area-inset-left));
+  padding-right: max(var(--pad-x), env(safe-area-inset-right));
+  padding-bottom: calc(var(--navbar-h) + env(safe-area-inset-bottom) + var(--s-6));
+}
+.shell[data-wc] .summary { margin: 0 calc(var(--pad-x) * -1); padding: var(--s-3) var(--pad-x); }
+.shell[data-wc="compact"] .batch { bottom: calc(var(--navbar-h) + env(safe-area-inset-bottom) + var(--s-2)); }
+.shell[data-wc="compact"] .top h1, .shell[data-wc="medium"] .top h1 { font-size: var(--step-2); }
+
+/* Brand mark on its light chip, as in the labelled rail. #010101 on #f1f1ef: 18.5:1. */
+.rail-mark { display: inline-grid; place-items: center; flex: none; background: #f1f1ef; border-radius: var(--r-s); padding: 6px 8px; }
+.rail-mark img { display: block; width: 46px; height: auto; }
+
+/* ── navigation rail (medium, expanded) and navigation bar (compact) ── */
+.navrail {
+  position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-2);
+  padding: var(--s-3) 0 calc(var(--s-3) + env(safe-area-inset-bottom)); padding-left: env(safe-area-inset-left);
+  background: var(--ink);
+}
+.navrail .rail-mark { margin-bottom: var(--s-4); }
+.navrail a, .navbar a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  color: #d2d5da; /* 14.2:1 on --ink */ text-decoration: none; font-size: 12px; font-weight: 600; line-height: 16px; letter-spacing: .01em;
+  -webkit-tap-highlight-color: transparent;
+}
+.navrail a { width: 72px; min-height: 56px; }
+.navbar a { min-height: 56px; min-width: 0; }
+.ind { position: relative; width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; transition: background-color var(--dur-1) var(--ease-out); }
+.navrail a:hover .ind, .navbar a:hover .ind { background: var(--ink-3); color: #fff; }
+.navrail a[aria-current="page"], .navbar a[aria-current="page"] { color: #fff; /* 20.9:1 */ }
+/* Active indicator: the gold pill is the current-navigation marker. Gold on --ink 7.5:1; the --ink icon on gold 7.5:1. */
+.navrail a[aria-current="page"] .ind, .navbar a[aria-current="page"] .ind { background: var(--gold); color: var(--ink); }
+.dest-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
+/* Count badge on Review: --ink on white 20.9:1, with a ring so it reads on the gold pill too. */
+.dot-count { position: absolute; top: -5px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #fff; color: var(--ink); font-size: 11px; line-height: 18px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--ink); }
+.navrail :focus-visible, .navbar :focus-visible { outline: 2px solid var(--gold-line); /* 9.7:1 on --ink */ outline-offset: 2px; border-radius: var(--r-s); }
+
+.navbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch;
+  min-height: var(--navbar-h, 72px);
+  padding: 6px env(safe-area-inset-right) calc(6px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+  background: var(--ink); border-top: 1px solid var(--ink-3);
+}
+
+/* ── top app bar (compact, medium, expanded) ── */
+.appbar {
+  display: flex; align-items: center; gap: var(--s-3); min-height: 64px;
+  padding: calc(var(--s-2) + env(safe-area-inset-top)) var(--pad-x) var(--s-2);
+  background: var(--card); border-bottom: 1px solid var(--line);
+}
+.shell[data-wc="compact"] .appbar { padding-left: max(var(--pad-x), env(safe-area-inset-left)); padding-right: max(var(--pad-x), env(safe-area-inset-right)); }
+.appbar .ws-switch { flex: 1 1 auto; }
+.account-menu { position: relative; margin-left: auto; flex: none; }
+.icon-btn { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; transition: background-color var(--dur-1) var(--ease-out); }
+.icon-btn:hover { background: var(--sunk); }
+.icon-btn[aria-expanded="true"] { background: var(--sunk); border-color: var(--line-strong); }
+
+/* ── workspace switcher ── */
+.ws-switch { position: relative; min-width: 0; }
+.ws-face { display: grid; min-width: 0; flex: 1 1 auto; line-height: 1.25; text-align: left; }
+.ws-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 650; }
+.ws-meta { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-switch.static { padding: 4px 0; }
+.ws-button {
+  display: flex; align-items: center; gap: var(--s-2); width: 100%; max-width: 420px; min-height: 48px;
+  padding: 4px 8px 4px 12px; border: 1px solid var(--line-strong); /* 3.3:1 boundary on white */ border-radius: var(--r-m);
+  background: var(--card); color: var(--text); cursor: pointer; transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.ws-button:hover { border-color: var(--ink-3); }
+.ws-button .icon { flex: none; transition: transform var(--dur-2) var(--ease-out); }
+.ws-button[aria-expanded="true"] .icon { transform: rotate(180deg); }
+/* On the black rail: white name 18.1:1 and grey role 7.6:1 on --ink-2; border #8b9098 5.6:1. */
+.ws-switch.dark { margin: 0 var(--s-3) var(--s-4); }
+.ws-switch.dark .ws-button { background: var(--ink-2); border-color: #8b9098; color: #fff; max-width: none; }
+.ws-switch.dark .ws-button:hover { background: var(--ink-3); }
+.ws-switch.dark .ws-meta { color: #a3a8af; }
+.ws-switch.dark.static .ws-name { color: #fff; }
+.ws-switch.dark :focus-visible { outline-color: var(--gold-line); }
+
+.popover {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 55;
+  width: max(100%, 280px); max-width: min(360px, calc(100vw - 24px));
+  display: grid; gap: 2px; padding: var(--s-2);
+  background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow-3);
+  animation: panel-in var(--dur-2) var(--ease-out);
+}
+.popover.end { left: auto; right: 0; }
+.ws-switch.dark .popover { width: 100%; } /* the rail scrolls, so the list stays inside its width */
+.popover-title { padding: 4px 10px; margin: 0; }
+.ws-option { display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: 48px; padding: 6px 10px; border: 0; border-radius: var(--r-s); background: transparent; color: var(--text); cursor: pointer; }
+.ws-option:hover { background: var(--sunk); }
+/* The open books: --text 15.5:1 and --muted 6.0:1 on --gold-soft, plus a tick and "(open now)" for screen readers. */
+.ws-option[aria-current="true"] { background: var(--gold-soft); }
+.ws-option:focus-visible { outline-offset: -2px; }
+.popover .who { display: grid; padding: 6px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.popover-link { display: flex; align-items: center; min-height: 44px; padding: 0 10px; border-radius: var(--r-s); }
+.popover-link:hover { background: var(--sunk); }
+.popover .btn { width: 100%; margin-top: 4px; }
+
+/* ── secondary navigation: the pages inside Books, Reports and More ── */
+.subnav {
+  display: flex; overflow-x: auto; scrollbar-width: none;
+  margin: calc(var(--s-5) * -1) calc(var(--pad-x) * -1) 0; padding: 0 var(--pad-x);
+  background: var(--card); border-bottom: 1px solid var(--line);
+}
+.subnav::-webkit-scrollbar { display: none; }
+.subnav a {
+  flex: none; position: relative; display: inline-flex; align-items: center; min-height: 48px; padding: 0 var(--s-4);
+  color: var(--muted); /* 6.8:1 on white */ text-decoration: none; font-weight: 550; white-space: nowrap;
+}
+.subnav a:hover { color: var(--text); }
+.subnav a[aria-current="page"] { color: var(--ink); font-weight: 650; }
+/* Current page underline in --gold-dim: 4.0:1 on white (WCAG 1.4.11 asks 3:1); weight and colour change too. */
+.subnav a[aria-current="page"]::after { content: ""; position: absolute; left: var(--s-3); right: var(--s-3); bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--gold-dim); }
+.subnav a:focus-visible { outline-offset: -4px; }
+
+/* ── supporting pane: main content, then a 360 px pane on the trailing side from 840 px; below it on smaller windows ── */
+.with-pane { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+.with-pane-main, .supporting-pane { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+@media (min-width: 840px) {
+  .with-pane:not(.no-pane) { grid-template-columns: minmax(0, 1fr) 360px; }
+}
+.supporting-pane .card { padding: var(--s-4); }
+.supporting-pane .callout { margin: 0; }
+.with-pane-main .grid3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.pane-figure { font: 600 var(--step-3)/1.15 var(--font-display); letter-spacing: -.01em; }
+.pane-steps { margin: 0; padding-left: 1.25em; display: grid; gap: 6px; font-size: var(--step--1); line-height: 1.5; color: var(--text); }
+
+/* ── feed: cards in a grid that adds columns as the room allows (1 on compact, 2 or more wider) ── */
+.journey.feed, .quick-grid.feed { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.journey.feed .journey-step { height: 100%; align-content: start; }
+.progress-next { text-align: right; min-width: 200px; }
+@media (max-width: 599px) { .progress-next { text-align: left; min-width: 0; } }
+
+/* "Who are these books for": radio cards, one line of description each. */
+fieldset.profile-set { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset.profile-set > legend { padding: 0; margin-bottom: var(--s-3); }
+.profile-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--s-2) var(--s-3); }
+
+/* ── list-detail (Review, Settings) ── */
+.list-detail { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+.list-pane, .detail-pane { min-width: 0; }
+.cat-list { display: grid; gap: 0; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); overflow: hidden; }
+.cat-list > li + li { border-top: 1px solid var(--line); }
+.list-detail .cat-list { gap: 2px; background: none; border: 0; border-radius: 0; overflow: visible; }
+.list-detail .cat-list > li + li { border-top: 0; }
+.cat {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s-3);
+  min-height: 56px; padding: 10px var(--s-3) 10px var(--s-4); color: var(--text); text-decoration: none;
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+.list-detail .cat { border-radius: var(--r-m); }
+.cat:hover { background: var(--sunk); }
+.cat-text { display: grid; gap: 2px; min-width: 0; }
+.cat-text b { font-weight: 600; }
+.cat-text small { color: var(--muted); font-size: var(--step--1); line-height: 1.35; } /* 6.8:1 on white, 5.9:1 on --sunk */
+.cat-go { flex: none; color: var(--muted); font-size: 24px; line-height: 1; }
+.cat:focus-visible { outline-offset: -2px; }
+/* Selected section, shown in the list only when both panes are on screen. Marker in --gold-dim, 4.0:1 on white. */
+.cat[aria-current="true"] { background: var(--card); box-shadow: var(--shadow-1); font-weight: 600; }
+.cat[aria-current="true"]::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--gold-dim); }
+.detail-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-3); flex-wrap: wrap; margin-bottom: var(--s-2); }
+.btn.back { color: var(--text); text-decoration: none; padding: 0 10px 0 4px; min-height: 44px; }
+.btn.back:hover:not([disabled]) { background: var(--sunk); }
+.detail.single { position: static; }
+/* Panes are narrower than the window, so two-column forms and label/value rows wrap by the room they have, not the window. */
+.detail-pane .grid2, .with-pane-main .grid2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+@media (max-width: 1199px) { .rec .detail .dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+.detail.placeholder { box-shadow: none; border-style: dashed; border-color: var(--line-strong); background: transparent; }
+
+/* ── touch and type on compact windows ── */
+@media (max-width: 599px) {
+  .field, textarea.field, select.field { font-size: 16px; }
+  .btn.sm, .seg button, .tab { min-height: 44px; }
+  .dialog { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); }
+}
+
+@media print {
+  .navbar, .navrail, .appbar, .subnav, .skip { display: none !important; }
+  .shell[data-wc] { display: block; background: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ind, .ws-button .icon, .popover { transition: none; animation: none; }
+}
+
+/* Preview build only (npm run build:preview): a plain strip above the app saying the books are made up.
+   #17191c on #faf0d6 is about 15:1. */
+.preview-banner { background: var(--gold-soft); color: var(--text); border-bottom: 1px solid var(--gold-line); padding: 8px 16px;
+  padding-top: max(8px, env(safe-area-inset-top)); font-size: var(--step--1); line-height: 1.4; text-align: center; }
+
+/* The page heading takes focus after navigation so screen readers announce the page (App.tsx). It is not a control,
+   so no focus ring is drawn on it (WCAG 2.4.7 applies to operable components). */
+h1[tabindex="-1"]:focus { outline: none; }

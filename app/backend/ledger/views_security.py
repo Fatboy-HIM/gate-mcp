@@ -16,6 +16,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_POST
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
@@ -27,6 +28,7 @@ from .views import handled
 PENDING_SECONDS = 300
 LOCK_AFTER = 10          # wrong passwords for one username within the window
 LOCK_WINDOW = 15 * 60
+IP_PER_MINUTE = 30       # sign-in tries from one address across all usernames (stops password spraying)
 
 
 def _hit(key, window):
@@ -55,13 +57,15 @@ def _complete(request, user):
     return JsonResponse({"step": "done", "username": user.get_username()})
 
 
+@sensitive_post_parameters("password")
 @require_POST
 @csrf_protect
 def login_view(request):
     body = _body(request)
     username, password = str(body.get("username", ""))[:150], str(body.get("password", ""))[:1024]
     key = username.lower()
-    if _hit("login:%s:%s" % (request.META.get("REMOTE_ADDR", "?"), key), 60) > 10:
+    ip = security.client_ip(request) or "?"
+    if _hit("login-ip:%s" % ip, 60) > IP_PER_MINUTE or _hit("login:%s:%s" % (ip, key), 60) > 10:
         return JsonResponse({"error": "Too many attempts. Wait a minute and try again.", "code": "throttled"}, status=429)
     if int(cache.get("fails:" + key, 0)) >= LOCK_AFTER:
         return JsonResponse({"error": "This account is locked for 15 minutes after too many wrong passwords.", "code": "account_locked"}, status=429)
@@ -79,6 +83,7 @@ def login_view(request):
     return _complete(request, user)
 
 
+@sensitive_post_parameters("code")
 @require_POST
 @csrf_protect
 def login_code_view(request):
@@ -90,6 +95,11 @@ def login_code_view(request):
         request.session.flush()
         return JsonResponse({"error": "Too many wrong codes. Start again in a few minutes.", "code": "account_locked"}, status=429)
     user = get_user_model().objects.filter(pk=pk).first()
+    if user is not None and security.second_factor_locked(user):
+        request.session.flush()
+        security.log_event(request, user, "login_code_locked")
+        return JsonResponse({"error": "Too many wrong codes today. Sign-in with a code is paused for 24 hours. Contact support if this was not you.",
+                             "code": "account_locked"}, status=429)
     how = security.verify_second_factor(user, _body(request).get("code")) if user else None
     if not how:
         security.log_event(request, user, "login_code_failed")
@@ -102,6 +112,7 @@ def login_code_view(request):
 
 
 # ── signed-in endpoints ──
+@sensitive_post_parameters("password", "code")
 @api_view(["POST"])
 @handled
 def reauth(request):
@@ -120,6 +131,7 @@ def reauth(request):
     return Response({"ok": True})
 
 
+@sensitive_post_parameters("old_password", "new_password")
 @api_view(["POST"])
 @handled
 def change_password(request):
@@ -151,7 +163,7 @@ def security_status(request):
 @api_view(["POST"])
 @handled
 def email_send(request):
-    masked = security.send_email_code(request.user, request.data.get("email"))
+    masked = security.send_email_code(request.user, request.data.get("email"), request)
     security.log_event(request, request.user, "email_code_sent")
     return Response({"sent_to": masked})
 
@@ -167,7 +179,7 @@ def email_verify(request):
 @api_view(["POST"])
 @handled
 def phone_send(request):
-    masked = security.send_phone_code(request.user, request.data.get("phone"))
+    masked = security.send_phone_code(request.user, request.data.get("phone"), request)
     security.log_event(request, request.user, "phone_code_sent")
     return Response({"sent_to": masked})
 

@@ -651,7 +651,7 @@ def invite_accountant(ws, user, raw_email, access_ends):
     email = _sec().normalise_email(raw_email)
     if email == (user.email or "").lower():
         raise Refused("That is your own email address.", "invalid")
-    held = Membership.objects.filter(workspace=ws, role="accountant", revoked=False, user__email__iexact=email).exclude(access_ends__lt=date.today()).exists()
+    held = Membership.objects.filter(workspace=ws, role="accountant", revoked=False, user__email__iexact=email).exclude(access_ends__lt=timezone.localdate()).exists()
     if held:
         raise Refused("That person already has access.", "invalid")
     if cache.get("invites:%d" % user.pk, 0) >= 20:
@@ -689,7 +689,7 @@ def _mine(user, inv_id):
 def accept_invitation(user, inv_id):
     inv = _mine(user, inv_id)
     ws = inv.workspace
-    if inv.access_ends and inv.access_ends < date.today():
+    if inv.access_ends and inv.access_ends < timezone.localdate():
         raise Refused("The access period in this invitation has already ended. Ask the owner for a new one.", "gone")
     m = Membership.objects.filter(workspace=ws, user=user).first()
     if m and m.role == "owner":
