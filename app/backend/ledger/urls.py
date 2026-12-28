@@ -4,6 +4,7 @@ from . import views as v
 from . import views_more as m
 from . import views_compliance as c
 from . import views_security as s
+from . import views_week as w
 
 urlpatterns = [
     path("auth/csrf/", v.csrf),
@@ -23,6 +24,7 @@ urlpatterns = [
     path("workspaces/<int:pk>/review/batch/", v.review_batch),
     path("workspaces/<int:pk>/matches/", v.link_one),
     path("workspaces/<int:pk>/sales/<int:tx>/credits/", v.sale_credits),
+    path("workspaces/<int:pk>/rewards/<int:tx>/value/", v.reward_value),
     path("workspaces/<int:pk>/gains/", v.gains),
     path("workspaces/<int:pk>/rates/", v.rates),
     path("workspaces/<int:pk>/balance-proof/", v.balance_proof),
@@ -47,6 +49,13 @@ urlpatterns = [
     path("rates/summary/", m.rates_summary),
     path("privacy/requests/", m.data_requests),
     path("health/", m.health),
+    path("reference/", w.reference_lists),
+    path("privacy/data-locations/", w.data_locations),
+    path("rates/file/", w.import_rate_file),
+    path("workspaces/<int:pk>/wht/", w.wht_check),
+    path("workspaces/<int:pk>/wht/<int:tx>/receipt/", w.wht_receipt),
+    path("workspaces/<int:pk>/filing-checklist/", w.filing_checklist),
+    path("staff/ndpa-evidence/", w.ndpa_evidence),
     # staff tools for the company's data protection duties
     path("staff/breaches/", c.breaches),
     path("staff/breaches/<int:bid>/", c.breach_detail),

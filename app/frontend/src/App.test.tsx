@@ -50,6 +50,17 @@ describe("App shell", () => {
     expect(screen.getByRole("link", { name: "Add a bank account" })).toHaveAttribute("href", "#settings");
   });
 
+  it("puts Year end between Sign-off and Gains in the navigation", async () => {
+    serve("owner");
+    render(<App />);
+    await screen.findByRole("link", { name: "Year end" });
+    const links = screen.getAllByRole("link").map((a) => a.textContent);
+    const at = (l: string) => links.findIndex((t) => t === l);
+    expect(at("Sign-off")).toBeLessThan(at("Year end"));
+    expect(at("Year end")).toBeLessThan(at("Gains and tax"));
+    expect(screen.getByRole("link", { name: "Year end" })).toHaveAttribute("href", "#yearend");
+  });
+
   it("offers a skip link and keeps sign-out in reach", async () => {
     serve("owner");
     render(<App />);

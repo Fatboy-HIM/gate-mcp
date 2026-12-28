@@ -15,6 +15,7 @@ from django.db import models
 from django.db.models import F, Q
 
 from .crypto import EncryptedTextField
+from .reference import PLATFORM_CHOICES, STATE_CHOICES, TURNOVER_BAND_CHOICES
 
 
 class AppendOnlyQuerySet(models.QuerySet):
@@ -62,6 +63,10 @@ class Workspace(models.Model):
     nrs_service_id = models.CharField(max_length=8, blank=True)     # the 8-character middle part of the IRN template
     einvoicing_enabled = models.BooleanField(default=False)
     einvoice_provider = models.CharField(max_length=40, blank=True)  # the accredited access point provider chosen
+    # The state (or FCT) where the person lived on 1 January: its tax office takes their return (NTAA 2025 s.3(2)(a), First Schedule).
+    residence_state = models.CharField(max_length=2, choices=STATE_CHOICES, blank=True)
+    # Turnover band, which sets when e-invoicing applies to a business (see ledger/reference.py).
+    turnover_band = models.CharField(max_length=10, choices=TURNOVER_BAND_CHOICES, blank=True)
 
     class Meta:
         constraints = [
@@ -161,12 +166,20 @@ class Account(models.Model):
     opening_balance = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
     opening_as_of = models.DateField(null=True, blank=True)
     archived = models.BooleanField(default=False)  # hidden from pickers; rows and history stay
+    platform = models.CharField(max_length=20, choices=PLATFORM_CHOICES, blank=True)  # which exchange, for its SEC status
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["workspace", "name"], name="account_name_unique_per_workspace")]
 
 
-NEEDS_UNITS = ["buy", "sale", "p2p_sale", "swap", "reward"]
+NEEDS_UNITS = ["buy", "sale", "p2p_sale", "swap", "reward", "gift_in", "gift_out"]
+CONNECTED_KINDS = ["sale", "p2p_sale", "swap"]
+CONNECTED_ERROR = "Only a sale or a swap can be marked as made with a connected person, and it needs the dollar market value at the time."
+NFT_ROLE_ERROR = "Only an NFT (token category 5) can be marked as sold by its creator or by an investor."
+FEE_VAT_ERROR = "The VAT shown inside a fee can't be more than the fee."
+OFF_PLATFORM_KINDS = ["buy", "p2p_sale", "swap"]  # "sale" means sold on an exchange, so it is never off-platform
+OFF_PLATFORM_ERROR = "Only a purchase, a P2P sale or a swap can be marked as made directly with a person."
+NO_MARKET_VALUE_ERROR = "Only a reward with no dollar value can be marked as having no market price."
 
 
 class Transaction(models.Model):
@@ -179,6 +192,12 @@ class Transaction(models.Model):
         BANK_IN = "bank_in", "Naira in"
         BANK_OUT = "bank_out", "Naira out"
         OWN_TRANSFER = "own_transfer", "Between your own accounts or wallets"
+        GIFT_IN = "gift_in", "Received as a gift"
+        GIFT_OUT = "gift_out", "Given away as a gift"
+
+    class NftRole(models.TextChoices):
+        CREATOR = "creator", "Creator (made the NFT)"
+        INVESTOR = "investor", "Investor (bought it to hold or resell)"
 
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="transactions")
     account = models.ForeignKey(Account, on_delete=models.PROTECT, related_name="transactions")
@@ -195,9 +214,27 @@ class Transaction(models.Model):
     # beside the official rate, and the gap between them is reported. Tax figures still use the official CBN (NFEM) rate,
     # because NRS Circular 2026/21 and Nigeria Tax Act 2025 s.20(4) name that rate.
     own_rate = models.DecimalField(max_digits=14, decimal_places=4, null=True, blank=True)
+    # A trade made directly with another person, with no platform of any kind in between (wallet to wallet, a messaging
+    # app, in person). NRS Circular 2026/21 para 8.2 calls this Category C: no one withholds tax, and the person reports it
+    # on their own annual self-assessment return. Only a purchase, a P2P sale or a swap can be off-platform.
+    off_platform = models.BooleanField(default=False)
+    # A reward (an airdrop, say) with no active market, bid price or way to redeem it on the day it was received. Para 9.6(4):
+    # nothing is taxed at receipt, its cost is nil, and the whole proceeds are taxed when it is sold. Para 9.6(5): the person
+    # keeps a record of why it had no value, for six years.
+    no_market_value = models.BooleanField(default=False)
     counter_asset = models.CharField(max_length=12, blank=True)  # swap: what was received
     counter_units = models.DecimalField(max_digits=38, decimal_places=12, null=True, blank=True)
     category = models.PositiveSmallIntegerField(default=1)  # token category 1-6 (circular para 5.0)
+    # NFTs (category 5). Circular 2026/21 para 9.5(5): a creator's sale is business income; an investor's resale is a gain under
+    # the general rules, with 1% WHT on the gross (table 7.1 items 12 and 13). Minting itself is not income (para 7.2.4).
+    nft_role = models.CharField(max_length=8, choices=NftRole.choices, blank=True)
+    # A sale or swap with a connected person (a relative, a company the person controls). Para 9.4(9): a loss on it is worked out on
+    # the dollar market value at the time, not the price agreed. market_usd is that value.
+    connected_person = models.BooleanField(default=False)
+    market_usd = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    # The VAT the platform's own statement shows inside fee_usd (para 6.2(2), 7.5% under para 8.1). Neither the circular nor the
+    # Act says whether a fee shown to a user includes VAT, so the app never works it out: it records only what a statement shows.
+    fee_vat_usd = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal("0"))
     label = models.CharField(max_length=60, blank=True)  # bank debit category chosen by a person
     source = models.CharField(max_length=40, blank=True)
     source_ref = models.CharField(max_length=120, blank=True)
@@ -215,6 +252,15 @@ class Transaction(models.Model):
             models.CheckConstraint(condition=~Q(kind__in=["sale", "p2p_sale"]) | Q(fiat_amount__gt=0), name="tx_sale_has_naira_proceeds"),
             models.CheckConstraint(condition=~Q(kind__in=["bank_in", "bank_out"]) | Q(fiat_amount__isnull=False), name="tx_bank_row_has_amount"),
             models.UniqueConstraint(fields=["workspace", "source", "source_ref"], condition=~Q(source_ref=""), name="tx_import_idempotent"),
+            models.CheckConstraint(condition=Q(off_platform=False) | Q(kind__in=OFF_PLATFORM_KINDS), name="tx_off_platform_only_on_trades",
+                                   violation_error_message=OFF_PLATFORM_ERROR),
+            models.CheckConstraint(condition=Q(no_market_value=False) | (Q(kind="reward") & (Q(usd_amount__isnull=True) | Q(usd_amount=0))),
+                                   name="tx_no_market_value_only_on_unvalued_rewards", violation_error_message=NO_MARKET_VALUE_ERROR),
+            models.CheckConstraint(condition=Q(connected_person=False) | (Q(kind__in=CONNECTED_KINDS) & Q(market_usd__isnull=False) & Q(market_usd__gte=0)),
+                                   name="tx_connected_needs_trade_and_market_value", violation_error_message=CONNECTED_ERROR),
+            models.CheckConstraint(condition=Q(nft_role="") | Q(category=5), name="tx_nft_role_only_on_nfts", violation_error_message=NFT_ROLE_ERROR),
+            models.CheckConstraint(condition=Q(fee_vat_usd__gte=0) & Q(fee_vat_usd__lte=F("fee_usd")), name="tx_fee_vat_within_fee",
+                                   violation_error_message=FEE_VAT_ERROR),
         ]
 
     @property
@@ -503,7 +549,8 @@ class SecurityEvent(models.Model):
 # Once an invoice has gone to NRS it is evidence: it is never edited or deleted, only corrected by a
 # credit note (380) or a debit note (384), as NRS requires.
 
-VAT_CATEGORY_CHOICES = [("standard", "Standard rate"), ("zero_rated", "Zero-rated"), ("exempt", "Exempt")]
+VAT_CATEGORY_CHOICES = [("standard", "Standard rate"), ("zero_rated", "Zero-rated"), ("exempt", "Exempt"),
+                        ("suspended", "VAT suspended")]  # NTA 2025 Thirteenth Schedule
 
 
 class Party(models.Model):
@@ -732,3 +779,30 @@ class OutboxJob(models.Model):
         ordering = ["id"]
         indexes = [models.Index(fields=["status", "next_attempt_at"])]
         constraints = [models.UniqueConstraint(fields=["action", "key"], name="outbox_job_key_unique")]
+
+
+class WhtReceipt(models.Model):
+    """The receipt for tax a platform withheld on one disposal (the 1% in Circular 2026/21 para 8.1).
+
+    Deduction of Tax at Source (Withholding) Regulations 2024, reg. 8: the deductor issues a receipt, and the person who suffered
+    the deduction is credited for it even if the deductor has not yet paid it over (reg. 8(3)). The Third Schedule lists what a
+    receipt shows; these fields follow it. The naira value is the token's value at the CBN rate on the withholding date (circular
+    para 9.1.2 step 5(c)), and it is set against the final tax for the year (para 9.4(4))."""
+    workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="wht_receipts")
+    transaction = models.OneToOneField(Transaction, on_delete=models.CASCADE, related_name="wht_receipt")
+    receipt_number = models.CharField(max_length=60)
+    receipt_date = models.DateField()
+    payer_name = models.CharField(max_length=200)          # the platform that withheld the tax
+    payer_tin = EncryptedTextField(blank=True, default="")  # its tax ID, as the receipt shows it
+    period = models.CharField(max_length=20, blank=True)    # the month the receipt covers, as written on it
+    amount_ngn = models.DecimalField(max_digits=20, decimal_places=2)
+    remitted_on = models.DateField(null=True, blank=True)   # date of remittance, if the receipt shows it
+    kept_at = models.CharField(max_length=200, blank=True)  # where the person keeps the receipt (a folder, an email)
+    by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(amount_ngn__gt=0), name="wht_receipt_amount_positive"),
+            models.CheckConstraint(condition=~Q(receipt_number="") & ~Q(payer_name=""), name="wht_receipt_has_number_and_payer"),
+        ]

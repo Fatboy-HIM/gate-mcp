@@ -4,7 +4,12 @@ Pure functions, Decimal only, like the rest of the engine.
 
 VAT. The standard rate is 7.5%, set by the Nigeria Tax Act 2025, s.148, and used in NRS Information
 Circular 2026/05 (VAT, 29 June 2026), Illustration 6. Exempt supplies (s.186) and zero-rated supplies
-(s.187) carry no VAT; they are kept apart because a VAT return reports them separately.
+(s.187) carry no VAT; they are kept apart because a VAT return reports them separately. A supply on which
+VAT is suspended (Thirteenth Schedule: the Minister may delay or suspend VAT on some goods by gazetted order)
+also carries no VAT while the suspension lasts, and is kept as its own category for the same reason.
+Input VAT is recoverable only on purchases used for taxable supplies (s.156(5)); a zero-rated supplier may
+ask for a refund (s.156(4)); an exempt supplier recovers nothing. The Act does not say how input VAT on a
+suspended supply is treated, so input_vat_recoverable returns None for it: an accountant decides.
 
 Rounding. Each line's net amount is rounded to the kobo. VAT is then worked out once per VAT category on
 the sum of those nets, and rounded once. Rounding VAT on every line and adding the results can drift by a
@@ -31,7 +36,8 @@ VAT_STANDARD_RATE = dec("0.075")  # Nigeria Tax Act 2025 s.148; NRS Information 
 STANDARD = "standard"
 ZERO_RATED = "zero_rated"
 EXEMPT = "exempt"
-VAT_CATEGORIES = (STANDARD, ZERO_RATED, EXEMPT)
+SUSPENDED = "suspended"
+VAT_CATEGORIES = (STANDARD, ZERO_RATED, EXEMPT, SUSPENDED)
 
 # NRS invoice type codes, from NRS's own invoice-types list: 381 commercial invoice, 380 credit note, 384 debit note.
 # These differ from the UN/EDIFACT 1001 list (where 380 is an invoice and 381 a credit note); follow NRS.
@@ -52,8 +58,19 @@ class InvoiceError(ValueError):
 def vat_rate(category, standard_rate=VAT_STANDARD_RATE):
     if category == STANDARD:
         return dec(standard_rate)
-    if category in (ZERO_RATED, EXEMPT):
+    if category in (ZERO_RATED, EXEMPT, SUSPENDED):
         return dec("0")
+    raise InvoiceError("Unknown VAT category %r." % (category,))
+
+
+def input_vat_recoverable(category):
+    """Can input VAT on purchases used for this kind of supply be recovered? True, False, or None where the Act is silent."""
+    if category in (STANDARD, ZERO_RATED):
+        return True
+    if category == EXEMPT:
+        return False
+    if category == SUSPENDED:
+        return None
     raise InvoiceError("Unknown VAT category %r." % (category,))
 
 

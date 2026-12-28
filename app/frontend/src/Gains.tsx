@@ -2,7 +2,8 @@ import { api } from "./api";
 import type { Gains as GainsData } from "./types";
 import { naira, trimUnits, usd } from "./money";
 import { Callout, Card, Chip, Empty, Loading, LoadError, formatDate, plural, rulesLabel, useLoad } from "./ui";
-import type { DisposalRow } from "./types";
+import type { DisposalRow, YearRow } from "./types";
+import { PlatformChip } from "./platform";
 
 /** A tax figure the engine could not give (a company, or a year before the method applies) is said to be missing, never shown as nil. */
 const figure = (v: string | null, digits?: 0 | 2) => (v === null ? "Not worked out" : naira(v, digits));
@@ -24,7 +25,24 @@ export function gapWords(v: string): string {
   return v.startsWith("-") ? `${naira(v.slice(1))} less` : `${naira(v)} more`;
 }
 
-const ORIGIN: Record<string, string> = { purchase: "Purchase", swap: "Received in a swap", reward: "Reward or airdrop", other: "Received" };
+const ORIGIN: Record<string, string> = { purchase: "Purchase", swap: "Received in a swap", reward: "Reward or airdrop", gift: "Received as a gift", other: "Received" };
+
+/** The small marks on a sale: who it was with, what kind of income it is, and how it was valued. */
+export function saleMarks(d: DisposalRow): string[] {
+  const out: string[] = [];
+  if (d.gift) out.push("Gift, not taxed");
+  if (d.connected_person) out.push(d.valued_at_market ? "Connected person, valued at market" : "Connected person");
+  if (d.business_income) out.push("NFT creator: business income");
+  else if (d.nft_role === "investor") out.push("NFT investor: gain");
+  return out;
+}
+
+/** Withholding with no receipt in a year, said once above the table. */
+function whtNote(y: YearRow): string | null {
+  const n = y.wht_missing_proof ?? 0;
+  if (n === 0) return null;
+  return `${y.year}: ${plural(n, "sale")} with 1% expected ${n === 1 ? "has" : "have"} no withholding receipt, so ${n === 1 ? "its" : "their"} tax is not credited yet.`;
+}
 const METHOD: Record<string, string> = { FIFO: "first in, first out (FIFO)", WAC: "weighted average cost (WAC)" };
 
 export function Gains({ ws }: { ws: number }) {
@@ -52,6 +70,13 @@ export function Gains({ ws }: { ws: number }) {
   const warnings = data.warnings ?? [];
   const gapTotal = data.rate_gap_total_ngn ?? "0.00";
   const withOwn = disposals.filter((d) => d.own_rate);
+  const rewards = data.rewards ?? [];
+  const selfReported = data.self_reported ?? [];
+  const gifts = data.gifts ?? [];
+  const fees = data.fees ?? [];
+  const platforms = (data.platforms ?? []).filter((p) => p.platform);
+  const nftIncome = years.some((y) => y.nft_business_income_ngn && y.nft_business_income_ngn !== "0" && y.nft_business_income_ngn !== "0.00");
+  const whtNotes = years.map(whtNote).filter((n): n is string => n !== null);
   if (years.length === 0 && (data.lineage ?? []).length === 0) {
     return (
       <Empty title="No crypto or investment sales in your books"
@@ -91,7 +116,7 @@ export function Gains({ ws }: { ws: number }) {
       {latest && (
         <section className="grid3" aria-label={`Summary for ${latest.year}`}>
           <Card className="stat tight"><span className="label">Net gain in {latest.year}</span><span className="big num">{naira(latest.net_ngn, 0)}</span></Card>
-          <Card className="stat tight"><span className="label">Extra tax from gains in {latest.year}</span><span className="big num">{figure(latest.extra_tax_ngn, 0)}</span></Card>
+          <Card className="stat tight"><span className="label">Extra tax from crypto in {latest.year}</span><span className="big num">{figure(latest.extra_tax_ngn, 0)}</span></Card>
           <Card className="stat tight raised"><span className="label">Balance to pay for {latest.year}</span><span className="big num">{balance(latest.balance_ngn, 0)}</span></Card>
         </section>
       )}
@@ -124,7 +149,8 @@ export function Gains({ ws }: { ws: number }) {
             <thead>
               <tr>
                 <th>Year</th><th className="r">Net gain</th><th className="r">Loss used</th><th className="r">Loss carried forward</th>
-                <th className="r">Taxable gain</th><th className="r">Extra tax</th><th className="r">1% withholding</th><th className="r">Balance to pay</th>
+                <th className="r">Taxable gain</th><th className="r">Reward income</th>{nftIncome && <th className="r">NFT business income</th>}<th className="r">Extra tax</th>
+                <th className="r">1% expected</th><th className="r">Credit with receipts</th><th className="r">Balance to pay</th>
               </tr>
             </thead>
             <tbody>
@@ -138,8 +164,14 @@ export function Gains({ ws }: { ws: number }) {
                   <td className="r num" data-label="Loss used">{naira(y.loss_used_ngn)}</td>
                   <td className="r num" data-label="Loss carried forward">{naira(y.loss_carried_ngn)}</td>
                   <td className="r num" data-label="Taxable gain">{naira(y.taxable_gain_ngn)}</td>
+                  <td className="r num" data-label="Reward income">{naira(y.reward_income_ngn ?? "0")}</td>
+                  {nftIncome && <td className="r num" data-label="NFT business income">{naira(y.nft_business_income_ngn ?? "0")}</td>}
                   <td className="r num" data-label="Extra tax">{figure(y.extra_tax_ngn)}</td>
-                  <td className="r num" data-label="1% withholding">{figure(y.expected_wht_ngn)}</td>
+                  <td className="r num" data-label="1% expected">{figure(y.expected_wht_ngn)}</td>
+                  <td className="r num" data-label="Credit with receipts">
+                    {figure(y.claimable_wht_ngn ?? null)}
+                    {(y.wht_missing_proof ?? 0) > 0 && <div><Chip t="warn">{plural(y.wht_missing_proof ?? 0, "receipt")} missing</Chip></div>}
+                  </td>
                   <td className="r num" data-label="Balance to pay"><b>{balance(y.balance_ngn)}</b></td>
                 </tr>
               ))}
@@ -147,12 +179,142 @@ export function Gains({ ws }: { ws: number }) {
           </table>
         </div>
         <p className="label">
-          Extra tax is the increase in personal income tax caused by the gains. 1% withholding is what a registered exchange or platform should have taken from sales of category 1, 3 and 5 assets.
-          Sales you made off a platform have no withholding to credit, so the real balance can be higher. Balance to pay is extra tax less that withholding. If the withholding is larger, the difference is shown as refundable.
+          Reward income is staking, mining, DeFi and airdrop rewards at their value on the day you received them. Crypto losses are only set against crypto gains, so they never reduce it.
+          Extra tax is the increase in personal income tax caused by the gains and rewards together. 1% expected is what a registered exchange or platform should have taken from sales of category 1, 3 and 5 assets.
+          Credit with receipts is the part of it you hold receipts for, and only that part can be set against your tax (WHT Regulations 2024 reg. 8).
+          Sales you marked as made directly with a person get no withholding credit, because nobody took any. Balance to pay is extra tax less the credit with receipts. If the credit is larger, the difference is shown as refundable.
+          {nftIncome && " NFT business income is what an NFT's creator made on its sales, less the NFT's own cost. It is income, not a gain, so crypto losses do not reduce it."}
           {early.length > 0 && ` Years marked Before ${data.first_dollar_year} fall under the earlier capital gains rules, so no tax is worked out for them. Ask your accountant.`}
         </p>
+        {whtNotes.length > 0 && (
+          <Callout tone="warn" title="Withholding receipts missing">
+            {whtNotes.map((n) => <p key={n}>{n}</p>)}
+            <p>Ask each platform for its receipt and add it on the Year end page. Until then the balance to pay is higher than it may need to be.</p>
+            <div className="row"><a className="btn sm" href="#yearend">Open Year end</a></div>
+          </Callout>
+        )}
         </>}
       </section>
+      {rewards.length > 0 && (
+        <section className="stack tight" aria-labelledby="rewards">
+          <h2 id="rewards">Rewards counted as income</h2>
+          <p className="label">
+            NRS Circular 2026/21 taxes a reward when you receive it, not when you sell it: its dollar value on the day it became yours, at the official CBN rate for that day
+            (paras 9.5(4) and 9.6). That same value becomes the coins' cost, so it is not taxed again when you sell them.
+          </p>
+          <div className="tablewrap sticky-first">
+            <table className="stackable">
+              <thead>
+                <tr><th>Received on</th><th className="r">Quantity</th><th className="r">Dollar value</th><th className="r">Official rate (₦ per $)</th><th className="r">Income</th></tr>
+              </thead>
+              <tbody>
+                {rewards.map((r) => (
+                  <tr key={r.tx}>
+                    <td className="num" data-label="Received on">{formatDate(r.on)}{r.description && <div className="label">{r.description}</div>}</td>
+                    <td className="r num" data-label="Quantity">{trimUnits(r.units)} {r.asset}</td>
+                    <td className="r num" data-label="Dollar value">{r.no_market_value ? <span className="label">No market price</span> : usd(r.usd ?? "0")}</td>
+                    <td className="r num" data-label="Official rate">{r.rate ? <>{naira(r.rate)}{r.rate_carried && r.rate_date && <div className="label">CBN, from {formatDate(r.rate_date)}</div>}</> : <span className="label">Not needed</span>}</td>
+                    <td className="r num" data-label="Income"><b>{naira(r.income_ngn)}</b>{r.no_market_value && <div className="label">Taxed in full when sold</div>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {selfReported.length > 0 && (
+        <section className="stack tight" aria-labelledby="self-reported">
+          <h2 id="self-reported">Trades you report yourself</h2>
+          <p className="label">
+            Trades you made directly with a person, with no platform in between. No platform reports them or takes tax on them, so you declare them on your own annual return
+            (NRS Circular 2026/21, para 8.2). Their gains are already in the yearly figures above. These totals are what to check them against.
+          </p>
+          <div className="tablewrap sticky-first">
+            <table className="stackable">
+              <thead>
+                <tr><th>Year</th><th className="r">Sales and swaps</th><th className="r">Received</th><th className="r">Gain in naira</th><th className="r">Purchases</th><th className="r">Paid</th></tr>
+              </thead>
+              <tbody>
+                {selfReported.map((y) => (
+                  <tr key={y.year}>
+                    <td data-label="Year"><b className="num">{y.year}</b></td>
+                    <td className="r num" data-label="Sales and swaps">{y.sales}</td>
+                    <td className="r num" data-label="Received">{naira(y.proceeds_ngn)}</td>
+                    <td className="r num" data-label="Gain in naira"><b>{naira(y.gain_ngn)}</b></td>
+                    <td className="r num" data-label="Purchases">{y.purchases}</td>
+                    <td className="r num" data-label="Paid">{naira(y.paid_ngn)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {gifts.length > 0 && (
+        <section className="stack tight" aria-labelledby="gifts">
+          <h2 id="gifts">Gifts</h2>
+          <p className="label">
+            A gift is not taxed for the giver (Nigeria Tax Act 2025 s.54). Coins you receive as a gift are not taxed when you get them either. Their cost to you is what the giver
+            last paid in an arm's-length deal, or their market value on the day if that can't be found (s.36(2)), and that cost is used when you sell them.
+          </p>
+          <div className="tablewrap sticky-first">
+            <table className="stackable">
+              <thead><tr><th>Date</th><th>Gift</th><th className="r">Quantity</th><th className="r">Your cost</th></tr></thead>
+              <tbody>
+                {gifts.map((g) => (
+                  <tr key={g.tx}>
+                    <td className="num" data-label="Date">{formatDate(g.on)}{g.description && <div className="label">{g.description}</div>}</td>
+                    <td data-label="Gift">{g.kind === "gift_in" ? "Received" : "Given away"}</td>
+                    <td className="r num" data-label="Quantity">{trimUnits(g.units)} {g.asset}</td>
+                    <td className="r num" data-label="Your cost">
+                      {g.kind === "gift_out" ? <span className="label">Not taxed</span> : g.cost_usd ? usd(g.cost_usd) : <Chip t="bad">Cost needed</Chip>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {fees.length > 0 && (
+        <section className="stack tight" aria-labelledby="fee-vat">
+          <h2 id="fee-vat">VAT inside platform fees</h2>
+          <p className="label">
+            VAT at 7.5% is due on a platform's own fees, though not on the coins moved (NRS Circular 2026/21 paras 6.2 and 8.1). The rules don't say whether a fee shown to you includes that VAT,
+            so Cee Ledger records only the VAT a platform's statement shows and never works it out.
+          </p>
+          <div className="tablewrap sticky-first">
+            <table className="stackable">
+              <thead><tr><th>Year</th><th className="r">Fees</th><th className="r">Total fees</th><th className="r">VAT shown</th><th className="r">Fees with no VAT figure</th></tr></thead>
+              <tbody>
+                {fees.map((f) => (
+                  <tr key={f.year}>
+                    <td data-label="Year"><b className="num">{f.year}</b></td>
+                    <td className="r num" data-label="Fees">{f.fees}</td>
+                    <td className="r num" data-label="Total fees">{usd(f.fees_usd)}</td>
+                    <td className="r num" data-label="VAT shown">{usd(f.vat_usd)}</td>
+                    <td className="r num" data-label="Fees with no VAT figure">{f.fees_without_vat_figure}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {fees.some((f) => f.fees_without_vat_figure > 0) && (
+            <p className="label">For fees with no VAT figure, check the platform's statement to see whether it shows one.</p>
+          )}
+        </section>
+      )}
+      {platforms.length > 0 && (
+        <section className="stack tight" aria-labelledby="platforms">
+          <h2 id="platforms">Platforms you trade on</h2>
+          <p className="label">Each exchange account's registration with SEC Nigeria, from Cee Ledger's own list, with where each status came from and when it was checked.</p>
+          <ul className="todo">
+            {platforms.map((p) => (
+              <li key={p.account}><span className="grow"><b>{p.name}</b><div className="label">{p.platform!.name}</div></span><PlatformChip p={p.platform!} /></li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section className="stack tight" aria-labelledby="by-sale">
         <h2 id="by-sale">Each sale</h2>
         {disposals.length === 0 ? <p className="label">No sales are recorded yet. Each sale appears here with its cost, gain and the rates used.</p> : (
@@ -162,6 +324,7 @@ export function Gains({ ws }: { ws: number }) {
               <tr>
                 <th>Sold on</th><th className="r">Quantity</th><th className="r">Proceeds</th><th className="r">Cost</th>
                 <th className="r">Gain in dollars</th><th className="r">Official rate (₦ per $)</th><th className="r">Your rate (₦ per $)</th><th className="r">Gain in naira</th>
+                <th className="r">1% withholding</th>
               </tr>
             </thead>
             <tbody>
@@ -171,17 +334,26 @@ export function Gains({ ws }: { ws: number }) {
                     {formatDate(d.on)}
                     {d.description && <div className="label">{d.description}</div>}
                     {!d.complete && <div><Chip t="bad">Cost missing</Chip></div>}
+                    {d.off_platform && <div><Chip t="warn">Self-reported</Chip></div>}
+                    {saleMarks(d).filter((m) => m !== "Gift, not taxed").map((m) => <div key={m}><Chip t="info">{m}</Chip></div>)}
+                    {d.platform && <div><span className="label">{d.platform.name}</span> <PlatformChip p={d.platform} note={false} /></div>}
                   </td>
                   <td className="r num" data-label="Quantity">{trimUnits(d.units)} {d.asset}</td>
-                  <td className="r num" data-label="Proceeds">{usd(d.proceeds_usd)}</td>
+                  <td className="r num" data-label="Proceeds">{d.gift ? <span className="label">Given away</span> : usd(d.proceeds_usd)}</td>
                   <td className="r num" data-label="Cost">{usd(d.cost_usd)}</td>
-                  <td className="r num" data-label="Gain in dollars">{usd(d.gain_usd)}</td>
-                  <td className="r num" data-label="Official rate">{naira(d.rate)}<div className="label">{officialSource(d)}</div></td>
+                  <td className="r num" data-label="Gain in dollars">{d.gift ? <span className="label">Not taxed</span> : usd(d.gain_usd)}</td>
+                  <td className="r num" data-label="Official rate">{d.gift ? <span className="label">Not needed</span> : <>{naira(d.rate)}<div className="label">{officialSource(d)}</div></>}</td>
                   <td className="r num" data-label="Your rate">
                     {d.own_rate ? <>{naira(d.own_rate)}<div className="label">{OWN_SOURCE[d.own_rate_source ?? "record"]}</div>
                       {d.rate_gap_ngn && <div className="label">{gapShort(d.rate_gap_ngn)} vs official</div>}</> : <span className="label">Not on the record</span>}
                   </td>
-                  <td className="r num" data-label="Gain in naira"><b>{naira(d.gain_ngn)}</b></td>
+                  <td className="r num" data-label="Gain in naira">{d.gift ? <Chip t="mute">Gift, not taxed</Chip> : <b>{naira(d.gain_ngn)}</b>}</td>
+                  <td className="r num" data-label="1% withholding">
+                    {d.expected_wht_ngn && d.expected_wht_ngn !== "0.00" ? <>
+                      {naira(d.expected_wht_ngn)}
+                      <div>{d.wht_receipt ? <Chip t="ok">Receipt held</Chip> : <Chip t="warn">No receipt</Chip>}</div>
+                    </> : <span className="label">None</span>}
+                  </td>
                 </tr>
               ))}
             </tbody>

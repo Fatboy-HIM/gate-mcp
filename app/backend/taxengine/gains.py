@@ -56,10 +56,20 @@ class Disposal:
     proceeds_usd: Optional[Decimal] = None  # swapped: USD fair market value of what was received
     fee_usd: Decimal = Decimal(0)
     category: int = 1  # token category 1 to 6 (para 5.0)
+    # Given away. Nigeria Tax Act 2025 s.54(1): the gain on a gift is not a chargeable gain, and Circular 2026/21 para 7.1
+    # item 15: no income tax for the donor. The units leave the pool at their cost and no gain or loss is reported.
+    gift: bool = False
+    # Sold or swapped with a connected person: the dollar market value at the time. Circular 2026/21 para 9.4(9): a LOSS on a
+    # deal between connected persons is worked out on market value, not the price agreed. A gain keeps the actual price.
+    market_usd: Optional[Decimal] = None
 
     def __post_init__(self):
         object.__setattr__(self, "units", dec(self.units))
         object.__setattr__(self, "fee_usd", dec(self.fee_usd))
+        if self.market_usd is not None:
+            object.__setattr__(self, "market_usd", dec(self.market_usd))
+            if self.market_usd < 0:
+                raise ValueError("disposal %s: market value cannot be negative" % self.id)
         if self.units <= 0:
             raise ValueError("disposal %s: units must be positive" % self.id)
         if (self.proceeds_ngn is None) == (self.proceeds_usd is None):
@@ -100,6 +110,8 @@ class DisposalResult:
     gross_ngn: Decimal  # gross proceeds in naira (the base for 1% withholding)
     uses: Tuple[LotUse, ...]
     shortfall_units: Decimal
+    gift: bool = False
+    valued_at_market: bool = False  # a connected-person loss, recomputed on market value (para 9.4(9))
 
     @property
     def complete(self) -> bool:
@@ -230,6 +242,20 @@ def compute(
             pools.setdefault(ev.asset, []).append(lot)
             all_lots.append(lot)
             continue
+        if ev.gift:
+            take = _take_wac if method is Method.WAC else _take_fifo
+            uses, cost, short = take(pools.get(ev.asset, []), ev.units)
+            try:
+                rr = rates.resolve(ev.on, carry_back_days)
+                rate, rate_date, carried = rr.rate, rr.rate_date, rr.carried
+            except MissingRate:  # a gift needs no rate: nothing is taxed
+                rate, rate_date, carried = Decimal(0), ev.on, False
+            results.append(DisposalResult(
+                ev.id, ev.asset, ev.on, ev.category, ev.units, rate, rate_date, carried,
+                Decimal(0), Decimal(0), Decimal(0), cost, Decimal(0), Decimal("0.00"), Decimal("0.00"), tuple(uses), short,
+                gift=True,
+            ))
+            continue
         rr = rates.resolve(ev.on, carry_back_days)
         if ev.proceeds_ngn is not None:
             proceeds_usd = div(ev.proceeds_ngn, rr.rate)
@@ -244,9 +270,14 @@ def compute(
         covered_proceeds = mul(proceeds_usd, share)
         fee = mul(ev.fee_usd, share) if deduct_fees else Decimal(0)
         gain_usd = covered_proceeds - fee - cost
+        at_market = False
+        if ev.market_usd is not None and gain_usd < 0:
+            covered_proceeds = mul(ev.market_usd, share)
+            gain_usd = covered_proceeds - fee - cost
+            at_market = True
         results.append(DisposalResult(
             ev.id, ev.asset, ev.on, ev.category, ev.units, rr.rate, rr.rate_date, rr.carried,
             proceeds_usd, covered_proceeds, fee, cost, gain_usd, to_kobo(mul(gain_usd, rr.rate)),
-            gross_ngn, tuple(uses), short,
+            gross_ngn, tuple(uses), short, valued_at_market=at_market,
         ))
     return Computation(tuple(results), tuple(all_lots), method, deduct_fees)

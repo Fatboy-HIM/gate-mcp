@@ -21,9 +21,27 @@ export interface SecurityStatus {
 export interface MfaStart { secret: string; uri: string; qr_svg: string }
 
 export interface TeamMember { id: number; username: string; email: string; role: Role; access_ends: string | null; revoked: boolean }
-export interface AccountRow { id: number; name: string; kind: "bank" | "exchange" | "wallet"; opening_balance: string; opening_as_of: string | null; archived: boolean; rows: number }
+/** SEC Nigeria's status for an exchange or wallet provider, as Cee Ledger's reference list recorded it on checked_on. */
+export type SecStatus = "registered" | "approval_in_principle" | "not_registered" | "not_found";
+export interface PlatformStatus { key?: string; name: string; status: SecStatus; status_label: string; since: string | null; source: string; checked_on: string }
+export interface AccountRow {
+  id: number; name: string; kind: "bank" | "exchange" | "wallet"; opening_balance: string; opening_as_of: string | null; archived: boolean; rows: number;
+  /** Which exchange or wallet provider this is, a key from the reference list. Never set on a bank account. */
+  platform?: string; platform_status?: PlatformStatus | null;
+}
 export interface DataRequestRow { id: number; kind: string; kind_label: string; detail: string; status: "open" | "done" | "declined"; response: string; created_at: string; due_on: string | null; closed_at: string | null }
-export interface RatesSummary { count: number; first: string | null; last: string | null; substitutes: number }
+export interface RatesSummary { count: number; first: string | null; last: string | null; substitutes: number; missing_weekdays?: string[] }
+
+/** The state tax office that takes an individual's return. `confirmed` is false where Cee Ledger has not checked the name against the office's own material. */
+export interface TaxOffice { code: string; state: string; office: string; website: string; confirmed: boolean }
+export type TurnoverBand = "large" | "medium" | "emerging";
+export interface EinvoicingTiming { band?: TurnoverBand; label: string; go_live: string | null; go_live_note: string; enforcement: string; source: string; secondary: boolean }
+export interface ReferenceLists {
+  platforms: (PlatformStatus & { key: string })[]; sec_checked_on: string;
+  states: TaxOffice[]; states_checked_on: string; residence_rule: string;
+  einvoicing: Record<TurnoverBand, EinvoicingTiming>;
+}
+export interface DataLocation { what: string; service: string; country: string }
 
 export interface AccountantOverview {
   workspace: { id: number; name: string; taxpayer_type: string; method: string; deduct_fees: boolean; carry_back_days: number; first_dollar_year: number };
@@ -39,15 +57,20 @@ export interface WorkspaceInfo {
   id: number; name: string; role: Role; tax_id: string; taxpayer_type: "individual" | "company"; method: "FIFO" | "WAC"; method_locked: boolean; deduct_fees: boolean;
   carry_back_days: number; first_dollar_year: number; other_income_ngn: string; rules_reviewed: boolean; rulepack: string;
   signoff: SignOffState;
+  /** Two-letter code of the state (or FCT) where the person lived on 1 January, or "". */
+  residence_state?: string; tax_office?: TaxOffice | null;
+  turnover_band?: TurnoverBand | ""; einvoicing_timing?: EinvoicingTiming | null;
 }
 
 export interface SignOffState { prepared_by: string | null; prepared_at: string | null; fingerprint: string; approved_by: string | null; approved_at: string | null; locked: boolean }
 
-export type ReviewType = "sale" | "debit" | "rate" | "basis" | "balance" | "rules";
+export type ReviewType = "sale" | "debit" | "rate" | "basis" | "balance" | "rules" | "detail" | "wht";
 
 export interface ReviewItem {
   id: string; type: ReviewType; severity: "BLOCK" | "WARN"; tx: number | null; stake: string | null;
   when: string | null; title: string; description: string;
+  /** A fix the queue can offer in place. "reward_value": give a reward its dollar value, or mark that it had no market price. */
+  action?: "reward_value" | null;
 }
 export interface ReviewResponse { items: ReviewItem[]; total_stake_ngn: string }
 
@@ -63,7 +86,25 @@ export interface DisposalRow {
   own_rate?: string | null; own_rate_source?: "record" | "stablecoin" | null;
   /** Naira received less the same dollars at the official rate. Positive: the person got more naira than the official rate gives. */
   rate_gap_ngn?: string | null; description?: string;
+  /** Made directly with another person, with no platform in between (NRS Circular 2026/21 para 8.2, Category C). */
+  off_platform?: boolean;
+  /** The transaction id, for actions on this sale. */
+  tx?: number | null;
+  /** 1% of gross proceeds a platform should have withheld, the receipt held for it, and whether that receipt is missing. */
+  expected_wht_ngn?: string; wht_receipt?: WhtReceipt | null; wht_missing_proof?: boolean;
+  /** A deal with a connected person, and whether its loss was worked out on market value (Circular 2026/21 para 9.4(9)). */
+  connected_person?: boolean; valued_at_market?: boolean;
+  /** NFTs: "creator" or "investor". A creator's sale is business income, kept out of the gains. */
+  nft_role?: "" | "creator" | "investor"; business_income?: boolean;
+  platform?: PlatformStatus | null;
+  /** Given away. Not taxed, so the gain is nil. */
+  gift?: boolean;
 }
+export interface WhtReceipt {
+  id: number; tx: number; receipt_number: string; receipt_date: string; payer_name: string; payer_tin: string; period: string;
+  amount_ngn: string; remitted_on: string | null; kept_at: string; by: string; at: string;
+}
+export interface WhtCheck { expected_ngn: string; reported_ngn: string; difference_ngn: string; state: "agrees" | "platform_withheld_more" | "platform_withheld_less" }
 export interface LotRow {
   lot: string; asset: string; acquired: string; origin: string; units: string; cost_usd: string; sold: string; remaining: string;
   used_by: { sale: string; on: string; units: string; cost_usd: string }[];
@@ -73,10 +114,42 @@ export interface YearRow {
   year: number; gains_ngn: string; losses_ngn: string; net_ngn: string; disposals: number; loss_used_ngn: string; loss_added_ngn: string;
   loss_carried_ngn: string; taxable_gain_ngn: string; tax_with_gain_ngn: string | null; tax_without_gain_ngn: string | null; extra_tax_ngn: string | null;
   expected_wht_ngn: string | null; balance_ngn: string | null; before_start_year: boolean;
+  /** Staking, mining, DeFi and airdrop rewards received in the year, at their naira value on the day received. Added to income. */
+  reward_income_ngn?: string;
+  /** Withholding backed by a receipt, which is all that can be credited. balance_ngn uses this, not the 1% expected. */
+  claimable_wht_ngn?: string | null; wht_missing_proof?: number; wht_check?: WhtCheck | null;
+  /** An NFT creator's sales less their cost, which is business income, not a gain. */
+  nft_business_income_ngn?: string;
 }
+export interface GiftRow { tx: number; on: string; kind: "gift_in" | "gift_out"; asset: string; units: string; cost_usd: string | null; description: string }
+export interface FeeYear { year: number; fees_usd: string; vat_usd: string; fees: number; fees_without_vat_figure: number }
+export interface PlatformAccount { account: number; name: string; kind: "exchange" | "wallet"; platform: PlatformStatus | null }
+/** One reward as income: its dollar value on the day it became the person's, at the official rate for that day. */
+export interface RewardRow {
+  tx: number; on: string; asset: string; units: string; usd: string | null; description: string; no_market_value: boolean;
+  rate: string | null; rate_date: string | null; rate_carried: boolean; income_ngn: string;
+}
+/** A year's trades made directly with another person, which the person declares on their own return. */
+export interface SelfReportedYear { year: number; sales: number; proceeds_ngn: string; gain_ngn: string; purchases: number; paid_ngn: string }
 export interface Gains {
   method: string; taxpayer_type?: "individual" | "company"; blocked: boolean; missing_rates: string[]; problems: { tx: number; problem: string }[]; rulepack: string;
   disposals?: DisposalRow[]; lineage?: LotRow[]; rate_gap_total_ngn?: string; years?: YearRow[]; shortfall_units?: string; warnings?: string[]; first_dollar_year: number;
+  rewards?: RewardRow[]; self_reported?: SelfReportedYear[];
+  gifts?: GiftRow[]; fees?: FeeYear[]; platforms?: PlatformAccount[];
+}
+
+export interface WhtYear { year: number; expected_wht_ngn: string | null; claimable_wht_ngn: string | null; wht_missing_proof: number; wht_check: WhtCheck | null }
+export interface WhtResponse { blocked: boolean; rows: DisposalRow[]; years: WhtYear[]; rule: string }
+
+export interface ChecklistItem { key: string; title: string; done: boolean; detail: string; why: string; count: number | null; severity: "done" | "block" | "warn" }
+export interface FilingChecklist {
+  year: number; deadline: string; days_left: number; late: boolean; deadline_note: string; late_penalty: string;
+  tax_office: TaxOffice | null; residence_rule: string; ready: boolean; items: ChecklistItem[]; year_figures: YearRow | null;
+}
+
+export interface RateFileSummary {
+  layout: string; rows: number; first: string; last: string; changes: string[]; new: number;
+  missing_weekdays: string[]; missing_note: string; saved: boolean;
 }
 
 export interface ProofRow {
@@ -111,4 +184,4 @@ export interface RatesResponse {
   table: { count: number; first: string | null; last: string | null; latest: { on: string; rate: string; source: string } | null };
 }
 
-export type TxKind = "buy" | "sale" | "p2p_sale" | "swap" | "reward" | "bank_in" | "bank_out" | "own_transfer";
+export type TxKind = "buy" | "sale" | "p2p_sale" | "swap" | "reward" | "gift_in" | "gift_out" | "bank_in" | "bank_out" | "own_transfer";

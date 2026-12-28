@@ -65,6 +65,7 @@ export const api = {
   get: <T,>(p: string) => request<T>("GET", p),
   post: <T,>(p: string, b?: unknown) => request<T>("POST", p, b ?? {}),
   patch: <T,>(p: string, b: unknown) => request<T>("PATCH", p, b),
+  del: <T,>(p: string) => request<T>("DELETE", p),
   upload: <T,>(p: string, form: FormData) => request<T>("POST", p, form),
   /** Save a file the server sends (an export). Errors come back as ApiError, the same as any other call. */
   async download(path: string, fallbackName: string) {

@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { api } from "./api";
 import { naira } from "./money";
-import type { RatesSummary, WorkspaceInfo } from "./types";
-import { Callout, Card, Chip, Field, formatDate, message, rulesLabel, Switch, useLoad } from "./ui";
+import type { EinvoicingTiming, RatesSummary, ReferenceLists, TaxOffice, TurnoverBand, WorkspaceInfo } from "./types";
+import { Callout, Card, Chip, Field, formatDate, LoadError, message, rulesLabel, Switch, useLoad } from "./ui";
 
 interface Props {
   ws: number;
@@ -28,7 +28,31 @@ function Rates() {
       <div><dt>Daily rates loaded</dt><dd className="num">{data.count}</dd></div>
       <div><dt>Covering</dt><dd>{formatDate(data.first)} to {formatDate(data.last)}</dd></div>
       <div><dt>Stand-in rates</dt><dd>{data.substitutes === 0 ? "None" : `${data.substitutes}. A stand-in rate is used when the CBN rate is missing, and the filing pack must say so.`}</dd></div>
+      <div><dt>Weekdays with no rate</dt><dd>{(data.missing_weekdays ?? []).length === 0 ? "None" : `${(data.missing_weekdays ?? []).length}. Some may be public holidays. See Exchange rates for the dates.`}</dd></div>
     </dl>
+  );
+}
+
+/** The tax office for the chosen state, with the warning to check it where Cee Ledger has not confirmed it. */
+export function OfficeLine({ office }: { office: TaxOffice }) {
+  return (
+    <div className="stack tight" role="status">
+      <p>Your return goes to <b>{office.office}</b>.{office.website && <> Website: <a href={office.website} target="_blank" rel="noopener noreferrer">{office.website.replace(/^https:\/\//, "")}</a>.</>}</p>
+      {!office.confirmed && <p className="label">Check this office's name and portal with the state before you file.</p>}
+    </div>
+  );
+}
+
+/** When e-invoicing applies to a turnover band, and where that date comes from. */
+export function EinvoicingLine({ t }: { t: EinvoicingTiming }) {
+  return (
+    <div className="stack tight" role="status">
+      <p>
+        {t.go_live ? <>E-invoicing applies from <b>{formatDate(t.go_live)}</b>.</> : <>E-invoicing: <b>{t.go_live_note || "date not known"}</b>.</>}
+        {t.enforcement && <> Enforcement window: {t.enforcement}.</>}
+      </p>
+      <p className="label">Source: {t.source}.{t.secondary && " NRS's own notice was not found online, so confirm the date with your access point provider."}</p>
+    </div>
   );
 }
 
@@ -45,6 +69,8 @@ function Summary({ info }: { info: WorkspaceInfo }) {
         <div><dt>Weekend rate look-back</dt><dd>{info.carry_back_days === 0 ? "Off" : `${info.carry_back_days} days`}</dd></div>
         <div><dt>Dollar rules apply from</dt><dd className="num">{info.first_dollar_year}</dd></div>
         <div><dt>Other income</dt><dd className="num">{naira(info.other_income_ngn)}</dd></div>
+        <div><dt>State on 1 January</dt><dd>{info.tax_office ? <>{info.tax_office.state}<div className="label">{info.tax_office.office}{info.tax_office.confirmed ? "" : ". Not yet confirmed with the state."}</div></> : "Not set"}</dd></div>
+        <div><dt>Turnover band</dt><dd>{info.einvoicing_timing ? <>{info.einvoicing_timing.label}<div className="label">{info.einvoicing_timing.go_live ? `E-invoicing from ${formatDate(info.einvoicing_timing.go_live)}` : info.einvoicing_timing.go_live_note}</div></> : "Not set"}</dd></div>
       </dl>
       <p className="label">Only the account owner can change these.</p>
     </Card>
@@ -61,6 +87,11 @@ export function SettingsWorkspace({ ws, info, toast, onChanged }: Props) {
   const [method, setMethod] = useState(info.method);
   const [fees, setFees] = useState(info.deduct_fees);
   const [back, setBack] = useState(String(info.carry_back_days));
+  const [state, setState] = useState(info.residence_state ?? "");
+  const [band, setBand] = useState<TurnoverBand | "">(info.turnover_band ?? "");
+  const ref = useLoad(() => api.get<ReferenceLists>("/reference/"), []);
+  const office = state ? ref.data?.states.find((x) => x.code === state) ?? null : null;
+  const timing = band ? ref.data?.einvoicing[band] ?? null : null;
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -75,7 +106,7 @@ export function SettingsWorkspace({ ws, info, toast, onChanged }: Props) {
     try {
       await api.patch(`/workspaces/${ws}/`, {
         name: name.trim(), tax_id: taxId.trim(), taxpayer_type: type, first_dollar_year: Number(year), other_income_ngn: income,
-        method, deduct_fees: fees, carry_back_days: Number(back),
+        method, deduct_fees: fees, carry_back_days: Number(back), residence_state: state, turnover_band: band,
       });
       toast("Settings saved.");
       onChanged();
@@ -105,10 +136,41 @@ export function SettingsWorkspace({ ws, info, toast, onChanged }: Props) {
               <Field label="Tax identification number" hint="Optional. Kept encrypted, and hidden from your accountant.">
                 {(p) => <input {...p} className="field num" value={taxId} onChange={(e) => setTaxId(e.target.value)} maxLength={40} autoComplete="off" />}
               </Field>
-              <Field label="Other taxable income for the year" hint="In naira. Used to work out which tax band your gains fall in. Include staking, mining and airdrop income at its naira value when you received it: Cee Ledger does not add it for you." error={incomeOk ? null : "Enter an amount such as 4500000 or 4500000.50."}>
+              <Field label="Other taxable income for the year" hint="In naira. Used to work out which tax band your gains fall in. Leave out staking, mining, DeFi and airdrop rewards you record in Cee Ledger: it now adds them for you, at their value on the day received." error={incomeOk ? null : "Enter an amount such as 4500000 or 4500000.50."}>
                 {(p) => <input {...p} className="field num" inputMode="decimal" value={income} onChange={(e) => setIncome(e.target.value)} />}
               </Field>
             </div>
+          </Card>
+
+          <Card>
+            <h3>Where you file</h3>
+            {ref.error ? <LoadError what="The list of states" error={ref.error} onRetry={ref.reload} /> : (
+              <div className="grid2">
+                <div className="stack tight">
+                  <Field label="State where you lived on 1 January" hint={ref.data?.residence_rule}>
+                    {(p) => (
+                      <select {...p} className="field" value={state} onChange={(e) => setState(e.target.value)} disabled={!ref.data}>
+                        <option value="">Not set</option>
+                        {(ref.data?.states ?? []).map((x) => <option key={x.code} value={x.code}>{x.state}</option>)}
+                      </select>
+                    )}
+                  </Field>
+                  {office && <OfficeLine office={office} />}
+                </div>
+                <div className="stack tight">
+                  <Field label="Turnover band (for businesses)" hint="Sets when e-invoicing applies to your sales. Leave it unset if you do not run a business.">
+                    {(p) => (
+                      <select {...p} className="field" value={band} onChange={(e) => setBand(e.target.value as TurnoverBand | "")} disabled={!ref.data}>
+                        <option value="">Not set</option>
+                        {ref.data && (Object.keys(ref.data.einvoicing) as TurnoverBand[]).map((k) => <option key={k} value={k}>{ref.data!.einvoicing[k].label}</option>)}
+                      </select>
+                    )}
+                  </Field>
+                  {timing && <EinvoicingLine t={timing} />}
+                </div>
+              </div>
+            )}
+            {ref.data && <p className="label">The list of state tax offices was checked on {formatDate(ref.data.states_checked_on)}.</p>}
           </Card>
 
           <Card>
