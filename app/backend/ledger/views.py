@@ -17,7 +17,7 @@ from rest_framework.exceptions import NotFound, PermissionDenied
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.response import Response
 
-from . import audit, security, services, statements
+from . import audit, reference, security, services, statements, yearend
 from .models import Account, Membership, NafemRate, RateChange, Transaction, Workspace
 
 STATUS = {"role": 403, "reauth": 403, "locked": 409, "stale": 409, "same_person": 409, "blocked": 409, "already_linked": 409, "not_prepared": 409,
@@ -153,6 +153,16 @@ def workspace_detail(request, pk):
             if v < 0:
                 raise services.Refused("Income cannot be negative.", "invalid")
             changes["other_income_ngn"] = v
+        if "residence_state" in d:
+            code = str(d["residence_state"] or "").upper()
+            if code and code not in reference.STATES:
+                raise services.Refused("Choose a Nigerian state or the FCT.", "invalid")
+            changes["residence_state"] = code
+        if "turnover_band" in d:
+            band = str(d["turnover_band"] or "")
+            if band and band not in reference.EINVOICING_BANDS:
+                raise services.Refused("Choose a turnover band.", "invalid")
+            changes["turnover_band"] = band
         if changes:
             Workspace.objects.filter(pk=ws.pk).update(**changes)
             audit.append(ws, request.user, "Changed workspace settings", {k: ("(changed)" if k == "tax_id" else v) for k, v in changes.items()})
@@ -163,6 +173,8 @@ def workspace_detail(request, pk):
         "deduct_fees": ws.deduct_fees, "carry_back_days": ws.carry_back_days, "first_dollar_year": ws.first_dollar_year,
         "other_income_ngn": ws.other_income_ngn, "rules_reviewed": ws.rules_reviewed_by_id is not None,
         "rulepack": services.RULEPACK,
+        "residence_state": ws.residence_state, "tax_office": reference.tax_office(ws.residence_state) if ws.residence_state else None,
+        "turnover_band": ws.turnover_band, "einvoicing_timing": yearend.einvoicing_timing(ws.turnover_band),
         "signoff": _signoff_state(ws),
     }))
 
@@ -182,7 +194,7 @@ class TransactionIn(serializers.ModelSerializer):
         model = Transaction
         fields = ["account", "occurred_on", "kind", "description", "reference", "asset", "units", "fiat_amount", "usd_amount",
                   "fee_usd", "counter_asset", "counter_units", "category", "label", "source", "source_ref", "own_rate",
-                  "off_platform", "no_market_value"]
+                  "off_platform", "no_market_value", "nft_role", "connected_person", "market_usd", "fee_vat_usd"]
 
 
 @api_view(["GET", "POST"])

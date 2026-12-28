@@ -4,7 +4,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { AddTransaction } from "./AddTransaction";
 
 const accounts = [{ id: 7, name: "GTBank", kind: "bank", opening_balance: "0.00", opening_as_of: null, archived: false, rows: 0 },
-                  { id: 8, name: "Bybit", kind: "exchange", opening_balance: "0.00", opening_as_of: null, archived: false, rows: 0 }];
+                  { id: 8, name: "Bybit", kind: "exchange", opening_balance: "0.00", opening_as_of: null, archived: false, rows: 0 },
+                  { id: 9, name: "Quidax", kind: "exchange", opening_balance: "0.00", opening_as_of: null, archived: false, rows: 0, platform: "quidax",
+                    platform_status: { name: "Quidax", status: "registered", status_label: "Registered with SEC Nigeria", since: "2026-12-10", source: "SEC statement of 10 Dec 2026", checked_on: "2026-12-28" } }];
 
 function mock() {
   const posts: Record<string, string>[] = [];
@@ -101,5 +103,65 @@ describe("AddTransaction", () => {
     mock();
     render(<AddTransaction ws={1} role="accountant" toast={() => {}} onChanged={() => {}} />);
     expect(await screen.findByText("Only the account owner adds transactions")).toBeInTheDocument();
+  });
+
+  it("records a gift received with the cost taken over from the giver, and a gift given away", async () => {
+    const posts = mock();
+    render(<AddTransaction ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByLabelText(/Received as a gift/));
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "8");
+    await userEvent.type(screen.getByLabelText("Coin"), "eth");
+    await userEvent.type(screen.getByLabelText("Coins received"), "0.5");
+    expect(screen.getByText(/What the giver last paid in an arm's-length deal/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(screen.getByText(/Enter your cost in dollars/)).toBeInTheDocument();
+    expect(posts).toHaveLength(0);
+    await userEvent.type(screen.getByLabelText("Your cost in dollars"), "1,250.00");
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(posts[0]).toMatchObject({ kind: "gift_in", asset: "ETH", units: "0.5", usd_amount: "1250.00" });
+
+    await userEvent.click(screen.getByLabelText(/Given away as a gift/));
+    expect(screen.getByText("A gift is not taxed for the giver (Nigeria Tax Act 2025 s.54).")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Your cost in dollars")).toBeNull();
+  });
+
+  it("asks an NFT's role, and records a connected-person sale with its market value and the VAT inside its fee", async () => {
+    const posts = mock();
+    render(<AddTransaction ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByLabelText(/Sold crypto on an exchange/));
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "9");
+    expect(screen.getByText("SEC registered")).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Coin"), "art");
+    await userEvent.type(screen.getByLabelText("Coins sold"), "1");
+    await userEvent.type(screen.getByLabelText("Amount received (₦)"), "1500000");
+    expect(screen.queryByLabelText("NFT role")).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText("Type of coin"), "5");
+    await userEvent.click(screen.getByLabelText(/Made with a connected person/));
+    expect(screen.queryByLabelText(/VAT shown in the fee/)).toBeNull();
+    await userEvent.type(screen.getByLabelText(/Fee paid in dollars/), "10");
+    await userEvent.type(screen.getByLabelText(/VAT shown in the fee/), "12");
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(screen.getByText("Say whether you made the NFT or bought it.")).toBeInTheDocument();
+    expect(screen.getByText(/Enter the market value in dollars/)).toBeInTheDocument();
+    expect(screen.getByText("The VAT can't be more than the fee.")).toBeInTheDocument();
+    expect(posts).toHaveLength(0);
+    await userEvent.selectOptions(screen.getByLabelText("NFT role"), "creator");
+    await userEvent.type(screen.getByLabelText("Market value in dollars at the time"), "1,200");
+    await userEvent.clear(screen.getByLabelText(/VAT shown in the fee/));
+    await userEvent.type(screen.getByLabelText(/VAT shown in the fee/), "0.70");
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    expect(posts[0]).toMatchObject({ kind: "sale", category: "5", nft_role: "creator", connected_person: true, market_usd: "1200", fee_usd: "10", fee_vat_usd: "0.70" });
+  });
+
+  it("sends none of the new marks on a plain sale", async () => {
+    const posts = mock();
+    render(<AddTransaction ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByLabelText(/Sold crypto on an exchange/));
+    await userEvent.selectOptions(screen.getByLabelText("Account"), "8");
+    await userEvent.type(screen.getByLabelText("Coin"), "btc");
+    await userEvent.type(screen.getByLabelText("Coins sold"), "0.01");
+    await userEvent.type(screen.getByLabelText("Amount received (₦)"), "910000");
+    await userEvent.click(screen.getByRole("button", { name: "Save transaction" }));
+    for (const k of ["nft_role", "connected_person", "market_usd", "fee_usd", "fee_vat_usd"]) expect(posts[0]?.[k]).toBeUndefined();
   });
 });

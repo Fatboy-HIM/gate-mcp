@@ -17,6 +17,7 @@ const WHY: Record<ReviewItem["type"], string> = {
   balance: "The opening balance plus every movement on record does not equal the bank statement.",
   rules: "The tax rules in use have not been confirmed by a tax professional, so every figure stays unverified until they are.",
   detail: "A transaction is missing a figure the tax rules need, so the gains and income cannot be worked out until it is added.",
+  wht: "A platform should have withheld 1% of this sale. Tax withheld is credited against your year's tax only when you hold its receipt (WHT Regulations 2024 reg. 8).",
 };
 
 const NEXT: Record<ReviewItem["type"], string> = {
@@ -27,7 +28,13 @@ const NEXT: Record<ReviewItem["type"], string> = {
   balance: "Open Balance proof to see the difference and record a reason for it.",
   rules: "Your accountant confirms the rules on the Sign-off page.",
   detail: "For a reward, enter its dollar value on the day it became yours, or tick that it had no market price that day. For anything else, ask your accountant how to correct the record.",
+  wht: "Ask the platform for its withholding receipt, then add it on the Year end page. Until then the 1% is not credited, so the balance to pay is higher.",
 };
+
+const GIFT_NEXT = "A gift you received needs its cost in dollars: what the giver last paid in an arm's-length deal, or its market value on the day if that can't be found (Nigeria Tax Act 2025 s.36(2)). Ask your accountant how to correct the record.";
+
+/** What to do next. A gift with no cost is a "detail" item with its own title, so it gets its own advice. */
+export const nextStep = (i: ReviewItem) => (i.type === "detail" && i.title === "Gift needs its cost" ? GIFT_NEXT : NEXT[i.type]);
 
 /** The line a person recognises the item by: the bank narration for sales and debits, the server title for the rest. */
 const headline = (i: ReviewItem) => (i.type === "sale" || i.type === "debit" ? i.description || i.title : i.title);
@@ -175,11 +182,16 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
                   {cur.when && <div><dt>Date</dt><dd className="num">{formatDate(cur.when)}</dd></div>}
                   {cur.description && !["sale", "debit", "rate"].includes(cur.type) && <div><dt>Detail</dt><dd>{cur.description}</dd></div>}
                   <div><dt>Why it is flagged</dt><dd>{WHY[cur.type]}</dd></div>
-                  <div><dt>What to do</dt><dd>{NEXT[cur.type]}</dd></div>
+                  <div><dt>What to do</dt><dd>{nextStep(cur)}</dd></div>
                 </dl>
                 {cur.tx != null && cur.type === "detail" && cur.action === "reward_value" && (
                   canAct ? <RewardValue key={cur.id} ws={ws} tx={cur.tx} onSaved={(text) => { toast(text); reload(); onChanged(); }} />
                     : <p className="label" style={{ marginTop: 16 }}>The account owner adds the value. You can review it here.</p>
+                )}
+                {cur.type === "wht" && (
+                  <div className="row" style={{ marginTop: 16 }}>
+                    <a className="btn gold" href="#yearend">{canAct ? "Add the receipt on Year end" : "Open Year end"}</a>
+                  </div>
                 )}
                 {cur.tx != null && (cur.type === "sale" || cur.type === "debit") && (
                   canAct ? (

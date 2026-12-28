@@ -135,3 +135,14 @@ input[type="file"].field:hover::file-selector-button { background: var(--line); 
 @media (prefers-reduced-motion: reduce) {
   .skip { transition: none; }
 }
+
+/* SEC status beside an exchange or wallet account: the chip, then its source in small text. */
+.platform-status { display: inline-grid; gap: 2px; justify-items: start; }
+.platform-status .label { font-size: var(--step--1); }
+
+/* Year end checklist: one row per item, its state on the left in words as well as colour. */
+.checklist li { align-items: flex-start; }
+.checklist .state { flex: none; min-width: 6.5em; padding-top: 1px; }
+.checklist .what { display: grid; gap: 2px; min-width: 0; }
+.checklist .what b { font-weight: 600; }
+.deadline { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: baseline; }

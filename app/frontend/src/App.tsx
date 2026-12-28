@@ -17,6 +17,7 @@ import { AddTransaction } from "./AddTransaction";
 import { Rates } from "./Rates";
 import { Invitations } from "./Invitations";
 import { SignOff } from "./SignOff";
+import { YearEnd } from "./YearEnd";
 import { Callout, Card, LoadError, Loading, message, rulesLabel, Toast } from "./ui";
 
 interface PageDef { k: string; l: string; group: "books" | "reports" | "more"; only?: "accountant" }
@@ -29,6 +30,7 @@ const PAGES: PageDef[] = [
   { k: "review", l: "Review queue", group: "books" },
   { k: "proof", l: "Balance proof", group: "books" },
   { k: "signoff", l: "Sign-off", group: "books" },
+  { k: "yearend", l: "Year end", group: "books" },
   { k: "gains", l: "Gains and tax", group: "reports" },
   { k: "rates", l: "Exchange rates", group: "reports" },
   { k: "audit", l: "Audit trail", group: "reports" },
@@ -174,6 +176,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
           {current.k === "gains" && <Gains key={version} ws={id} />}
           {current.k === "proof" && <BalanceProof key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
           {current.k === "signoff" && <SignOff ws={id} info={info} role={role} blockers={blockers} toast={toast} onChanged={changed} />}
+          {current.k === "yearend" && <YearEnd ws={id} role={role} toast={toast} onChanged={changed} />}
           {current.k === "audit" && <Audit ws={id} version={version} />}
           {current.k === "desk" && role === "accountant" && <Accountant ws={id} toast={toast} onChanged={changed} />}
           {current.k === "settings" && <Settings ws={id} info={info} role={role} toast={toast} onChanged={changed} onSecurityChanged={onSecurityChanged} />}

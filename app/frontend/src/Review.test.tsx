@@ -71,4 +71,16 @@ describe("Review", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Blocks pack/ }));
     expect(screen.queryByText("POS purchase Lekki")).toBeNull();
   });
+
+  it("sends a withholding item to the Year end page, and gives a gift with no cost its own advice", async () => {
+    const wht = { ...item("wht:tx5", "wht", 5, "9100.00", "Add the platform's receipt for the 1% withheld."), title: "Withholding with no receipt" };
+    const gift = { ...item("detail:11", "detail", 11, null, "A gift you received needs its dollar cost.", "BLOCK"), title: "Gift needs its cost" };
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(url.endsWith("/review/") ? { items: [wht, gift], total_stake_ngn: "9100.00" } : []), { status: 200 })));
+    render(<Review ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+    await userEvent.click(await screen.findByRole("button", { name: /Withholding with no receipt/ }));
+    expect(screen.getByRole("link", { name: "Add the receipt on Year end" })).toHaveAttribute("href", "#yearend");
+    expect(screen.getByText(/credited against your year's tax only when you hold its receipt/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Gift needs its cost/ }));
+    expect(screen.getByText(/A gift you received needs its cost in dollars: what the giver last paid/)).toBeInTheDocument();
+  });
 });

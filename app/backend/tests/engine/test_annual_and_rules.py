@@ -60,10 +60,10 @@ def test_bands_match_prototype_sample():
 
 
 def test_withholding_applies_to_categories_1_3_5_only():
-    rates = RateTable({date(2026, 5, 1): "1000"})
+    rates = RateTable({date(2026, 8, 3): "1000"})
     acqs = [received_with_fmv("b", "BTC", date(2026, 1, 1), "1", "100"), received_with_fmv("u", "USDT", date(2026, 1, 1), "100", "100")]
-    disps = [Disposal("btc", "BTC", date(2026, 5, 1), "1", proceeds_ngn="200000", category=1),
-             Disposal("usdt", "USDT", date(2026, 5, 1), "100", proceeds_ngn="150000", category=2)]
+    disps = [Disposal("btc", "BTC", date(2026, 8, 3), "1", proceeds_ngn="200000", category=1),
+             Disposal("usdt", "USDT", date(2026, 8, 3), "100", proceeds_ngn="150000", category=2)]
     out = compute(acqs, disps, rates)
     assert expected_disposal_wht(out.disposals) == D("2000.00")  # 1% of 200,000 only
     assert reconcile_wht("2000", "1500")["state"] == "platform_withheld_less"

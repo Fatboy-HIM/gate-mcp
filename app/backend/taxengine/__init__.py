@@ -16,13 +16,13 @@ from .gains import (  # noqa: F401
 from .annual import net_by_year, apply_loss_carry_forward, YearNet, YearTax  # noqa: F401
 from .bands import BANDS_NTA_2025, tax_on, TaxResult  # noqa: F401
 from .withholding import (  # noqa: F401
-    WHT_DISPOSAL_RATE, WHT_INCOME_RATE, STAMP_DUTY_RATE, WHT_CATEGORIES,
-    expected_disposal_wht, reconcile_wht, net_units_after_stamp_duty,
+    WHT_DISPOSAL_RATE, WHT_INCOME_RATE, STAMP_DUTY_RATE, WHT_CATEGORIES, RATE_SCHEDULE, DatedRate,
+    expected_disposal_wht, disposal_wht, reconcile_wht, net_units_after_stamp_duty, rate_on, receipt_gaps,
 )
 from .matching import score_candidate, plan_exact_matches, Candidate, Money, suggest_debit_labels, LABEL_BUY, LABEL_CHARGES, LABEL_OWN  # noqa: F401
 from .proof import prove, proof_signature, Proof  # noqa: F401
 from .integrity import canonical_json, fingerprint, chain_hash, verify_chain, GENESIS  # noqa: F401
 from .invoicing import (  # noqa: F401
     VAT_STANDARD_RATE, VAT_CATEGORIES, INVOICE_TYPES, InvoiceError, Line, Totals,
-    invoice_totals, build_irn, parse_irn, check_invoice_number, check_service_id,
+    invoice_totals, input_vat_recoverable, build_irn, parse_irn, check_invoice_number, check_service_id,
 )

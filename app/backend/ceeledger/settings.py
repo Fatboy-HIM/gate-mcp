@@ -154,6 +154,21 @@ def _days(name, default, low, high):
 SECURITY_LOG_DAYS = _days("CEELEDGER_SECURITY_LOG_DAYS", 366, 30, 3 * 366)
 # Our own target for answering a request about personal data. The Act sets no number of days.
 DATA_REQUEST_REPLY_DAYS = _days("CEELEDGER_DATA_REQUEST_REPLY_DAYS", 30, 1, 90)
+
+# Where personal data is held, for the record of processing and the data protection evidence pack (docs/data-location-map.md).
+# The operator fills in the country once the host is chosen. Nothing here claims a country by default: "not set" stays "not set",
+# so the evidence pack never says data is in Nigeria unless someone has confirmed it. The CBN circular of 15 June 2026 on payment
+# data (PSS/DIR/PUB/CIR/001/004, from 1 January 2027) binds payment operators; whether it reaches a bookkeeping app is for counsel.
+DATA_LOCATIONS = [
+    {"what": "Main database (accounts, books, audit trail)", "service": os.environ.get("CEELEDGER_DB_HOST_NAME", "not set"),
+     "country": os.environ.get("CEELEDGER_DB_COUNTRY", "not set")},
+    {"what": "Database backups", "service": os.environ.get("CEELEDGER_BACKUP_HOST_NAME", "not set"),
+     "country": os.environ.get("CEELEDGER_BACKUP_COUNTRY", "not set")},
+    {"what": "Uploaded bank statements (read in memory, not kept as files)", "service": "the app server", "country": os.environ.get("CEELEDGER_DB_COUNTRY", "not set")},
+    {"what": "Email for verification codes", "service": os.environ.get("CEELEDGER_EMAIL_PROVIDER_NAME", "not set"),
+     "country": os.environ.get("CEELEDGER_EMAIL_COUNTRY", "not set")},
+    {"what": "Text messages", "service": "none (SMS is not used yet)", "country": "none"},
+]
 SECURE_REFERRER_POLICY = "no-referrer"
 SECURITY_GATE = os.environ.get("CEELEDGER_SECURITY_GATE", "1") == "1"        # block the API until required setup is done
 REQUIRE_MFA_FOR_ACCOUNTANTS = os.environ.get("CEELEDGER_REQUIRE_MFA", "1") == "1"

@@ -15,6 +15,8 @@ from rest_framework.decorators import api_view
 from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 
+from .reference import PLATFORMS, platform as platform_info
+from .yearend import missing_weekdays
 from . import audit, security, services
 from .models import Account, AccountantNote, DataRequest, Membership, NafemRate
 from .views import dec_field, handled, member
@@ -167,7 +169,8 @@ def team_member(request, pk, mid):
 # ── accounts ──
 def _account_json(a):
     return {"id": a.pk, "name": a.name, "kind": a.kind, "opening_balance": a.opening_balance, "opening_as_of": a.opening_as_of,
-            "archived": a.archived, "rows": a.transactions.count()}
+            "archived": a.archived, "rows": a.transactions.count(), "platform": a.platform,
+            "platform_status": platform_info(a.platform) if a.platform else None}
 
 
 @api_view(["GET", "POST"])
@@ -186,15 +189,27 @@ def accounts(request, pk):
         as_of = _parse_any_date(request.data.get("opening_as_of"))
         if kind == "bank" and opening != 0 and as_of is None:
             raise services.Refused("Say what date the opening balance is for.", "invalid")
+        plat = _platform(request.data.get("platform"), kind)
         try:
             with transaction.atomic():  # a savepoint, so a duplicate name cannot poison an outer transaction
-                a = Account.objects.create(workspace=ws, name=name, kind=kind, opening_balance=opening, opening_as_of=as_of)
+                a = Account.objects.create(workspace=ws, name=name, kind=kind, opening_balance=opening, opening_as_of=as_of, platform=plat)
         except IntegrityError:
             raise services.Refused("You already have an account called %s." % name, "invalid") from None
         audit.append(ws, request.user, "Added the account %s" % name, {"kind": kind})
         return Response(services.to_json(_account_json(a)), status=201)
     ws, _ = member(request, pk)
     return Response(services.to_json([_account_json(a) for a in ws.accounts.order_by("archived", "kind", "name")]))
+
+
+def _platform(raw, kind):
+    key = str(raw or "")
+    if not key:
+        return ""
+    if key not in PLATFORMS:
+        raise services.Refused("Choose a platform from the list, or leave it empty.", "invalid")
+    if kind == "bank":
+        raise services.Refused("A bank account has no exchange platform.", "invalid")
+    return key
 
 
 def _parse_any_date(raw):
@@ -226,6 +241,8 @@ def account_detail(request, pk, aid):
         changes["opening_as_of"] = _parse_any_date(d["opening_as_of"])
     if "archived" in d:
         changes["archived"] = d["archived"] if isinstance(d["archived"], bool) else _bad("archived")
+    if "platform" in d:
+        changes["platform"] = _platform(d["platform"], a.kind)
     for k, v in changes.items():
         setattr(a, k, v)
     try:
@@ -313,8 +330,9 @@ def data_requests(request):
 def rates_summary(request):
     qs = NafemRate.objects.order_by("on")
     first, last = qs.first(), qs.last()
-    return Response({"count": qs.count(), "first": first.on if first else None, "last": last.on if last else None,
-                     "substitutes": qs.filter(is_substitute=True).count()})
+    days = list(qs.values_list("on", flat=True))
+    return Response(services.to_json({"count": qs.count(), "first": first.on if first else None, "last": last.on if last else None,
+                     "substitutes": qs.filter(is_substitute=True).count(), "missing_weekdays": missing_weekdays(days)[-60:]}))
 
 
 def health(request):

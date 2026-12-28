@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import notice from "./content/privacy-notice.md?raw";
 import { parseNotice, Privacy, placeholderCount, splitPlaceholders } from "./Privacy";
 
@@ -45,5 +45,34 @@ describe("privacy page", () => {
     expect(parseNotice("[x](javascript:alert(1))")[0]).toMatchObject({ t: "p" });
     // rendering is covered by SAFE_LINK; make sure the shipped notice has no unsafe URL either
     expect(notice).not.toMatch(/\]\((?!https:|mailto:)/);
+  });
+});
+
+describe("where your data is kept", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("lists each place, and says Not set yet rather than guessing a country", async () => {
+    const fetch = vi.fn(async () => new Response(JSON.stringify([
+      { what: "Main database (accounts, books, audit trail)", service: "not set", country: "not set" },
+      { what: "Text messages", service: "none (SMS is not used yet)", country: "none" },
+    ]), { status: 200 }));
+    vi.stubGlobal("fetch", fetch);
+    render(<Privacy back="#review" signedIn />);
+    const row = (await screen.findByText("Main database (accounts, books, audit trail)")).closest("tr")!;
+    expect(within(row).getAllByText("Not set yet")).toHaveLength(2);
+    // inside the notice's own section on where data is kept, before the next heading
+    const table = screen.getByRole("heading", { name: "Places on record today" });
+    const section = screen.getByRole("heading", { level: 2, name: "Where your data is kept" });
+    expect(section.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(table.compareDocumentPosition(screen.getByRole("heading", { name: "How we protect it" })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(fetch).toHaveBeenCalledWith("/api/privacy/data-locations/", expect.anything());
+  });
+
+  it("does not ask the server before the person has signed in", () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    render(<Privacy back="#review" signedIn={false} />);
+    expect(screen.queryByRole("heading", { name: "Places on record today" })).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
   });
 });

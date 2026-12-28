@@ -1,6 +1,41 @@
 import { Fragment, type ReactNode } from "react";
 import notice from "./content/privacy-notice.md?raw";
-import { Callout } from "./ui";
+import { api } from "./api";
+import type { DataLocation } from "./types";
+import { Callout, LoadError, Loading, useLoad } from "./ui";
+
+/** The operator's own record of where personal data is held. A place nobody has filled in yet says so, rather than guessing a country. */
+const shown = (v: string) => (!v || v.trim().toLowerCase() === "not set" ? "Not set yet" : v);
+
+const LOCATIONS_SECTION = "where-your-data-is-kept";
+
+/** The live record, shown inside the notice's own section on where data is kept (or at the end if the notice has none). */
+export function DataLocations({ heading }: { heading: "h2" | "h3" }) {
+  const { data, error, reload } = useLoad(() => api.get<DataLocation[]>("/privacy/data-locations/"), []);
+  const H = heading;
+  return (
+    <section className="stack tight" aria-labelledby="data-locations">
+      <H id="data-locations">{heading === "h2" ? "Where your data is kept" : "Places on record today"}</H>
+      {error ? <LoadError what="Where your data is kept" error={error} onRetry={reload} /> : !data ? <Loading label="Loading where your data is kept" rows={2} /> : (
+        <>
+          <div className="tablewrap">
+            <table>
+              <thead><tr><th>What</th><th>Service</th><th>Country</th></tr></thead>
+              <tbody>
+                {data.map((r) => (
+                  <tr key={r.what}><td>{r.what}</td><td>{shown(r.service)}</td><td>{shown(r.country)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {data.some((r) => shown(r.service) === "Not set yet" || shown(r.country) === "Not set yet") && (
+            <p className="label">Not set yet means the company that runs Cee Ledger has not recorded that place yet.</p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 
 /* The notice is written in a small subset of Markdown so lawyers can edit a plain file:
    "## heading", paragraphs, "- list items", pipe tables, **bold**, [text](https://link), and [[placeholder]]
@@ -96,6 +131,13 @@ export function Privacy({ back, signedIn }: { back: string; signedIn: boolean })
   const blocks = parseNotice(notice);
   const open = placeholderCount(notice);
   const headings = blocks.filter((b): b is Extract<Block, { t: "h2" }> => b.t === "h2");
+  const hasSection = headings.some((h) => h.id === LOCATIONS_SECTION);
+  // The live table goes at the end of the notice's section on where data is kept: just before the next heading.
+  const tableBefore = (i: number) => {
+    if (!signedIn || !hasSection) return false;
+    const last = [...blocks.slice(0, i)].reverse().find((b) => b.t === "h2") as Extract<Block, { t: "h2" }> | undefined;
+    return i === blocks.length ? last?.id === LOCATIONS_SECTION : blocks[i]!.t === "h2" && last?.id === LOCATIONS_SECTION;
+  };
   return (
     <div className="privacy-page">
       <article className="privacy stack loose">
@@ -116,7 +158,7 @@ export function Privacy({ back, signedIn }: { back: string; signedIn: boolean })
         </nav>
         <div className="prose">
           {blocks.map((b, i) => {
-            if (b.t === "h2") return <h2 id={b.id} key={i}>{b.text}</h2>;
+            if (b.t === "h2") return <Fragment key={i}>{tableBefore(i) && <DataLocations heading="h3" />}<h2 id={b.id}>{b.text}</h2></Fragment>;
             if (b.t === "ul") return <ul key={i}>{b.items.map((it, k) => <li key={k}>{inline(it)}</li>)}</ul>;
             if (b.t === "table")
               return (
@@ -129,7 +171,9 @@ export function Privacy({ back, signedIn }: { back: string; signedIn: boolean })
               );
             return <p key={i}>{b.lines.map((l, k) => <Fragment key={k}>{k > 0 && <br />}{inline(l)}</Fragment>)}</p>;
           })}
+          {tableBefore(blocks.length) && <DataLocations heading="h3" />}
         </div>
+        {signedIn && !hasSection && <DataLocations heading="h2" />}
       </article>
     </div>
   );

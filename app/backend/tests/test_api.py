@@ -55,7 +55,9 @@ def test_illustration_2_through_the_api(ws, accounts, rates, users, api):
     assert r["disposals"][0]["gain_ngn"] == "470000.00"
     y = r["years"][0]
     assert y["year"] == 2026 and y["taxable_gain_ngn"] == "470000.00"
-    assert y["expected_wht_ngn"] == "19700.00"  # 1% of 1,970,000
+    # The sale was in June 2026, before Circular 2026/21 was published on 31 July 2026, so no platform was bound to withhold
+    # the 1% then. The same sale after that date expects 1% of 1,970,000: see test_wht_expected_from_the_circular_date.
+    assert y["expected_wht_ngn"] == "0.00"
     assert D(r["lineage"][0]["sold"]) == D("0.01") and D(r["lineage"][0]["remaining"]) == 0
 
 

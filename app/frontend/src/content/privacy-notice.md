@@ -63,7 +63,7 @@ We do not sell your data. We do not use it for advertising, and we do not share 
 
 ## Where your data is kept
 
-Your data is stored in [[Country or countries of storage]]. [[If any processor handles the data outside Nigeria, say which country and which safeguard applies, for example an adequacy decision or a contract with the safeguards the Act requires.]]
+Your data is stored in [[Country or countries of storage]]. [[If any processor handles the data outside Nigeria, say which country and which safeguard applies, for example an adequacy decision or a contract with the safeguards the Act requires.]] Our backups are kept in [[Country of backups]]. [[Do not write "in Nigeria" unless the host, the backups and every processor are in Nigeria. See docs/data-location-map.md.]]
 
 ## How we protect it
 
