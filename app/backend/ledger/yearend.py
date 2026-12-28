@@ -228,21 +228,42 @@ def _norm(h):
     return re.sub(r"[^a-z]", "", str(h or "").lower())
 
 
+MAX_RATE_ROWS = 10000
+
+
 def _rows_from_bytes(raw, filename):
     name = (filename or "").lower()
     if name.endswith(".xlsx") or raw[:2] == b"PK":
+        # The same guards as bank statements: an xlsx is a zip, so refuse one that unpacks far beyond its size, and stop
+        # reading after a set number of rows. A rates file covers at most a few thousand days.
+        import zipfile
+        from .statements import MAX_XLSX_UNPACKED
+        try:
+            with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                infos = z.infolist()
+                if len(infos) > 500 or sum(i.file_size for i in infos) > MAX_XLSX_UNPACKED:
+                    raise RateFileError("This Excel file is too large to read safely. Export a shorter date range.")
+        except zipfile.BadZipFile:
+            raise RateFileError("This Excel file couldn't be opened.") from None
         from openpyxl import load_workbook
         try:
             wb = load_workbook(io.BytesIO(raw), read_only=True, data_only=True)
         except Exception:
             raise RateFileError("This Excel file couldn't be opened.") from None
-        ws = wb.worksheets[0]
-        return [list(r) for r in ws.iter_rows(values_only=True)]
-    try:
-        text = raw.decode("utf-8-sig")
-    except UnicodeDecodeError:
-        text = raw.decode("latin-1")
-    return list(csv.reader(io.StringIO(text)))
+        try:
+            ws = wb.worksheets[0]
+            rows = [list(r) for _, r in zip(range(MAX_RATE_ROWS + 1), ws.iter_rows(values_only=True))]
+        finally:
+            wb.close()
+    else:
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = raw.decode("latin-1")
+        rows = [r for _, r in zip(range(MAX_RATE_ROWS + 1), csv.reader(io.StringIO(text)))]
+    if len(rows) > MAX_RATE_ROWS:
+        raise RateFileError("This file has more than %d rows. Export a shorter date range." % MAX_RATE_ROWS)
+    return rows
 
 
 def parse_cbn_rates(raw, filename=""):

@@ -9,6 +9,8 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import transaction
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
+from django.utils import timezone
+from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 from rest_framework import serializers
@@ -37,7 +39,7 @@ def handled(fn):
 
 def member(request, pk, roles=None, denied="Your role cannot do this."):
     m = (Membership.objects.select_related("workspace").filter(workspace_id=pk, user=request.user, revoked=False).first())
-    if m is None or (m.access_ends and m.access_ends < date.today()):
+    if m is None or (m.access_ends and m.access_ends < timezone.localdate()):
         raise NotFound()
     if roles and m.role not in roles:
         raise PermissionDenied(denied)
@@ -89,9 +91,9 @@ def logout_view(request):
 
 @api_view(["GET"])
 def me(request):
-    ms = Membership.objects.filter(user=request.user, revoked=False).exclude(access_ends__lt=date.today()).select_related("workspace")
+    ms = Membership.objects.filter(user=request.user, revoked=False).exclude(access_ends__lt=timezone.localdate()).select_related("workspace")
     return Response({"username": request.user.get_username(), "setup_needed": security.missing(request.user),
-                     "workspaces": [{"id": m.workspace_id, "name": m.workspace.name, "role": m.role} for m in ms],
+                     "workspaces": [{"id": m.workspace_id, "name": m.workspace.name, "role": m.role, "profile": m.workspace.profile} for m in ms],
                      "invitations": [{"id": i.pk, "workspace": i.workspace.name, "from": i.invited_by.get_username(), "access_ends": i.access_ends, "expires_at": i.expires_at}
                                      for i in services.pending_invitations(request.user)]})
 
@@ -104,12 +106,15 @@ def workspaces(request):
         name = str(request.data.get("name", "")).strip()
         if not name:
             raise services.Refused("Give the workspace a name.", "invalid")
-        ws = Workspace.objects.create(name=name[:120], tax_id=str(request.data.get("tax_id", ""))[:40])
+        prof = str(request.data.get("profile") or "")
+        if prof and prof not in Workspace.Profile.values:
+            raise services.Refused("Choose who these books are for.", "invalid")
+        ws = Workspace.objects.create(name=name[:120], tax_id=str(request.data.get("tax_id", ""))[:40], profile=prof)
         Membership.objects.create(workspace=ws, user=request.user, role="owner")
         audit.append(ws, request.user, "Created the workspace", {"name": ws.name})
-        return Response({"id": ws.pk, "name": ws.name}, status=201)
-    ms = Membership.objects.filter(user=request.user, revoked=False).exclude(access_ends__lt=date.today()).select_related("workspace")
-    return Response([{"id": m.workspace_id, "name": m.workspace.name, "role": m.role} for m in ms])
+        return Response({"id": ws.pk, "name": ws.name, "profile": ws.profile}, status=201)
+    ms = Membership.objects.filter(user=request.user, revoked=False).exclude(access_ends__lt=timezone.localdate()).select_related("workspace")
+    return Response([{"id": m.workspace_id, "name": m.workspace.name, "role": m.role, "profile": m.workspace.profile} for m in ms])
 
 
 @api_view(["GET", "PATCH"])
@@ -158,6 +163,11 @@ def workspace_detail(request, pk):
             if code and code not in reference.STATES:
                 raise services.Refused("Choose a Nigerian state or the FCT.", "invalid")
             changes["residence_state"] = code
+        if "profile" in d:
+            prof = str(d["profile"] or "")
+            if prof and prof not in Workspace.Profile.values:
+                raise services.Refused("Choose who these books are for.", "invalid")
+            changes["profile"] = prof
         if "turnover_band" in d:
             band = str(d["turnover_band"] or "")
             if band and band not in reference.EINVOICING_BANDS:
@@ -174,7 +184,7 @@ def workspace_detail(request, pk):
         "other_income_ngn": ws.other_income_ngn, "rules_reviewed": ws.rules_reviewed_by_id is not None,
         "rulepack": services.RULEPACK,
         "residence_state": ws.residence_state, "tax_office": reference.tax_office(ws.residence_state) if ws.residence_state else None,
-        "turnover_band": ws.turnover_band, "einvoicing_timing": yearend.einvoicing_timing(ws.turnover_band),
+        "profile": ws.profile, "turnover_band": ws.turnover_band, "einvoicing_timing": yearend.einvoicing_timing(ws.turnover_band),
         "signoff": _signoff_state(ws),
     }))
 
@@ -187,8 +197,17 @@ def _signoff_state(ws):
             "approved_by": so.approved_by.get_username() if so.approved_by_id else None, "approved_at": so.approved_at, "locked": so.locked}
 
 
+class WorkspaceAccountField(serializers.PrimaryKeyRelatedField):
+    """Only this workspace's accounts can be chosen. Looking ids up across all workspaces would answer differently for
+    another customer's account ("not in this workspace") than for no account at all, which tells a caller that it exists."""
+
+    def get_queryset(self):
+        ws = self.context.get("workspace")
+        return Account.objects.filter(workspace=ws) if ws is not None else Account.objects.none()
+
+
 class TransactionIn(serializers.ModelSerializer):
-    account = serializers.PrimaryKeyRelatedField(queryset=Account.objects.all())
+    account = WorkspaceAccountField(queryset=Account.objects.none())
 
     class Meta:
         model = Transaction
@@ -205,7 +224,7 @@ def transactions(request, pk):
         if role != "owner":
             raise PermissionDenied("Only the owner can add transactions.")
         services.ensure_unlocked(ws)
-        s = TransactionIn(data=request.data)
+        s = TransactionIn(data=request.data, context={"workspace": ws})
         s.is_valid(raise_exception=True)
         if s.validated_data["account"].workspace_id != ws.pk:
             raise services.Refused("That account is not in this workspace.", "scope")
@@ -333,7 +352,9 @@ def statement(request, pk):
 @api_view(["POST"])
 @handled
 def explain(request, pk):
-    ws, _ = member(request, pk)
+    # The owner explains a difference and the accountant attests the balance. If the accountant could do both, one person
+    # would prepare and check the same figure (maker-checker, as for the filing pack).
+    ws, _ = member(request, pk, roles=["owner"], denied="Only the account owner records why a balance differs. The accountant reviews it.")
     services.record_break_reason(ws, request.user, _account(ws, request), str(request.data.get("reason", "")), str(request.data.get("note", "")))
     return Response({"ok": True})
 
@@ -436,6 +457,7 @@ def _flag(v):
     return str(v).lower() in ("1", "true", "yes", "on")
 
 
+@sensitive_post_parameters("password")
 @api_view(["POST"])
 @parser_classes([MultiPartParser, FormParser])
 @handled

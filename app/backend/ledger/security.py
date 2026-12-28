@@ -45,9 +45,25 @@ def _mac(*parts):
     return hmac.new(settings.SECRET_KEY.encode(), "|".join(str(p) for p in parts).encode(), hashlib.sha256).hexdigest()
 
 
+# ── the caller's address ──
+def client_ip(request):
+    """The address of the person's device. Behind a reverse proxy, REMOTE_ADDR is the proxy, so every visitor would share one
+    address: sign-in limits would then hit everyone at once and the security log would name the proxy. When the operator says
+    how many proxies stand in front (CEELEDGER_TRUSTED_PROXIES), the address is read from X-Forwarded-For, counting from the
+    right, so a value the visitor typed into that header is never trusted. ASVS 5.0 V7 and OWASP's guidance on IP addresses."""
+    if request is None:
+        return None
+    hops = getattr(settings, "TRUSTED_PROXY_COUNT", 0)
+    if hops:
+        chain = [p.strip() for p in request.META.get("HTTP_X_FORWARDED_FOR", "").split(",") if p.strip()]
+        if len(chain) >= hops:
+            return chain[-hops][:45]
+    return (request.META.get("REMOTE_ADDR") or "")[:45] or None
+
+
 # ── events ──
 def log_event(request, user, kind, username=None):
-    ip = (request.META.get("REMOTE_ADDR") or "")[:45] or None if request is not None else None
+    ip = client_ip(request)
     agent = (request.META.get("HTTP_USER_AGENT", "") if request is not None else "")[:160]
     SecurityEvent.objects.create(user=user, username=username or (user.get_username() if user else ""), kind=kind, ip=ip, agent=agent)
 
@@ -114,9 +130,11 @@ def _issue(user, channel, target):
     return code
 
 
-def send_email_code(user, raw_email):
+def send_email_code(user, raw_email, request=None):
     email = normalise_email(raw_email)
     p = profile(user)
+    if request is not None and email != (user.email or "").lower() and email_verified(user):
+        require_fresh(request)  # replacing a verified address takes over where codes and invitations go, so confirm it is you
     code = _issue(user, "email", email)
     if user.email.lower() != email:
         user.email = email
@@ -130,9 +148,11 @@ def send_email_code(user, raw_email):
     return mask_email(email)
 
 
-def send_phone_code(user, raw_phone):
+def send_phone_code(user, raw_phone, request=None):
     phone = normalise_phone(raw_phone)
     p = profile(user)
+    if request is not None and phone != p.phone and phone_verified(user):
+        require_fresh(request)
     code = _issue(user, "phone", phone)
     try:
         sms.send_sms(phone, "Cee Ledger code: %s. It works for 10 minutes. Never share it." % code)
@@ -231,11 +251,39 @@ def regenerate_recovery(user):
     return codes
 
 
+# Six-digit codes have a million values and three are valid at any moment. A short window alone still allows thousands of
+# guesses a day, so wrong codes are also counted over a day; past the cap, second-factor checks stop until the day is up
+# (NIST SP 800-63B-4 s.3.2.2 asks for at most 100 failed attempts on one account; this keeps well under it).
+CODE_FAILS_PER_DAY = 20
+
+
+def second_factor_locked(user):
+    from django.core.cache import cache
+    return int(cache.get("2fa-fails:%s" % user.pk, 0)) >= CODE_FAILS_PER_DAY
+
+
+def _count_code_fail(user):
+    from django.core.cache import cache
+    key = "2fa-fails:%s" % user.pk
+    cache.add(key, 0, 24 * 3600)
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, 24 * 3600)
+
+
 def verify_second_factor(user, code):
     """An authenticator code or an unused recovery code. Returns 'totp', 'recovery' or None."""
     p = profile(user)
-    if not p.mfa_enabled_at:
+    if not p.mfa_enabled_at or second_factor_locked(user):
         return None
+    how = _verify_second_factor(p, code)
+    if how is None:
+        _count_code_fail(user)
+    return how
+
+
+def _verify_second_factor(p, code):
     if _totp_ok(p, p.mfa_secret, code):
         return "totp"
     clean = re.sub(r"[\s-]", "", str(code or "")).lower()
@@ -259,7 +307,7 @@ def disable_mfa(user):
 
 # ── what a person must have set up ──
 def required(user):
-    is_accountant = Membership.objects.filter(user=user, role="accountant", revoked=False).exclude(access_ends__lt=date.today()).exists()
+    is_accountant = Membership.objects.filter(user=user, role="accountant", revoked=False).exclude(access_ends__lt=timezone.localdate()).exists()
     return {"email": True,
             "phone": bool(is_accountant and settings.REQUIRE_PHONE_FOR_ACCOUNTANTS and settings.SMS_BACKEND != "disabled"),
             "mfa": bool(is_accountant and settings.REQUIRE_MFA_FOR_ACCOUNTANTS)}

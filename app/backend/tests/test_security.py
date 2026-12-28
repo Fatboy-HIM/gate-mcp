@@ -65,9 +65,26 @@ def test_changing_the_email_clears_verification(users):
     post(c, "security/email/", {"email": "a@example.com"})
     post(c, "security/email/verify/", {"code": last_code()})
     void_cooldown(u, "email")
+    s = c.session
+    s["fresh_at"] = int(time.time())
+    s.save()
     post(c, "security/email/", {"email": "b@example.com"})
     u.refresh_from_db()
     assert not security.email_verified(u)
+
+
+def test_replacing_a_verified_email_needs_the_password_again(users):
+    """Someone holding a stolen session must not be able to move the account's email (where codes and invitations go)."""
+    u = users[0]
+    c = signed_in(u)
+    post(c, "security/email/", {"email": "a@example.com"})
+    post(c, "security/email/verify/", {"code": last_code()})
+    void_cooldown(u, "email")
+    r = post(c, "security/email/", {"email": "attacker@example.com"})
+    assert r.status_code == 403 and r.json()["code"] == "reauth"
+    u.refresh_from_db()
+    assert u.email == "a@example.com" and security.email_verified(u)
+    assert len(mail.outbox) == 1  # no code went to the new address
 
 
 def test_a_code_for_the_old_address_does_not_verify_the_new_one(users):

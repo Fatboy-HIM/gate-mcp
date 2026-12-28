@@ -95,7 +95,7 @@ def _parse_end(raw):
         d = date.fromisoformat(str(raw))
     except ValueError:
         raise services.Refused("Use a date such as 2027-03-31.", "invalid") from None
-    if d < date.today():
+    if d < timezone.localdate():
         raise services.Refused("The end date cannot be in the past.", "invalid")
     return d
 

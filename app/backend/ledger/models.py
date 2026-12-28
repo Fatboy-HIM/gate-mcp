@@ -31,6 +31,14 @@ class Workspace(models.Model):
         INDIVIDUAL = "individual", "Individual"
         COMPANY = "company", "Company"
 
+    class Profile(models.TextChoices):
+        """Who keeps these books. It only shapes what the screens show first. It never changes a tax figure or rule."""
+        PERSONAL = "personal", "Salary and personal investments"
+        FREELANCER = "freelancer", "Freelancer or remote worker"
+        TRADER = "trader", "Trader or P2P merchant"
+        BUSINESS = "business", "Small business"
+        MULTICURRENCY = "multicurrency", "Business paid in several currencies"
+
     class Method(models.TextChoices):
         FIFO = "FIFO", "First in, first out"
         WAC = "WAC", "Weighted average cost"
@@ -67,6 +75,7 @@ class Workspace(models.Model):
     residence_state = models.CharField(max_length=2, choices=STATE_CHOICES, blank=True)
     # Turnover band, which sets when e-invoicing applies to a business (see ledger/reference.py).
     turnover_band = models.CharField(max_length=10, choices=TURNOVER_BAND_CHOICES, blank=True)
+    profile = models.CharField(max_length=14, choices=Profile.choices, blank=True)  # display only; blank until the owner picks one
 
     class Meta:
         constraints = [
