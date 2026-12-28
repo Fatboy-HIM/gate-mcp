@@ -4,6 +4,7 @@ import App from "./App";
 import "./styles.css";
 import "./extras.css";
 import "./polish.css";
+import "./shell.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

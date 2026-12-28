@@ -1,6 +1,10 @@
+import { useState } from "react";
 import { api } from "./api";
-import type { AccountRow, ProofRow, Role, WorkspaceInfo } from "./types";
-import { Card, Chip, LoadError, Loading, formatDateTime, plural, useLoad } from "./ui";
+import { WithPane } from "./layout";
+import { firstAccountAdvice, ProfilePicker, profileSkipped, quickLinks, reviewAdvice, skipProfile } from "./profile";
+import type { AccountRow, FilingChecklist, Profile, ProofRow, Role, WorkspaceInfo } from "./types";
+import { Card, Chip, LoadError, Loading, formatDate, formatDateTime, plural, useLoad } from "./ui";
+import { daysWords, defaultYear } from "./YearEnd";
 
 type State = "done" | "todo" | "waiting";
 
@@ -27,13 +31,14 @@ export function bookSteps({ role, info, count, blockers, accounts, proof }: {
   role: Role; info: WorkspaceInfo; count: number | null; blockers: number; accounts: AccountRow[]; proof: ProofRow[];
 }): Step[] {
   const owner = role === "owner";
+  const first = firstAccountAdvice(info.profile);
   const banks = accounts.filter((a) => a.kind === "bank" && !a.archived);
   const rows = banks.reduce((n, a) => n + (a.rows ?? 0), 0);
 
   const imported: Step = banks.length === 0
     ? { key: "import", title: "Bring in your bank statements", state: "todo", status: "No bank account yet",
-        detail: owner ? "Add the naira bank or wallet account your money comes into, then import its statement." : "The account owner adds a bank account and imports its statement.",
-        action: owner ? { href: "#settings", label: "Add a bank account" } : undefined }
+        detail: owner ? first.detail : "The account owner adds a bank account and imports its statement.",
+        action: owner ? { href: "#settings/accounts", label: first.label } : undefined }
     : rows === 0
       ? { key: "import", title: "Bring in your bank statements", state: "todo", status: "Nothing imported yet",
           detail: owner ? "Import a PDF, CSV or Excel statement. You see what Cee Ledger read before anything is saved." : "The account owner imports the bank statements.",
@@ -47,7 +52,7 @@ export function bookSteps({ role, info, count, blockers, accounts, proof }: {
     : count === 0
       ? { key: "review", title: "Clear the review queue", state: "done", status: "Nothing to review", detail: "Every sale has its bank credit and every debit has a category." }
       : { key: "review", title: "Clear the review queue", state: "todo", status: `${plural(count, "item")} open, ${blockers} blocking the pack`,
-          detail: "Link each sale to the payment it brought in, and say what each payment out was for.", action: { href: "#review", label: "Open the review queue" } };
+          detail: reviewAdvice(info.profile), action: { href: "#review", label: "Open the review queue" } };
 
   const tested = proof.filter((r) => r.proof);
   const differs = tested.filter((r) => r.proof!.state === "differs").length;
@@ -80,9 +85,30 @@ export function bookSteps({ role, info, count, blockers, accounts, proof }: {
   return [imported, review, proved, signed];
 }
 
-export function Overview({ ws, role, info, count, blockers }: { ws: number; role: Role; info: WorkspaceInfo; count: number | null; blockers: number }) {
+/** The return date for the year being filed, from the server's filing checklist, so the date is never typed in twice. */
+function Deadline({ ws }: { ws: number }) {
+  const year = defaultYear();
+  const { data } = useLoad(() => api.get<FilingChecklist>(`/workspaces/${ws}/filing-checklist/?year=${year}`), [ws, year]);
+  if (!data?.deadline) return null;
+  return (
+    <section className="card tight stack tight" aria-labelledby="deadline-h">
+      <h2 id="deadline-h" className="h-small">Return for {data.year}</h2>
+      <div className="deadline">
+        <span className="pane-figure num">{formatDate(data.deadline)}</span>
+        <Chip t={data.late ? "bad" : data.days_left <= 30 ? "warn" : "info"}>{daysWords(data.days_left)}</Chip>
+      </div>
+      {data.deadline_note && <p className="label">{data.deadline_note}</p>}
+      <div><a className="btn sm" href="#yearend">Open Year end</a></div>
+    </section>
+  );
+}
+
+export function Overview({ ws, role, info, count, blockers, onProfileChanged }: {
+  ws: number; role: Role; info: WorkspaceInfo; count: number | null; blockers: number; onProfileChanged?: (p: Profile) => void;
+}) {
   const accounts = useLoad(() => api.get<AccountRow[]>(`/workspaces/${ws}/accounts/`), [ws]);
   const proof = useLoad(() => api.get<ProofRow[]>(`/workspaces/${ws}/balance-proof/`), [ws]);
+  const [skipped, setSkipped] = useState(() => profileSkipped(ws));
   const err = accounts.error ?? proof.error;
   if (err) return <LoadError what="Your progress" error={err} onRetry={() => { accounts.reload(); proof.reload(); }} />;
   if (!accounts.data || !proof.data) return <Loading label="Working out where your books stand" rows={4} />;
@@ -90,19 +116,44 @@ export function Overview({ ws, role, info, count, blockers }: { ws: number; role
   const steps = bookSteps({ role, info, count, blockers, accounts: accounts.data, proof: proof.data });
   const done = steps.filter((s) => s.state === "done").length;
   const next = steps.find((s) => s.state === "todo");
+  const askProfile = role === "owner" && !info.profile && !skipped;
+  const links = quickLinks(info.profile, role);
+
+  const pane = (
+    <>
+      <section className="card tight stack tight" aria-labelledby="open-h">
+        <h2 id="open-h" className="h-small">Open items</h2>
+        <p className="num">
+          {count === null ? "Not counted yet." : count === 0 ? "Nothing to review." : <><b>{plural(count, "item")}</b> open, {blockers} blocking the pack.</>}
+        </p>
+        {count ? <div><a className="btn sm" href="#review">See the open items</a></div> : null}
+      </section>
+      <Deadline ws={ws} />
+    </>
+  );
 
   return (
-    <>
+    <WithPane label="Deadlines and open items" pane={pane}>
       <p className="lede">
         Four steps take your records, from bank statements to a filing pack your accountant has approved. It works the same for a salary, a shop, a freelance business or crypto trading. Each step shows what is left.
       </p>
+      {askProfile && (
+        <section className="card raised" aria-label="Who are these books for">
+          <ProfilePicker
+            ws={ws} value=""
+            onSaved={(p) => onProfileChanged?.(p)}
+            onSkip={() => { skipProfile(ws); setSkipped(true); }}
+          />
+          <p className="label" style={{ marginTop: 12 }}>You can change this at any time in Settings, under Workspace and rules.</p>
+        </section>
+      )}
       <Card className="raised">
         <div className="row between">
           <div>
             <div className="label">Progress</div>
             <div className="progress-figure num"><b>{done}</b> of {steps.length} steps done</div>
           </div>
-          <p className="label grow" style={{ textAlign: "right", minWidth: 200 }}>
+          <p className="label grow progress-next">
             {next ? <>Next: <b>{next.title.toLowerCase()}</b>.</> : done === steps.length ? "Everything is done for now." : "The next step is with someone else."}
           </p>
         </div>
@@ -110,7 +161,7 @@ export function Overview({ ws, role, info, count, blockers }: { ws: number; role
           <span style={{ width: `${(done / steps.length) * 100}%` }} />
         </div>
       </Card>
-      <ol className="journey" aria-label="Steps to a filing pack">
+      <ol className="journey feed" aria-label="Steps to a filing pack">
         {steps.map((s, i) => (
           <li key={s.key} className={"journey-step " + s.state + (s === next ? " next" : "")} aria-current={s === next ? "step" : undefined}>
             <span className="journey-mark" aria-hidden="true">{s.state === "done" ? "✓" : i + 1}</span>
@@ -122,7 +173,7 @@ export function Overview({ ws, role, info, count, blockers }: { ws: number; role
               <p className="journey-status">{s.status}</p>
               <p className="label">{s.detail}</p>
               {s.action && (
-                <div><a className={"btn sm" + (s === next ? " gold" : "")} href={s.action.href}>{s.action.label}</a></div>
+                <div><a className={"btn sm" + (s === next && !askProfile ? " gold" : "")} href={s.action.href}>{s.action.label}</a></div>
               )}
             </div>
           </li>
@@ -130,13 +181,10 @@ export function Overview({ ws, role, info, count, blockers }: { ws: number; role
       </ol>
       <section className="quick" aria-labelledby="quick-h">
         <h2 id="quick-h" className="h-small">Also here</h2>
-        <div className="quick-grid">
-          {role === "owner" && <a className="quick-link" href="#add"><b>Add a transaction</b><span>A cash sale, a client payment or a crypto trade your statement does not show.</span></a>}
-          <a className="quick-link" href="#gains"><b>Gains and tax</b><span>Only if you buy, sell or earn crypto: each gain, in dollars and naira.</span></a>
-          <a className="quick-link" href="#rates"><b>Exchange rates</b><span>The official CBN rate and your own rate for every day your books use.</span></a>
-          <a className="quick-link" href="#audit"><b>Audit trail</b><span>Every change, who made it and when, in a record that cannot be edited.</span></a>
+        <div className="quick-grid feed">
+          {links.map((l) => <a key={l.href} className="quick-link" href={l.href}><b>{l.title}</b><span>{l.text}</span></a>)}
         </div>
       </section>
-    </>
+    </WithPane>
   );
 }

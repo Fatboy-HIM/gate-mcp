@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, onSignal } from "./api";
-import type { Me, ReviewResponse, SecurityStatus, WorkspaceInfo } from "./types";
+import type { Me, Profile, ReviewResponse, Role, SecurityStatus, WorkspaceInfo } from "./types";
 import { Accountant } from "./Accountant";
 import { Audit } from "./Audit";
 import { BalanceProof } from "./BalanceProof";
@@ -18,24 +18,28 @@ import { Rates } from "./Rates";
 import { Invitations } from "./Invitations";
 import { SignOff } from "./SignOff";
 import { YearEnd } from "./YearEnd";
-import { Callout, Card, LoadError, Loading, message, rulesLabel, Toast } from "./ui";
+import { Callout, Card, LoadError, Loading, message, plural, rulesLabel, Toast } from "./ui";
+import { Icon, useWindowClass } from "./layout";
+import { roleLabel } from "./profile";
+import { readChosenWorkspace, rememberWorkspace, WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
-interface PageDef { k: string; l: string; group: "books" | "reports" | "more"; only?: "accountant" }
+type Dest = "home" | "review" | "books" | "reports" | "more";
+interface PageDef { k: string; l: string; short?: string; group: "books" | "reports" | "more"; dest: Dest; only?: "accountant" }
 
 /** In the order the work is done: records in, queue cleared, balances proved, pack signed off. */
 const PAGES: PageDef[] = [
-  { k: "overview", l: "Overview", group: "books" },
-  { k: "import", l: "Import a statement", group: "books" },
-  { k: "add", l: "Add a transaction", group: "books" },
-  { k: "review", l: "Review queue", group: "books" },
-  { k: "proof", l: "Balance proof", group: "books" },
-  { k: "signoff", l: "Sign-off", group: "books" },
-  { k: "yearend", l: "Year end", group: "books" },
-  { k: "gains", l: "Gains and tax", group: "reports" },
-  { k: "rates", l: "Exchange rates", group: "reports" },
-  { k: "audit", l: "Audit trail", group: "reports" },
-  { k: "desk", l: "Accountant desk", group: "more", only: "accountant" },
-  { k: "settings", l: "Settings", group: "more" },
+  { k: "overview", l: "Overview", group: "books", dest: "home" },
+  { k: "import", l: "Import a statement", short: "Import", group: "books", dest: "books" },
+  { k: "add", l: "Add a transaction", short: "Add", group: "books", dest: "books" },
+  { k: "review", l: "Review queue", group: "books", dest: "review" },
+  { k: "proof", l: "Balance proof", group: "books", dest: "books" },
+  { k: "signoff", l: "Sign-off", group: "books", dest: "books" },
+  { k: "yearend", l: "Year end", group: "books", dest: "books" },
+  { k: "gains", l: "Gains and tax", group: "reports", dest: "reports" },
+  { k: "rates", l: "Exchange rates", group: "reports", dest: "reports" },
+  { k: "audit", l: "Audit trail", group: "reports", dest: "reports" },
+  { k: "desk", l: "Accountant desk", group: "more", dest: "more", only: "accountant" },
+  { k: "settings", l: "Settings", group: "more", dest: "more" },
 ];
 const GROUPS: { k: PageDef["group"]; l: string }[] = [
   { k: "books", l: "Your books" },
@@ -43,10 +47,32 @@ const GROUPS: { k: PageDef["group"]; l: string }[] = [
   { k: "more", l: "Account" },
 ];
 
+/**
+ * The five destinations of the navigation bar (compact) and the navigation rail (medium and expanded). Material 3 asks
+ * for three to five; the pages inside Books, Reports and More are one tap further, in a row of links under the bar, so
+ * every page is at most two taps away. On large screens the labelled rail lists every page instead.
+ */
+const DESTS: { k: Dest; l: string; icon: "home" | "review" | "books" | "reports" | "more" }[] = [
+  { k: "home", l: "Overview", icon: "home" },
+  { k: "review", l: "Review", icon: "review" },
+  { k: "books", l: "Books", icon: "books" },
+  { k: "reports", l: "Reports", icon: "reports" },
+  { k: "more", l: "More", icon: "more" },
+];
+/** Where a destination opens the first time: the page that person is most likely to need there. */
+const FIRST: Record<Dest, (role: string) => string> = {
+  home: () => "overview",
+  review: () => "review",
+  books: (role) => (role === "owner" ? "import" : "proof"),
+  reports: () => "gains",
+  more: (role) => (role === "accountant" ? "desk" : "settings"),
+};
+
 const isPrivacy = () => location.hash.slice(1).split("/")[0] === "privacy";
 
+/** "#settings/accounts" opens Settings; the part after the slash belongs to the page. */
 function pageFromHash(role: string): string {
-  const h = location.hash.slice(1);
+  const h = location.hash.slice(1).split("/")[0];
   const hit = PAGES.find((p) => p.k === h && (!p.only || p.only === role));
   return hit?.k ?? "overview";
 }
@@ -61,7 +87,36 @@ function useHashFlag(): boolean {
   return on;
 }
 
-function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: Me; onSignOut: () => void; onSecurityChanged: () => void }) {
+/** Your name, the privacy notice and Sign out, behind one button in the top app bar where the rail has no room for them. */
+function AccountMenu({ username, role, onSignOut }: { username: string; role: Role; onSignOut: () => void }) {
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); button.current?.focus(); } };
+    const down = (e: PointerEvent) => { if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false); };
+    window.addEventListener("keydown", key);
+    document.addEventListener("pointerdown", down);
+    return () => { window.removeEventListener("keydown", key); document.removeEventListener("pointerdown", down); };
+  }, [open]);
+  return (
+    <div className="account-menu" ref={wrap}>
+      <button ref={button} type="button" className="icon-btn" aria-expanded={open} aria-controls="account-menu" aria-label={`Your account, ${username}`} onClick={() => setOpen((o) => !o)}>
+        <Icon name="account" />
+      </button>
+      {open && (
+        <div className="popover end" id="account-menu">
+          <div className="who"><b>{username}</b><small className="label">{roleLabel(role)}</small></div>
+          <a className="popover-link" href="#privacy" onClick={() => setOpen(false)}>Privacy notice</a>
+          <button type="button" className="btn" onClick={onSignOut}>Sign out</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: number; me: Me; onSignOut: () => void; onSecurityChanged: () => void; onSwitch: (id: number) => void }) {
   const [info, setInfo] = useState<WorkspaceInfo | null>(null);
   const [loadErr, setLoadErr] = useState<string | null>(null);
   const [page, setPage] = useState("overview");
@@ -69,11 +124,11 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
   const [count, setCount] = useState<number | null>(null);
   const [blockers, setBlockers] = useState(0);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
-  const [menu, setMenu] = useState(false);
-  const menuButton = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | undefined>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
   const firstPage = useRef(true);
+  const lastIn = useRef<Partial<Record<Dest, string>>>({});
+  const wc = useWindowClass();
   const role = me.workspaces.find((w) => w.id === id)?.role ?? "owner";
 
   const toast = useCallback((m: string) => {
@@ -82,6 +137,12 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
     timer.current = window.setTimeout(() => setToastMsg(null), Math.max(5000, m.length * 90)); // long reasons stay up longer
   }, []);
   const changed = useCallback(() => setVersion((v) => v + 1), []);
+  // Show the new profile at once (the card closes without a flicker), then reload the workspace and the switcher's list.
+  const profileChanged = useCallback((p: Profile) => {
+    setInfo((i) => (i ? { ...i, profile: p } : i));
+    setVersion((v) => v + 1);
+    onSecurityChanged();
+  }, [onSecurityChanged]);
   const visible = PAGES.filter((p) => !p.only || p.only === role);
 
   useEffect(() => {
@@ -99,18 +160,9 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
   // After moving to another page, put focus on its heading so a screen reader announces where you are
   // and the next Tab starts inside the page, not back at the top of the navigation.
   useEffect(() => {
-    setMenu(false);
     if (firstPage.current) { firstPage.current = false; return; }
     heading.current?.focus({ preventScroll: false });
   }, [page]);
-
-  // Phone menu: Escape closes it and gives focus back to the button that opened it.
-  useEffect(() => {
-    if (!menu) return;
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); menuButton.current?.focus(); } };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
-  }, [menu]);
 
   useEffect(() => {
     api.get<WorkspaceInfo>(`/workspaces/${id}/`).then((w) => { setInfo(w); setLoadErr(null); }, (e) => setLoadErr(message(e)));
@@ -123,69 +175,100 @@ function Workspace({ id, me, onSignOut, onSecurityChanged }: { id: number; me: M
   if (loadErr && !info) return <main className="main"><LoadError what="Your workspace" error={loadErr} onRetry={changed} /></main>;
   if (!info) return <main className="main"><Loading label="Opening your workspace" rows={4} /></main>;
   const current = visible.find((p) => p.k === page) ?? visible[0]!;
+  lastIn.current[current.dest] = current.k;
+  const target = (d: Dest) => lastIn.current[d] ?? FIRST[d](role);
+  const siblings = visible.filter((p) => p.dest === current.dest);
+  const badge = (cls: string) => (count ? <span className={cls} aria-hidden="true">{count}</span> : null);
+  const destLinks = DESTS.map((d) => (
+    <a key={d.k} href={"#" + target(d.k)} aria-current={current.dest === d.k ? "page" : undefined}
+      aria-label={d.k === "review" && count ? `Review, ${plural(count, "item")} to review` : undefined}>
+      <span className="ind"><Icon name={d.icon} />{d.k === "review" && badge("dot-count")}</span>
+      <span className="dest-label">{d.l}</span>
+    </a>
+  ));
+  const switcher = (tone: "light" | "dark") => <WorkspaceSwitcher workspaces={me.workspaces} current={id} onSwitch={onSwitch} tone={tone} />;
 
   return (
     <>
       <a className="skip" href="#main-content" onClick={(e) => { e.preventDefault(); heading.current?.focus(); }}>Skip to main content</a>
       <div className="banner">Draft figures only. Cee Ledger does not give tax advice. {rulesLabel(info.rulepack)}.</div>
-      <div className="shell">
-        <aside className={"rail" + (menu ? " open" : "")}>
-          <div className="rail-top">
+      <div className="shell" data-wc={wc}>
+        {wc === "large" && (
+          <aside className="rail">
             <div className="brand"><img src="/ceetrine-mark.png" alt="" width={46} height={16} /><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
-            <span className="rail-page" aria-hidden="true">{current.l}</span>
-            <button ref={menuButton} type="button" className="menu-btn" aria-expanded={menu} aria-controls="main-nav" onClick={() => setMenu((m) => !m)}>
-              <span className="menu-icon" aria-hidden="true" />{menu ? "Close" : "Menu"}
-              {!menu && count ? <span className="count" aria-hidden="true">{count}</span> : null}
-            </button>
-          </div>
-          <nav aria-label="Main" id="main-nav">
-            {GROUPS.map((g) => {
-              const items = visible.filter((p) => p.group === g.k);
-              if (items.length === 0) return null;
-              return (
-                <div className="nav-group" key={g.k} role="group" aria-labelledby={"nav-" + g.k}>
-                  <span className="nav-label" id={"nav-" + g.k}>{g.l}</span>
-                  {items.map((p) => (
-                    <a key={p.k} href={"#" + p.k} aria-current={current.k === p.k ? "page" : undefined}>
-                      {p.l}
-                      {p.k === "review" && count ? <span className="count" aria-label={`${count} items to review`}>{count}</span> : null}
-                    </a>
-                  ))}
-                </div>
-              );
-            })}
-          </nav>
-          <div className="rail-foot">
-            <span className="who"><b>{me.username}</b><small>{role === "owner" ? "Account owner" : "Accountant"}</small></span>
-            <button className="btn sm" onClick={onSignOut}>Sign out</button>
-          </div>
-        </aside>
-        <main className="main" id="main-content">
-          <div className="top">
-            <div>
-              <h1 ref={heading} tabIndex={-1}>{current.l}</h1>
-              <span className="label">{info.name}</span>
+            {switcher("dark")}
+            <nav aria-label="Main" id="main-nav">
+              {GROUPS.map((g) => {
+                const items = visible.filter((p) => p.group === g.k);
+                if (items.length === 0) return null;
+                return (
+                  <div className="nav-group" key={g.k} role="group" aria-labelledby={"nav-" + g.k}>
+                    <span className="nav-label" id={"nav-" + g.k}>{g.l}</span>
+                    {items.map((p) => (
+                      <a key={p.k} href={"#" + p.k} aria-current={current.k === p.k ? "page" : undefined}>
+                        {p.l}
+                        {p.k === "review" && count ? <span className="count" aria-label={`${count} items to review`}>{count}</span> : null}
+                      </a>
+                    ))}
+                  </div>
+                );
+              })}
+            </nav>
+            <div className="rail-foot">
+              <span className="who"><b>{me.username}</b><small>{roleLabel(role)}</small></span>
+              <button className="btn sm" onClick={onSignOut}>Sign out</button>
             </div>
-          </div>
-          <Invitations invites={me.invitations ?? []} onAnswered={onSecurityChanged} toast={toast} />
-          {current.k === "overview" && <Overview key={version} ws={id} role={role} info={info} count={count} blockers={blockers} />}
-          {current.k === "review" && <Review key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
-          {current.k === "import" && <Import ws={id} role={role} toast={toast} onChanged={changed} />}
-          {current.k === "add" && <AddTransaction ws={id} role={role} toast={toast} onChanged={changed} />}
-          {current.k === "rates" && <Rates key={version} ws={id} />}
-          {current.k === "gains" && <Gains key={version} ws={id} />}
-          {current.k === "proof" && <BalanceProof key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
-          {current.k === "signoff" && <SignOff ws={id} info={info} role={role} blockers={blockers} toast={toast} onChanged={changed} />}
-          {current.k === "yearend" && <YearEnd ws={id} role={role} toast={toast} onChanged={changed} />}
-          {current.k === "audit" && <Audit ws={id} version={version} />}
-          {current.k === "desk" && role === "accountant" && <Accountant ws={id} toast={toast} onChanged={changed} />}
-          {current.k === "settings" && <Settings ws={id} info={info} role={role} toast={toast} onChanged={changed} onSecurityChanged={onSecurityChanged} />}
-          <footer className="footer">
-            <span>Cee Ledger by Ceetrine</span>
-            <a href="#privacy">Privacy notice</a>
-          </footer>
-        </main>
+          </aside>
+        )}
+        {(wc === "medium" || wc === "expanded") && (
+          <nav className="navrail" aria-label="Main">
+            <span className="rail-mark"><img src="/ceetrine-mark.png" alt="Cee Ledger" width={46} height={16} /></span>
+            {destLinks}
+          </nav>
+        )}
+        <div className="content">
+          {wc !== "large" && (
+            <header className="appbar">
+              {wc === "compact" && <span className="rail-mark"><img src="/ceetrine-mark.png" alt="Cee Ledger" width={46} height={16} /></span>}
+              {switcher("light")}
+              <AccountMenu username={me.username} role={role} onSignOut={onSignOut} />
+            </header>
+          )}
+          <main className="main" id="main-content">
+            {wc !== "large" && siblings.length > 1 && (
+              <nav className="subnav" aria-label={`${DESTS.find((d) => d.k === current.dest)!.l} pages`}>
+                {siblings.map((p) => (
+                  <a key={p.k} href={"#" + p.k} aria-current={current.k === p.k ? "page" : undefined}>{p.short ?? p.l}</a>
+                ))}
+              </nav>
+            )}
+            <div className="top">
+              <div>
+                <h1 ref={heading} tabIndex={-1}>{current.l}</h1>
+                <span className="label">{info.name}</span>
+              </div>
+            </div>
+            <Invitations invites={me.invitations ?? []} onAnswered={onSecurityChanged} toast={toast} />
+            {current.k === "overview" && <Overview key={version} ws={id} role={role} info={info} count={count} blockers={blockers} onProfileChanged={profileChanged} />}
+            {current.k === "review" && <Review key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
+            {current.k === "import" && <Import ws={id} role={role} toast={toast} onChanged={changed} />}
+            {current.k === "add" && <AddTransaction ws={id} role={role} toast={toast} onChanged={changed} />}
+            {current.k === "rates" && <Rates key={version} ws={id} />}
+            {current.k === "gains" && <Gains key={version} ws={id} />}
+            {current.k === "proof" && <BalanceProof key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
+            {current.k === "signoff" && <SignOff ws={id} info={info} role={role} blockers={blockers} toast={toast} onChanged={changed} />}
+            {current.k === "yearend" && <YearEnd ws={id} role={role} toast={toast} onChanged={changed} />}
+            {current.k === "audit" && <Audit ws={id} version={version} />}
+            {current.k === "desk" && role === "accountant" && <Accountant ws={id} toast={toast} onChanged={changed} />}
+            {current.k === "settings" && <Settings ws={id} info={info} role={role} toast={toast} onChanged={changed} onSecurityChanged={onSecurityChanged} onProfileChanged={profileChanged} />}
+            <footer className="footer">
+              <span>Cee Ledger by Ceetrine</span>
+              <a href="#privacy">Privacy notice</a>
+            </footer>
+          </main>
+        </div>
       </div>
+      {wc === "compact" && <nav className="navbar" aria-label="Main">{destLinks}</nav>}
       {toastMsg && <Toast text={toastMsg} onClose={() => setToastMsg(null)} />}
     </>
   );
@@ -219,6 +302,8 @@ function Gate({ me, onDone, onSignOut }: { me: Me; onDone: () => void; onSignOut
 export default function App() {
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<number | null>(readChosenWorkspace);
+  const [said, setSaid] = useState("");
   const privacy = useHashFlag();
 
   const load = useCallback(() => {
@@ -247,7 +332,7 @@ export default function App() {
   if (me === undefined) return <main className="main"><Loading label="Loading Cee Ledger" rows={3} /></main>;
   if (me === null) return <Login onDone={() => { setNotice(null); load(); }} notice={notice} />;
   if (me.setup_needed.length > 0) return <ReauthProvider><Gate me={me} onDone={load} onSignOut={signOut} /></ReauthProvider>;
-  const first = me.workspaces[0];
+  const first = me.workspaces.find((w) => w.id === chosen) ?? me.workspaces[0];
   if (!first) {
     return (
       <main className="main">
@@ -262,7 +347,16 @@ export default function App() {
   }
   return (
     <ReauthProvider>
-      <Workspace id={first.id} me={me} onSignOut={signOut} onSecurityChanged={load} />
+      <Workspace
+        key={first.id} id={first.id} me={me} onSignOut={signOut} onSecurityChanged={load}
+        onSwitch={(id) => {
+          rememberWorkspace(id);
+          setChosen(id);
+          const w = me.workspaces.find((x) => x.id === id);
+          if (w) setSaid(`Opened ${w.name}.`);
+        }}
+      />
+      <div className="sr" role="status" aria-live="polite">{said}</div>
     </ReauthProvider>
   );
 }

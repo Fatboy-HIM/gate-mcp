@@ -3,6 +3,7 @@ import { api } from "./api";
 import type { ProofRow, Role } from "./types";
 import { naira } from "./money";
 import { Callout, Card, Chip, Empty, Field, Loading, LoadError, formatDate, message, plural, useLoad } from "./ui";
+import { WithPane } from "./layout";
 
 const REASONS = [
   "A bank charge is missing from the imported file",
@@ -42,15 +43,28 @@ export function BalanceProof({ ws, role, toast, onChanged }: { ws: number; role:
   if (!data) return <Loading label="Loading account balances" rows={4} />;
   const tested = data.filter((r) => r.proof);
   const ready = tested.filter((r) => r.proof!.state !== "differs" && r.attested !== "attested");
-  return (
+  const pane = (
     <>
+      <Callout tone="info" title="What this does not prove">
+        <p>It does not show that each line is correct. Crypto wallets are not tested here yet.</p>
+      </Callout>
+      <section className="card tight stack tight" aria-labelledby="proof-how-h">
+        <h2 id="proof-how-h" className="h-small">Who does what</h2>
+        <ol className="pane-steps">
+          <li>The account owner enters the closing balance from each bank statement.</li>
+          <li>Cee Ledger compares it with the opening balance plus every credit, less every debit.</li>
+          <li>Where they differ, the account owner finds what is missing or records why.</li>
+          <li>The accountant attests each account that agrees or has a reason recorded.</li>
+        </ol>
+      </section>
+    </>
+  );
+  return (
+    <WithPane label="About balance proof" pane={pane}>
       <p className="lede">
         A balance proof checks one account against its bank statement. Cee Ledger takes the opening balance, adds every credit and subtracts every debit it holds,
         and compares the result with the closing balance on the statement. If they agree, nothing is missing or counted twice in that account.
       </p>
-      <Callout tone="info" title="What this does not prove">
-        <p>It does not show that each line is correct. Crypto wallets are not tested here yet.</p>
-      </Callout>
       {data.length === 0 && <Empty title="No bank accounts yet">Add a bank account in Settings, then import its statement. Come back here to check it against the bank's closing balance.</Empty>}
       {data.map((r) => {
         const p = r.proof;
@@ -97,34 +111,34 @@ export function BalanceProof({ ws, role, toast, onChanged }: { ws: number; role:
             {r.attested === "stale" && (
               <div className="note" role="status" style={{ marginTop: 12 }}>The figures changed after {r.attested_by} attested. Attest again once the difference is understood.</div>
             )}
-            {(role === "owner" || p.state === "differs") && (
+            {role === "owner" && (
               <div className="row" style={{ marginTop: 12 }}>
                 <button className="btn sm" aria-expanded={isOpen} aria-controls={`proof-${r.account}`} onClick={() => toggle(r.account)}>
-                  {isOpen ? "Close" : role === "owner" ? "Update statement or record a reason" : "Record a reason"}
+                  {isOpen ? "Close" : "Update statement or record a reason"}
                 </button>
               </div>
             )}
-            {isOpen && (
+            {role !== "owner" && p.state === "differs" && (
+              <p className="label" style={{ marginTop: 12 }}>The account owner records why this balance differs. You can attest the account once a reason is recorded.</p>
+            )}
+            {isOpen && role === "owner" && (
               <div className="proof-actions" id={`proof-${r.account}`}>
-                {role !== "owner" && <p className="label">The account owner enters the statement balance. Anyone can record a reason once the difference is understood.</p>}
-                {role === "owner" && (
-                  <div className="row top" style={{ ["--gap" as string]: "10px" }}>
-                    <Field label="Statement date">{(f) => <input {...f} className="field" type="date" value={stmtOn || r.as_of || ""} onChange={(e) => setStmtOn(e.target.value)} />}</Field>
-                    <div style={{ flex: "1 1 240px", maxWidth: 360 }}>
-                      <Field label="Closing balance on the statement (₦)" hint="Digits and a decimal point only, for example 1250000.00.">
-                        {(f) => <input {...f} className="field num" inputMode="decimal" placeholder={p.statement} value={stmt} onChange={(e) => setStmt(e.target.value)} />}
-                      </Field>
-                    </div>
-                    <button
-                      className="btn"
-                      style={{ marginTop: 22 }}
-                      disabled={!stmt.trim()}
-                      onClick={() => act("Statement balance updated. Earlier attestations no longer count.", () => api.post(`/workspaces/${ws}/balance-proof/statement/`, { account: r.account, as_of: stmtOn || r.as_of, closing: stmt.trim() }).then(() => { setStmt(""); setStmtOn(""); }))}
-                    >
-                      Update statement balance
-                    </button>
+                <div className="row top" style={{ ["--gap" as string]: "10px" }}>
+                  <Field label="Statement date">{(f) => <input {...f} className="field" type="date" value={stmtOn || r.as_of || ""} onChange={(e) => setStmtOn(e.target.value)} />}</Field>
+                  <div style={{ flex: "1 1 240px", maxWidth: 360 }}>
+                    <Field label="Closing balance on the statement (₦)" hint="Digits and a decimal point only, for example 1250000.00.">
+                      {(f) => <input {...f} className="field num" inputMode="decimal" placeholder={p.statement} value={stmt} onChange={(e) => setStmt(e.target.value)} />}
+                    </Field>
                   </div>
-                )}
+                  <button
+                    className="btn"
+                    style={{ marginTop: 22 }}
+                    disabled={!stmt.trim()}
+                    onClick={() => act("Statement balance updated. Earlier attestations no longer count.", () => api.post(`/workspaces/${ws}/balance-proof/statement/`, { account: r.account, as_of: stmtOn || r.as_of, closing: stmt.trim() }).then(() => { setStmt(""); setStmtOn(""); }))}
+                  >
+                    Update statement balance
+                  </button>
+                </div>
                 {p.state === "differs" && (
                   <div className="stack" style={{ maxWidth: 520 }}>
                     <Field label="Reason for the difference">
@@ -170,6 +184,6 @@ export function BalanceProof({ ws, role, toast, onChanged }: { ws: number; role:
           )}
         </div>
       </Card>
-    </>
+    </WithPane>
   );
 }

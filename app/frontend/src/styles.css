@@ -1,7 +1,7 @@
 /*
  * Cee Ledger by Ceetrine: design tokens and shared primitives.
  *
- * Direction: quiet and precise. Light theme only. Ceetrine black carries structure, gold is the single accent
+ * Direction: quiet and precise. Light theme only (a dark theme waits until every token pair has been contrast-checked). Ceetrine black carries structure, gold is the single accent
  * and is kept for the one primary action in a view, the current navigation marker and the brand.
  * Type does the work: Source Serif 4 for headings and large figures, Public Sans for everything else.
  * Both are self-hosted from the @fontsource-variable packages (latin and latin-ext only; the naira sign is in
@@ -20,6 +20,21 @@
  *            Each is three low-opacity layers, so edges stay soft without a visible halo.
  *   Motion   --ease-out (settle), --ease-in-out (move between positions), --dur-1 120ms --dur-2 200ms --dur-3 320ms.
  *            Every animation and transition is switched off under prefers-reduced-motion.
+ *
+ * ADAPTIVE SHELL AND CANONICAL LAYOUTS (shell.css, layout.tsx)
+ *   Window classes from Material 3, in CSS px: compact 0–599, medium 600–839, expanded 840–1199, large 1200+.
+ *   useWindowClass() reads them with matchMedia; .shell[data-wc] carries the class so CSS and React agree.
+ *   Navigation  compact: .appbar (brand, .ws-switch, account menu) + .navbar at the bottom (5 destinations, 48 px+ items,
+ *               clears env(safe-area-inset-bottom)).  medium/expanded: .navrail (80 px, same 5 destinations) + .appbar.
+ *               large: the labelled .rail with every page, the switcher at its top and your name at its foot.
+ *               .subnav lists the pages inside Books, Reports and More below the app bar, so every page is <= 2 taps.
+ *               --pad-x is the page margin for the class (16 / 24 / 24 / 32 px).
+ *   Layouts     .with-pane (.with-pane-main + aside.supporting-pane): supporting pane, 360 px trailing from 840 px, below
+ *               the main content on smaller windows.  .rec and .list-detail (.list-pane + .detail-pane): list-detail, one
+ *               pane below 840 px with a .detail-bar Back button, two panes from 840 px with the selection marked in the
+ *               list only.  .feed: cards in an auto-filling grid.  Each screen's choice is listed in README.md.
+ *   Popovers    .popover (.end to align right): the workspace list and the account menu.
+ *   Icons       <Icon> in layout.tsx draws inline SVG line icons; nothing is loaded from an icon font or a CDN.
  *
  * PRIMITIVES (existing names keep working)
  *   Layout     .shell .rail .brand .main .top .banner        app frame; .top and .page-head share one look

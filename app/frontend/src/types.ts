@@ -3,7 +3,13 @@ export type Role = "owner" | "accountant";
 export type SetupStep = "email" | "mfa" | "phone";
 
 export interface PendingInvitation { id: number; workspace: string; from: string; access_ends: string | null; expires_at: string }
-export interface Me { username: string; setup_needed: SetupStep[]; workspaces: { id: number; name: string; role: Role }[]; invitations?: PendingInvitation[] }
+/**
+ * Who the books are for, chosen by the owner. Display only: it orders and words the suggested next steps and never
+ * changes a tax figure or hides a page. "" means not chosen yet.
+ */
+export type Profile = "" | "personal" | "freelancer" | "trader" | "business" | "multicurrency";
+export interface WorkspaceRef { id: number; name: string; role: Role; profile?: Profile }
+export interface Me { username: string; setup_needed: SetupStep[]; workspaces: WorkspaceRef[]; invitations?: PendingInvitation[] }
 export interface SentInvitation { id: number; email: string; masked_email: string; access_ends: string | null; created_at: string; expires_at: string; status: string }
 
 export interface LoginResult { step: "done" | "code"; username?: string }
@@ -60,6 +66,7 @@ export interface WorkspaceInfo {
   /** Two-letter code of the state (or FCT) where the person lived on 1 January, or "". */
   residence_state?: string; tax_office?: TaxOffice | null;
   turnover_band?: TurnoverBand | ""; einvoicing_timing?: EinvoicingTiming | null;
+  profile?: Profile;
 }
 
 export interface SignOffState { prepared_by: string | null; prepared_at: string | null; fingerprint: string; approved_by: string | null; approved_at: string | null; locked: boolean }

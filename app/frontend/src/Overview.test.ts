@@ -17,7 +17,7 @@ describe("bookSteps", () => {
   it("starts a new owner at adding a bank account", () => {
     const s = bookSteps({ role: "owner", info: info(), count: 0, blockers: 0, accounts: [], proof: [] });
     expect(s.map((x) => x.state)).toEqual(["todo", "done", "waiting", "todo"]);
-    expect(s[0]!.action).toEqual({ href: "#settings", label: "Add a bank account" });
+    expect(s[0]!.action).toEqual({ href: "#settings/accounts", label: "Add a bank account" });
   });
 
   it("gives an accountant no import button, since only the owner imports", () => {

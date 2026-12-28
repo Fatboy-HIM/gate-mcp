@@ -2,6 +2,7 @@ import { api } from "./api";
 import type { Gains as GainsData } from "./types";
 import { naira, trimUnits, usd } from "./money";
 import { Callout, Card, Chip, Empty, Loading, LoadError, formatDate, plural, rulesLabel, useLoad } from "./ui";
+import { WithPane } from "./layout";
 import type { DisposalRow, YearRow } from "./types";
 import { PlatformChip } from "./platform";
 
@@ -86,8 +87,44 @@ export function Gains({ ws }: { ws: number }) {
       </Empty>
     );
   }
-  return (
+  const pane = (
     <>
+      <section className="two-rates card tight" aria-labelledby="two-rates">
+        <h2 id="two-rates" className="h-small">Two rates, each with its own job</h2>
+        <dl className="rate-pair">
+          <div>
+            <dt><Chip t="info">Official rate</Chip></dt>
+            <dd>The Central Bank of Nigeria's daily rate (the NFEM rate, called NAFEM in the NRS circular). Every tax figure uses it, because NRS Circular 2026/21 and section 20(4) of the Nigeria Tax Act 2025 name it.</dd>
+          </div>
+          <div>
+            <dt><Chip t="gold">Your rate</Chip></dt>
+            <dd>The rate your own record shows: a bank conversion slip, or the price per coin on a USDT or USDC trade (one stablecoin is about one dollar), marked "Trade price". It is kept so the books show what really happened. It never changes the tax.</dd>
+          </div>
+        </dl>
+        {withOwn.length > 0 && (
+          <p className="rate-gap-total">
+            Across {plural(withOwn.length, "sale")} with your own rate, you received <b className="num">{gapWords(gapTotal)}</b> than the official rate would give.
+            On a coin sold for naira, this gap is not a separate exchange gain or loss: it is already part of that sale's gain or loss in your accounts, and it never changes the tax.
+            The term <i>exchange difference</i> applies only when dollars held in an account are converted to naira.
+          </p>
+        )}
+        <a className="btn ghost sm" href="#rates">See every rate your books use</a>
+      </section>
+      {platforms.length > 0 && (
+        <section className="card tight stack tight" aria-labelledby="platforms">
+          <h2 id="platforms" className="h-small">Platforms you trade on</h2>
+          <p className="label">Each exchange account's registration with SEC Nigeria, from Cee Ledger's own list, with where each status came from and when it was checked.</p>
+          <ul className="todo">
+            {platforms.map((p) => (
+              <li key={p.account}><span className="grow"><b>{p.name}</b><div className="label">{p.platform!.name}</div></span><PlatformChip p={p.platform!} /></li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+  return (
+    <WithPane label="How the figures are worked out" pane={pane}>
       <p className="lede">
         Each crypto sale is worked out in US dollars, then turned into naira at the official Central Bank of Nigeria rate for the day of the sale, as NRS rules ask.
         Where your own record shows the rate you actually got, it is shown beside the official one.
@@ -120,27 +157,6 @@ export function Gains({ ws }: { ws: number }) {
           <Card className="stat tight raised"><span className="label">Balance to pay for {latest.year}</span><span className="big num">{balance(latest.balance_ngn, 0)}</span></Card>
         </section>
       )}
-      <section className="two-rates card tight" aria-labelledby="two-rates">
-        <h2 id="two-rates" className="h-small">Two rates, each with its own job</h2>
-        <dl className="rate-pair">
-          <div>
-            <dt><Chip t="info">Official rate</Chip></dt>
-            <dd>The Central Bank of Nigeria's daily rate (the NFEM rate, called NAFEM in the NRS circular). Every tax figure uses it, because NRS Circular 2026/21 and section 20(4) of the Nigeria Tax Act 2025 name it.</dd>
-          </div>
-          <div>
-            <dt><Chip t="gold">Your rate</Chip></dt>
-            <dd>The rate your own record shows: a bank conversion slip, or the price per coin on a USDT or USDC trade (one stablecoin is about one dollar), marked "Trade price". It is kept so the books show what really happened. It never changes the tax.</dd>
-          </div>
-        </dl>
-        {withOwn.length > 0 && (
-          <p className="rate-gap-total">
-            Across {plural(withOwn.length, "sale")} with your own rate, you received <b className="num">{gapWords(gapTotal)}</b> than the official rate would give.
-            On a coin sold for naira, this gap is not a separate exchange gain or loss: it is already part of that sale's gain or loss in your accounts, and it never changes the tax.
-            The term <i>exchange difference</i> applies only when dollars held in an account are converted to naira.
-          </p>
-        )}
-        <a className="btn ghost sm" href="#rates">See every rate your books use</a>
-      </section>
       <section className="stack tight" aria-labelledby="by-year">
         <h2 id="by-year">By year</h2>
         {years.length === 0 ? <p className="label">No sales yet. Once a sale is recorded, the gain for its year appears here.</p> : <>
@@ -304,17 +320,6 @@ export function Gains({ ws }: { ws: number }) {
           )}
         </section>
       )}
-      {platforms.length > 0 && (
-        <section className="stack tight" aria-labelledby="platforms">
-          <h2 id="platforms">Platforms you trade on</h2>
-          <p className="label">Each exchange account's registration with SEC Nigeria, from Cee Ledger's own list, with where each status came from and when it was checked.</p>
-          <ul className="todo">
-            {platforms.map((p) => (
-              <li key={p.account}><span className="grow"><b>{p.name}</b><div className="label">{p.platform!.name}</div></span><PlatformChip p={p.platform!} /></li>
-            ))}
-          </ul>
-        </section>
-      )}
       <section className="stack tight" aria-labelledby="by-sale">
         <h2 id="by-sale">Each sale</h2>
         {disposals.length === 0 ? <p className="label">No sales are recorded yet. Each sale appears here with its cost, gain and the rates used.</p> : (
@@ -389,6 +394,6 @@ export function Gains({ ws }: { ws: number }) {
         )}
       </section>
       <p className="label">{plural(disposals.length, "sale")} across {plural(years.length, "year")}, worked out under the {rulesLabel(data.rulepack)}.</p>
-    </>
+    </WithPane>
   );
 }

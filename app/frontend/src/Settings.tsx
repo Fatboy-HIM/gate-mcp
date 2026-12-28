@@ -1,22 +1,23 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Icon, twoPane, useSubRoute, useWindowClass } from "./layout";
 import { api } from "./api";
 import { SecurityPanel } from "./SecurityPanel";
 import { SettingsAccess } from "./SettingsAccess";
 import { SettingsAccounts } from "./SettingsAccounts";
 import { SettingsData } from "./SettingsData";
 import { SettingsWorkspace } from "./SettingsWorkspace";
-import type { Role, SecurityStatus, WorkspaceInfo } from "./types";
+import type { Profile, Role, SecurityStatus, WorkspaceInfo } from "./types";
 import { Card, LoadError, Loading, Switch, useLoad } from "./ui";
 
 type Tab = "account" | "workspace" | "accounts" | "access" | "data" | "display";
 
-const TABS: { k: Tab; l: string; owner?: boolean }[] = [
-  { k: "account", l: "Your account" },
-  { k: "workspace", l: "Workspace and rules" },
-  { k: "accounts", l: "Accounts" },
-  { k: "access", l: "Who has access", owner: true },
-  { k: "data", l: "Your data" },
-  { k: "display", l: "Display" },
+const TABS: { k: Tab; l: string; d: string; owner?: boolean }[] = [
+  { k: "account", l: "Your account", d: "Password, two-factor sign-in, email and phone" },
+  { k: "workspace", l: "Workspace and rules", d: "Who the books are for, where you file, tax rules" },
+  { k: "accounts", l: "Accounts", d: "Bank accounts, exchanges and wallets" },
+  { k: "access", l: "Who has access", d: "Your accountant and anyone else you invite", owner: true },
+  { k: "data", l: "Your data", d: "Export your records and make privacy requests" },
+  { k: "display", l: "Display", d: "How tables are laid out on this device" },
 ];
 
 export type Density = "comfortable" | "compact";
@@ -61,52 +62,86 @@ interface Props {
   onChanged: () => void;
   /** Called when something changes that the app shell shows, such as whether setup is complete. */
   onSecurityChanged: () => void;
+  /** Called after the owner changes who the books are for, which the workspace switcher shows. */
+  onProfileChanged?: (p: Profile) => void;
 }
 
-export function Settings({ ws, info, role, toast, onChanged, onSecurityChanged }: Props) {
+/**
+ * Settings as a Material 3 list-detail layout ("Settings + category detail"). One pane at compact and medium: the list
+ * of sections, then the chosen section with a Back button. Two panes from expanded up: the list stays on the leading
+ * side with the open section marked, and the detail fills the rest. The section is kept in the address
+ * (#settings/accounts), so a link can open a section directly and Back returns to the list.
+ */
+export function Settings({ ws, info, role, toast, onChanged, onSecurityChanged, onProfileChanged }: Props) {
   const tabs = TABS.filter((t) => !t.owner || role === "owner");
-  const [tab, setTab] = useState<Tab>("account");
-  const refs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const two = twoPane(useWindowClass());
+  const { sub, open, close } = useSubRoute("settings");
+  const picked = tabs.find((t) => t.k === sub)?.k ?? null;
+  // Two panes always show a section, starting with the first, as iPad and Mac settings do; one pane starts on the list.
+  const tab: Tab | null = picked ?? (two ? tabs[0]!.k : null);
   const sec = useLoad(() => api.get<SecurityStatus>("/security/"), []);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
+  const links = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const lastOpened = useRef<Tab | null>(null);
+  const [moved, setMoved] = useState(0);
 
   useEffect(() => {
     document.title = "Settings · Cee Ledger";
   }, []);
 
-  function onKey(e: KeyboardEvent) {
-    const i = tabs.findIndex((t) => t.k === tab);
-    const next = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
-    if (next < 0) return;
-    e.preventDefault();
-    const k = tabs[next]!.k;
-    setTab(k);
-    refs.current[k]?.focus();
-  }
+  // One pane: opening a section moves focus to its heading; going back returns focus to the section's row in the list.
+  useEffect(() => {
+    if (moved === 0 || two) return;
+    if (tab) detailHeading.current?.focus();
+    else if (lastOpened.current) links.current[lastOpened.current]?.focus();
+  }, [tab, two, moved]);
 
-  return (
-    <div className="stack">
-      <div className="tabs" role="tablist" aria-label="Settings sections" onKeyDown={onKey}>
+  const current = tabs.find((t) => t.k === tab);
+  const list = (
+    <nav className="list-pane" aria-label="Settings sections">
+      <ul className="plain cat-list">
         {tabs.map((t) => (
-          <button
-            key={t.k} ref={(el) => { refs.current[t.k] = el; }} role="tab" className="tab" id={"tab-" + t.k}
-            aria-selected={tab === t.k} aria-controls={"panel-" + t.k} tabIndex={tab === t.k ? 0 : -1} onClick={() => setTab(t.k)}
-          >
-            {t.l}
-          </button>
+          <li key={t.k}>
+            <a
+              ref={(el) => { links.current[t.k] = el; }}
+              href={`#settings/${t.k}`}
+              className="cat"
+              aria-current={two && tab === t.k ? "true" : undefined}
+              onClick={(e) => { e.preventDefault(); lastOpened.current = t.k; open(t.k, !two); setMoved((n) => n + 1); }}
+            >
+              <span className="cat-text"><b>{t.l}</b><small>{t.d}</small></span>
+              {!two && <span className="cat-go" aria-hidden="true">›</span>}
+            </a>
+          </li>
         ))}
-      </div>
-      <div role="tabpanel" id={"panel-" + tab} aria-labelledby={"tab-" + tab} tabIndex={0} className="panel">
+      </ul>
+    </nav>
+  );
+  const detail = current && (
+    <section className="detail-pane stack" aria-labelledby="settings-section-h">
+      {!two && (
+        <div className="detail-bar">
+          <button type="button" className="btn ghost back" onClick={() => { close(); setMoved((n) => n + 1); }}>
+            <Icon name="back" size={20} />All settings
+          </button>
+        </div>
+      )}
+      <h2 id="settings-section-h" ref={detailHeading} tabIndex={-1}>{current.l}</h2>
+      <div className="panel">
         {tab === "account" && (
           sec.error ? <LoadError what="Your security settings" error={sec.error} onRetry={sec.reload} />
           : !sec.data ? <Loading label="Loading your security settings" rows={4} />
           : <SecurityPanel status={sec.data} toast={toast} reload={() => { sec.reload(); onSecurityChanged(); }} />
         )}
-        {tab === "workspace" && <SettingsWorkspace ws={ws} info={info} toast={toast} onChanged={onChanged} />}
+        {tab === "workspace" && <SettingsWorkspace ws={ws} info={info} toast={toast} onChanged={onChanged} onProfileChanged={onProfileChanged} />}
         {tab === "accounts" && <SettingsAccounts ws={ws} role={role} toast={toast} onChanged={onChanged} />}
         {tab === "access" && role === "owner" && <SettingsAccess ws={ws} toast={toast} onChanged={onChanged} />}
         {tab === "data" && <SettingsData ws={ws} role={role} toast={toast} />}
         {tab === "display" && <Display />}
       </div>
-    </div>
+    </section>
   );
+
+  if (two) return <div className="list-detail">{list}{detail}</div>;
+  return tab ? <>{detail}</> : list;
 }

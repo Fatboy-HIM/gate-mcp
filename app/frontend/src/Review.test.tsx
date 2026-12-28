@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Review } from "./Review";
+import { resetWidth, setWidth } from "./test-width";
 import type { ReviewItem } from "./types";
 
 const item = (id: string, type: ReviewItem["type"], tx: number | null, stake: string | null, description: string, severity: ReviewItem["severity"] = "WARN"): ReviewItem => ({
@@ -23,7 +24,12 @@ function mockApi(batch: unknown = { categorised: 1 }) {
   return calls;
 }
 
+// The open item lives in the address (#review/<item>), so each test starts with none open.
+beforeEach(() => history.replaceState(null, "", "#review"));
 afterEach(() => vi.unstubAllGlobals());
+
+/** Two panes (the default when the window size cannot be read): open an item by choosing it in the queue. */
+const openSale = () => userEvent.click(screen.getByText("P2P sale BY-3310", { selector: ".what" }));
 
 describe("Review", () => {
   it("shows the total, plain dates and the reason a sale is flagged", async () => {
@@ -31,6 +37,7 @@ describe("Review", () => {
     render(<Review ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
     expect(await screen.findByText("₦621,000")).toBeInTheDocument();
     expect(screen.getAllByText("8 Nov 2026").length).toBeGreaterThan(0);
+    await openSale();
     expect(screen.getByText(/has no bank payment linked to it/)).toBeInTheDocument();
     expect(screen.getByText(/3 items open, 1 blocking the pack/)).toBeInTheDocument();
   });
@@ -51,6 +58,7 @@ describe("Review", () => {
     const toast = vi.fn();
     render(<Review ws={1} role="owner" toast={toast} onChanged={() => {}} />);
     await screen.findByText("₦621,000");
+    await openSale();
     await userEvent.click(screen.getByRole("button", { name: "Link exact match" }));
     await waitFor(() => expect(toast).toHaveBeenCalledWith("No exact match found. The sale stays in the queue for you to check."));
   });
@@ -59,6 +67,7 @@ describe("Review", () => {
     mockApi();
     render(<Review ws={1} role="accountant" toast={() => {}} onChanged={() => {}} />);
     await screen.findByText("₦621,000");
+    await openSale();
     expect(screen.queryByRole("button", { name: "Link exact match" })).toBeNull();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.getByText(/The account owner links and categorises items/)).toBeInTheDocument();
@@ -82,5 +91,42 @@ describe("Review", () => {
     expect(screen.getByText(/credited against your year's tax only when you hold its receipt/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /Gift needs its cost/ }));
     expect(screen.getByText(/A gift you received needs its cost in dollars: what the giver last paid/)).toBeInTheDocument();
+  });
+});
+
+describe("Review as list-detail", () => {
+  it("shows a placeholder in the detail pane until an item is chosen, when both panes fit", async () => {
+    mockApi();
+    render(<Review ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+    expect(await screen.findByRole("heading", { name: "No item open" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Open the first item that blocks the pack" }));
+    expect(screen.getByRole("heading", { level: 2, name: "P2P sale BY-3310" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /P2P sale BY-3310/, current: true })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Back to the queue" })).toBeNull();
+  });
+
+  it("on a phone shows the queue or one item, with a Back button that returns to the same place in the queue", async () => {
+    setWidth(390);
+    try {
+      mockApi();
+      render(<Review ws={1} role="owner" toast={() => {}} onChanged={() => {}} />);
+      await screen.findByText("₦621,000");
+      expect(screen.queryByRole("heading", { name: "No item open" })).toBeNull();
+      const itemButton = () => screen.getByText("POS purchase Lekki", { selector: ".what" }).closest("button")!;
+      const row = itemButton();
+      expect(row).not.toHaveAttribute("aria-current");
+      await userEvent.click(row);
+      const heading = screen.getByRole("heading", { level: 2, name: "POS purchase Lekki" });
+      expect(heading).toHaveFocus();
+      expect(screen.queryByRole("list", { name: "Items to review" })).toBeNull();
+      expect(screen.getByText("Item 2 of 3")).toBeInTheDocument();
+      expect(location.hash).toBe("#review/debit%3A3");
+      await userEvent.click(screen.getByRole("button", { name: "Back to the queue" }));
+      expect(await screen.findByRole("list", { name: "Items to review" })).toBeInTheDocument();
+      await waitFor(() => expect(itemButton()).toHaveFocus());
+      await waitFor(() => expect(location.hash).toBe("#review"));
+    } finally {
+      resetWidth();
+    }
   });
 });

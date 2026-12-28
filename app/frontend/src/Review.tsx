@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon, twoPane, useSubRoute, useWindowClass } from "./layout";
 import { api } from "./api";
 import type { BatchResult, ReviewItem, ReviewResponse } from "./types";
 import { naira } from "./money";
@@ -7,7 +8,7 @@ import { BatchBar } from "./BatchBar";
 import { CreditPicker } from "./CreditPicker";
 import { DebitSuggestions } from "./DebitSuggestions";
 import { RewardValue } from "./RewardValue";
-import { Chip, Empty, Loading, LoadError, formatDate, message, plural, prefersReducedMotion, useFlip, useLoad } from "./ui";
+import { Chip, Empty, Loading, LoadError, formatDate, message, plural, useFlip, useLoad } from "./ui";
 
 const WHY: Record<ReviewItem["type"], string> = {
   sale: "This sale has no bank payment linked to it. Without one, nothing shows where the naira went, and a tax reviewer will ask.",
@@ -40,24 +41,43 @@ export const nextStep = (i: ReviewItem) => (i.type === "detail" && i.title === "
 const headline = (i: ReviewItem) => (i.type === "sale" || i.type === "debit" ? i.description || i.title : i.title);
 const sev = (i: ReviewItem) => (i.severity === "BLOCK" ? "Blocks pack" : "Warning");
 
+/**
+ * The review queue as a Material 3 list-detail layout. Compact and medium windows show one pane: the queue, or the open
+ * item with a Back button. Expanded and larger windows show both: the queue on the leading side with the open item
+ * marked, and the item's detail beside it, or a placeholder until an item is chosen. The open item is kept in the
+ * address (#review/<item>), so the browser's Back button returns from the item to the queue on a phone.
+ */
 export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owner" | "accountant"; toast: (m: string) => void; onChanged: () => void }) {
   const { data, error, reload } = useLoad(() => api.get<ReviewResponse>(`/workspaces/${ws}/review/`), [ws]);
   const [filter, setFilter] = useState<"all" | "block" | "warn">("all");
   const [chk, setChk] = useState<Record<string, boolean>>({});
-  const [sel, setSel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  const two = twoPane(useWindowClass());
+  const { sub, open, close } = useSubRoute("review");
+  const [moved, setMoved] = useState(0);
+  const lastOpened = useRef<string | null>(null);
   const queueRef = useRef<HTMLUListElement>(null);
-  const detailRef = useRef<HTMLElement>(null);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
   const items = data?.items ?? [];
   const list = useMemo(() => items.filter((i) => filter === "all" || (filter === "block" ? i.severity === "BLOCK" : i.severity === "WARN")), [items, filter]);
   useFlip(queueRef, list.map((i) => i.id).join("|"));
   const batchable = list.filter((i) => BATCHABLE.has(i.type));
   const allSel = batchable.length > 0 && batchable.every((i) => chk[i.id]);
   const picked = list.filter((i) => chk[i.id] && BATCHABLE.has(i.type));
-  const cur = list.find((i) => i.id === sel) ?? list[0];
+  const cur = list.find((i) => i.id === sub) ?? null;
   const canAct = role === "owner";
   const blocking = items.filter((i) => i.severity === "BLOCK").length;
+
+  // One pane: opening an item moves focus to its heading, and Back returns focus to the item in the queue.
+  useEffect(() => {
+    if (moved === 0 || two) return;
+    if (cur) detailHeading.current?.focus();
+    else if (lastOpened.current) {
+      const id = lastOpened.current;
+      Array.from(queueRef.current?.querySelectorAll<HTMLButtonElement>("button[data-item]") ?? []).find((b) => b.dataset.item === id)?.focus();
+    }
+  }, [cur?.id, two, moved]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function run(action: "link_exact" | "categorise", ids: number[]) {
     setBusy(true);
@@ -84,15 +104,155 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
   }
 
   function choose(id: string) {
-    setSel(id);
-    // On a narrow screen the detail sits below the list, so bring it into view.
-    if (typeof window.matchMedia === "function" && window.matchMedia("(max-width: 820px)").matches) {
-      detailRef.current?.scrollIntoView?.({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
-    }
+    lastOpened.current = id;
+    open(id, !two);
+    setMoved((n) => n + 1);
+  }
+  function back() {
+    close();
+    setMoved((n) => n + 1);
   }
 
   if (error) return <LoadError what="The review queue" error={error} onRetry={reload} />;
   if (!data) return <Loading label="Loading the review queue" rows={4} />;
+
+  const at = cur ? list.indexOf(cur) : -1;
+  const detail = cur && (
+    <section className={"card raised detail" + (two ? "" : " single")} aria-labelledby="review-item-h">
+      {!two && (
+        <div className="detail-bar">
+          <button type="button" className="btn ghost back" onClick={back}><Icon name="back" size={20} />Back to the queue</button>
+          <span className="label num">Item {at + 1} of {list.length}</span>
+        </div>
+      )}
+      <div className="panel-body" key={cur.id}>
+        <div className="row" style={{ ["--gap" as string]: "8px" }}>
+          <Chip t="gold">{TYPE_LABEL[cur.type]}</Chip>
+          <Chip t={cur.severity === "BLOCK" ? "bad" : "warn"}>{cur.severity === "BLOCK" ? "Blocks the filing pack" : "Warning"}</Chip>
+        </div>
+        <h2 id="review-item-h" ref={detailHeading} tabIndex={-1}>{headline(cur)}</h2>
+        <dl className="dl">
+          {cur.stake && <div><dt>Transaction value</dt><dd className="num">{naira(cur.stake)}</dd></div>}
+          {cur.when && <div><dt>Date</dt><dd className="num">{formatDate(cur.when)}</dd></div>}
+          {cur.description && !["sale", "debit", "rate"].includes(cur.type) && <div><dt>Detail</dt><dd>{cur.description}</dd></div>}
+          <div><dt>Why it is flagged</dt><dd>{WHY[cur.type]}</dd></div>
+          <div><dt>What to do</dt><dd>{nextStep(cur)}</dd></div>
+        </dl>
+        {cur.tx != null && cur.type === "detail" && cur.action === "reward_value" && (
+          canAct ? <RewardValue key={cur.id} ws={ws} tx={cur.tx} onSaved={(text) => { toast(text); reload(); onChanged(); }} />
+            : <p className="label" style={{ marginTop: 16 }}>The account owner adds the value. You can review it here.</p>
+        )}
+        {cur.type === "wht" && (
+          <div className="row" style={{ marginTop: 16 }}>
+            <a className="btn gold" href="#yearend">{canAct ? "Add the receipt on Year end" : "Open Year end"}</a>
+          </div>
+        )}
+        {cur.tx != null && (cur.type === "sale" || cur.type === "debit") && (
+          canAct ? (
+            <div className="row" style={{ marginTop: 16 }}>
+              <button className="btn gold" disabled={busy} onClick={() => run(cur.type === "sale" ? "link_exact" : "categorise", [cur.tx as number])}>
+                {cur.type === "sale" ? "Link exact match" : "Mark as business expense"}
+              </button>
+              {cur.type === "sale" && <button className="btn" disabled={busy} onClick={() => setPicking(true)}>Choose a bank credit</button>}
+            </div>
+          ) : <p className="label" style={{ marginTop: 16 }}>The account owner links and categorises items. You can review them here.</p>
+        )}
+      </div>
+    </section>
+  );
+  const firstBlock = list.find((i) => i.severity === "BLOCK") ?? list[0];
+  const placeholder = (
+    <section className="card detail placeholder" aria-labelledby="review-none-h">
+      <h2 id="review-none-h" className="h-small">No item open</h2>
+      <p className="label">Choose an item in the queue to see why it is flagged and what to do about it.</p>
+      {firstBlock && (
+        <div className="row" style={{ marginTop: 12 }}>
+          <button type="button" className="btn" onClick={() => choose(firstBlock.id)}>
+            {firstBlock.severity === "BLOCK" ? "Open the first item that blocks the pack" : "Open the first item"}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+
+  const queue = (
+    <div className="stack tight list-pane">
+      <div className="seg fill" role="group" aria-label="Filter the queue">
+        {([["all", "All", items.length], ["block", "Blocks pack", blocking], ["warn", "Warnings", items.length - blocking]] as const).map(([k, l, n]) => (
+          <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l} <span className="num">{n}</span></button>
+        ))}
+      </div>
+      {list.length === 0 ? (
+        <Empty title="No items in this filter" action={<button className="btn" onClick={() => setFilter("all")}>Show all items</button>}>
+          Nothing here is marked {filter === "block" ? "Blocks pack" : "Warning"} right now.
+        </Empty>
+      ) : (
+        <ul className="queue" ref={queueRef} style={{ position: "relative" }} aria-label="Items to review">
+          {canAct && batchable.length > 0 && (
+            <li className="selrow">
+              <label>
+                <input type="checkbox" checked={allSel} onChange={() => setChk(allSel ? {} : Object.fromEntries(batchable.map((i) => [i.id, true])))} />
+                Select all {batchable.length} that can be handled together
+              </label>
+            </li>
+          )}
+          {list.map((i) => {
+            const on = two && cur?.id === i.id;
+            return (
+              <li key={i.id} className={"qrow" + (on ? " current" : "")} data-flip={i.id}>
+                {canAct && BATCHABLE.has(i.type) ? (
+                  <label className="pick">
+                    <input type="checkbox" checked={!!chk[i.id]} onChange={() => setChk((c) => ({ ...c, [i.id]: !c[i.id] }))} aria-label={`Select ${TYPE_LABEL[i.type].toLowerCase()}: ${headline(i)}`} />
+                  </label>
+                ) : <span className="pick" />}
+                <div className="qitem">
+                  <button className="item" data-item={i.id} aria-current={on ? "true" : undefined} onClick={() => choose(i.id)}>
+                    <span className="line">
+                      {i.stake ? <b className="num">{naira(i.stake, 0)}</b> : <b>{TYPE_LABEL[i.type] ?? "To check"}</b>}
+                      <Chip t={i.severity === "BLOCK" ? "bad" : "warn"}>{sev(i)}</Chip>
+                    </span>
+                    <span className="what">{headline(i)}</span>
+                    <span className="meta line"><span>{TYPE_LABEL[i.type]}</span><span className="when num">{formatDate(i.when)}</span></span>
+                  </button>
+                  {canAct && (i.type === "sale" || i.type === "debit") && i.tx != null && (
+                    <span className="row-actions">
+                      <button
+                        className="btn sm"
+                        disabled={busy}
+                        aria-label={`${i.type === "sale" ? "Link exact match" : "Mark as business expense"}: ${headline(i)}`}
+                        onClick={() => run(i.type === "sale" ? "link_exact" : "categorise", [i.tx as number])}
+                      >
+                        {i.type === "sale" ? "Link exact match" : "Mark as business expense"}
+                      </button>
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+
+  const extras = (
+    <>
+      {cur && cur.type === "sale" && cur.tx != null && (
+        <CreditPicker
+          open={picking} onClose={() => setPicking(false)} ws={ws}
+          sale={{ tx: cur.tx, amount: cur.stake, when: cur.when, label: headline(cur) }}
+          onLinked={(text) => { toast(text); reload(); onChanged(); }}
+        />
+      )}
+      {canAct && picked.length > 0 && (
+        <BatchBar picked={picked} busy={busy} onLinkExact={(ids) => run("link_exact", ids)} onCategorise={(ids) => run("categorise", ids)} onClear={() => setChk({})} />
+      )}
+    </>
+  );
+
+  // One pane with an item open: only the item, as Material 3 shows the detail alone on compact and medium windows.
+  if (!two && cur) return <>{detail}{extras}</>;
+
   return (
     <>
       <p className="lede">
@@ -113,111 +273,10 @@ export function Review({ ws, role, toast, onChanged }: { ws: number; role: "owne
         <Empty title="Nothing to review" action={<a className="btn gold" href="#signoff">Go to sign-off</a>}>
           Every flagged item is resolved. The next step is to prepare the filing pack.
         </Empty>
-      ) : (
-        <div className="rec">
-          <div className="stack tight">
-            <div className="seg fill" role="group" aria-label="Filter the queue">
-              {([["all", "All", items.length], ["block", "Blocks pack", blocking], ["warn", "Warnings", items.length - blocking]] as const).map(([k, l, n]) => (
-                <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l} <span className="num">{n}</span></button>
-              ))}
-            </div>
-            {list.length === 0 ? (
-              <Empty title="No items in this filter" action={<button className="btn" onClick={() => setFilter("all")}>Show all items</button>}>
-                Nothing here is marked {filter === "block" ? "Blocks pack" : "Warning"} right now.
-              </Empty>
-            ) : (
-              <ul className="queue" ref={queueRef} style={{ position: "relative" }} aria-label="Items to review">
-                {canAct && batchable.length > 0 && (
-                  <li className="selrow">
-                    <label>
-                      <input type="checkbox" checked={allSel} onChange={() => setChk(allSel ? {} : Object.fromEntries(batchable.map((i) => [i.id, true])))} />
-                      Select all {batchable.length} that can be handled together
-                    </label>
-                  </li>
-                )}
-                {list.map((i) => (
-                  <li key={i.id} className={"qrow" + (cur?.id === i.id ? " current" : "")} data-flip={i.id}>
-                    {canAct && BATCHABLE.has(i.type) ? (
-                      <label className="pick">
-                        <input type="checkbox" checked={!!chk[i.id]} onChange={() => setChk((c) => ({ ...c, [i.id]: !c[i.id] }))} aria-label={`Select ${TYPE_LABEL[i.type].toLowerCase()}: ${headline(i)}`} />
-                      </label>
-                    ) : <span className="pick" />}
-                    <div className="qitem">
-                      <button className="item" aria-current={cur?.id === i.id ? "true" : undefined} onClick={() => choose(i.id)}>
-                        <span className="line">
-                          {i.stake ? <b className="num">{naira(i.stake, 0)}</b> : <b>{TYPE_LABEL[i.type] ?? "To check"}</b>}
-                          <Chip t={i.severity === "BLOCK" ? "bad" : "warn"}>{sev(i)}</Chip>
-                        </span>
-                        <span className="what">{headline(i)}</span>
-                        <span className="meta line"><span>{TYPE_LABEL[i.type]}</span><span className="when num">{formatDate(i.when)}</span></span>
-                      </button>
-                      {canAct && (i.type === "sale" || i.type === "debit") && i.tx != null && (
-                        <span className="row-actions">
-                          <button
-                            className="btn sm"
-                            disabled={busy}
-                            aria-label={`${i.type === "sale" ? "Link exact match" : "Mark as business expense"}: ${headline(i)}`}
-                            onClick={() => run(i.type === "sale" ? "link_exact" : "categorise", [i.tx as number])}
-                          >
-                            {i.type === "sale" ? "Link exact match" : "Mark as business expense"}
-                          </button>
-                        </span>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          {cur && (
-            <section className="card raised detail" ref={detailRef} aria-label="Selected item">
-              <div className="panel-body" key={cur.id}>
-                <div className="row" style={{ ["--gap" as string]: "8px" }}>
-                  <Chip t="gold">{TYPE_LABEL[cur.type]}</Chip>
-                  <Chip t={cur.severity === "BLOCK" ? "bad" : "warn"}>{cur.severity === "BLOCK" ? "Blocks the filing pack" : "Warning"}</Chip>
-                </div>
-                <h2>{headline(cur)}</h2>
-                <dl className="dl">
-                  {cur.stake && <div><dt>Transaction value</dt><dd className="num">{naira(cur.stake)}</dd></div>}
-                  {cur.when && <div><dt>Date</dt><dd className="num">{formatDate(cur.when)}</dd></div>}
-                  {cur.description && !["sale", "debit", "rate"].includes(cur.type) && <div><dt>Detail</dt><dd>{cur.description}</dd></div>}
-                  <div><dt>Why it is flagged</dt><dd>{WHY[cur.type]}</dd></div>
-                  <div><dt>What to do</dt><dd>{nextStep(cur)}</dd></div>
-                </dl>
-                {cur.tx != null && cur.type === "detail" && cur.action === "reward_value" && (
-                  canAct ? <RewardValue key={cur.id} ws={ws} tx={cur.tx} onSaved={(text) => { toast(text); reload(); onChanged(); }} />
-                    : <p className="label" style={{ marginTop: 16 }}>The account owner adds the value. You can review it here.</p>
-                )}
-                {cur.type === "wht" && (
-                  <div className="row" style={{ marginTop: 16 }}>
-                    <a className="btn gold" href="#yearend">{canAct ? "Add the receipt on Year end" : "Open Year end"}</a>
-                  </div>
-                )}
-                {cur.tx != null && (cur.type === "sale" || cur.type === "debit") && (
-                  canAct ? (
-                    <div className="row" style={{ marginTop: 16 }}>
-                      <button className="btn gold" disabled={busy} onClick={() => run(cur.type === "sale" ? "link_exact" : "categorise", [cur.tx as number])}>
-                        {cur.type === "sale" ? "Link exact match" : "Mark as business expense"}
-                      </button>
-                      {cur.type === "sale" && <button className="btn" disabled={busy} onClick={() => setPicking(true)}>Choose a bank credit</button>}
-                    </div>
-                  ) : <p className="label" style={{ marginTop: 16 }}>The account owner links and categorises items. You can review them here.</p>
-                )}
-              </div>
-            </section>
-          )}
-        </div>
-      )}
-      {cur && cur.type === "sale" && cur.tx != null && (
-        <CreditPicker
-          open={picking} onClose={() => setPicking(false)} ws={ws}
-          sale={{ tx: cur.tx, amount: cur.stake, when: cur.when, label: headline(cur) }}
-          onLinked={(text) => { toast(text); reload(); onChanged(); }}
-        />
-      )}
-      {canAct && picked.length > 0 && (
-        <BatchBar picked={picked} busy={busy} onLinkExact={(ids) => run("link_exact", ids)} onCategorise={(ids) => run("categorise", ids)} onClear={() => setChk({})} />
-      )}
+      ) : two ? (
+        <div className="rec">{queue}{detail || placeholder}</div>
+      ) : queue}
+      {extras}
     </>
   );
 }

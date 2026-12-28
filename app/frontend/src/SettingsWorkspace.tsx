@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { api } from "./api";
 import { naira } from "./money";
-import type { EinvoicingTiming, RatesSummary, ReferenceLists, TaxOffice, TurnoverBand, WorkspaceInfo } from "./types";
+import type { EinvoicingTiming, Profile, RatesSummary, ReferenceLists, TaxOffice, TurnoverBand, WorkspaceInfo } from "./types";
 import { Callout, Card, Chip, Field, formatDate, LoadError, message, rulesLabel, Switch, useLoad } from "./ui";
+import { profileLabel, ProfilePicker } from "./profile";
 
 interface Props {
   ws: number;
   info: WorkspaceInfo;
   toast: (m: string) => void;
   onChanged: () => void;
+  onProfileChanged?: (p: Profile) => void;
 }
 
 const MONEY = /^\d{1,18}(\.\d{1,2})?$/;
@@ -33,11 +35,20 @@ function Rates() {
   );
 }
 
+/** Only an address that starts with https:// becomes a link; anything else from the server is shown as plain text. */
+export const safeLink = (url: string) => /^https:\/\/[^\s]+$/i.test(url.trim());
+
 /** The tax office for the chosen state, with the warning to check it where Cee Ledger has not confirmed it. */
 export function OfficeLine({ office }: { office: TaxOffice }) {
+  const site = office.website.trim();
   return (
     <div className="stack tight" role="status">
-      <p>Your return goes to <b>{office.office}</b>.{office.website && <> Website: <a href={office.website} target="_blank" rel="noopener noreferrer">{office.website.replace(/^https:\/\//, "")}</a>.</>}</p>
+      <p>
+        Your return goes to <b>{office.office}</b>.
+        {site && (safeLink(site)
+          ? <> Website: <a href={site} target="_blank" rel="noopener noreferrer">{site.replace(/^https:\/\//i, "")}</a>.</>
+          : <> Website: {site}.</>)}
+      </p>
       {!office.confirmed && <p className="label">Check this office's name and portal with the state before you file.</p>}
     </div>
   );
@@ -63,6 +74,7 @@ function Summary({ info }: { info: WorkspaceInfo }) {
       <h3>How this workspace is set up</h3>
       <dl className="dl">
         <div><dt>Name</dt><dd>{info.name}</dd></div>
+        <div><dt>Books are for</dt><dd>{profileLabel(info.profile) || "Not chosen"}</dd></div>
         <div><dt>Taxpayer</dt><dd>{info.taxpayer_type === "company" ? "Company" : "Individual"}</dd></div>
         <div><dt>Cost method</dt><dd>{info.method === "FIFO" ? "First in, first out" : "Weighted average cost"}{info.method_locked ? " (locked)" : ""}</dd></div>
         <div><dt>Fees reduce the gain</dt><dd>{info.deduct_fees ? "Yes" : "No"}</dd></div>
@@ -77,7 +89,7 @@ function Summary({ info }: { info: WorkspaceInfo }) {
   );
 }
 
-export function SettingsWorkspace({ ws, info, toast, onChanged }: Props) {
+export function SettingsWorkspace({ ws, info, toast, onChanged, onProfileChanged }: Props) {
   const owner = info.role === "owner";
   const [name, setName] = useState(info.name);
   const [taxId, setTaxId] = useState(info.tax_id);
@@ -119,6 +131,14 @@ export function SettingsWorkspace({ ws, info, toast, onChanged }: Props) {
 
   return (
     <div className="stack">
+      {owner && (
+        <Card>
+          <ProfilePicker
+            ws={ws} value={info.profile ?? ""} legend="Who these books are for" quiet
+            onSaved={(p) => { toast("Saved. The Overview now suggests next steps for these books."); if (onProfileChanged) onProfileChanged(p); else onChanged(); }}
+          />
+        </Card>
+      )}
       {owner ? (
         <form className="stack" onSubmit={save}>
           <Card>

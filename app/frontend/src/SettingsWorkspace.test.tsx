@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SettingsWorkspace } from "./SettingsWorkspace";
+import { OfficeLine, safeLink, SettingsWorkspace } from "./SettingsWorkspace";
 import type { WorkspaceInfo } from "./types";
 
 const info: WorkspaceInfo = {
@@ -65,5 +65,38 @@ describe("SettingsWorkspace: where you file", () => {
     await userEvent.selectOptions(screen.getByLabelText("State where you lived on 1 January"), "LA");
     await userEvent.click(screen.getByRole("button", { name: "Save settings" }));
     expect(patches[0]).toMatchObject({ residence_state: "LA", turnover_band: "large" });
+  });
+});
+
+describe("SettingsWorkspace: links from server data", () => {
+  it("links a tax office website only when it starts with https://, and shows anything else as plain text", () => {
+    const office = (website: string) => ({ code: "XX", state: "Test", office: "Test State Internal Revenue Service", website, confirmed: true });
+    const { rerender } = render(<OfficeLine office={office("https://irs.test.gov.ng")} />);
+    expect(screen.getByRole("link", { name: "irs.test.gov.ng" })).toHaveAttribute("href", "https://irs.test.gov.ng");
+    for (const bad of ["javascript:alert(1)", "http://irs.test.gov.ng", "//irs.test.gov.ng", "data:text/html,hi", " https://a b"]) {
+      rerender(<OfficeLine office={office(bad)} />);
+      expect(screen.queryByRole("link")).toBeNull();
+      expect(screen.getByText(new RegExp(`Website: ${bad.trim().replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}`))).toBeInTheDocument();
+    }
+    expect(safeLink("HTTPS://lirs.net")).toBe(true);
+  });
+
+  it("lets the owner choose who the books are for, saving only that", async () => {
+    const patches = mock();
+    const toast = vi.fn();
+    render(<SettingsWorkspace ws={1} info={{ ...info, profile: "personal" }} toast={toast} onChanged={() => {}} />);
+    expect(screen.getByRole("radio", { name: /Salary and personal investments/ })).toBeChecked();
+    await userEvent.click(screen.getByRole("radio", { name: /Small business/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByRole("radio", { name: /Small business/ });
+    expect(patches).toContainEqual({ profile: "business" });
+    expect(toast).toHaveBeenCalledWith("Saved. The Overview now suggests next steps for these books.");
+  });
+
+  it("shows an accountant who the books are for, without the picker", () => {
+    mock();
+    render(<SettingsWorkspace ws={1} info={{ ...info, role: "accountant", profile: "multicurrency" }} toast={() => {}} onChanged={() => {}} />);
+    expect(screen.getByText("Business paid in several currencies")).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).toBeNull();
   });
 });

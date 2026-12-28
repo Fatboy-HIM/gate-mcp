@@ -4,6 +4,7 @@ import { naira, trimUnits } from "./money";
 import { OfficeLine } from "./SettingsWorkspace";
 import type { ChecklistItem, DisposalRow, FilingChecklist, Role, WhtResponse } from "./types";
 import { Callout, Card, Chip, Dialog, Empty, Field, formatDate, LoadError, Loading, message, plural, useLoad } from "./ui";
+import { WithPane } from "./layout";
 
 /** Returns for a year are due by 31 March of the next year, so until 1 April the year still being filed is last year. */
 export function defaultYear(today: Date = new Date()): number {
@@ -216,8 +217,17 @@ export function YearEnd({ ws, role, toast, onChanged }: { ws: number; role: Role
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 6 }, (_, i) => thisYear - i);
   const owner = role === "owner";
+  const pane = data ? (
+    <section className="card stack tight" aria-labelledby="office-h">
+      <h2 id="office-h" className="h-small">Tax office</h2>
+      {data.tax_office ? <OfficeLine office={data.tax_office} /> : (
+        <p>No state is set yet. <a href="#settings/workspace">Choose the state where you lived on 1 January in Settings</a>, under Workspace and rules.</p>
+      )}
+      <p className="label">{data.residence_rule}</p>
+    </section>
+  ) : null;
   return (
-    <>
+    <WithPane label="Where you file" pane={pane}>
       <p className="lede">
         Everything to finish before the return for a year is filed. Cee Ledger does not file the return: you or a tax agent accredited by the tax authority files it.
       </p>
@@ -232,7 +242,7 @@ export function YearEnd({ ws, role, toast, onChanged }: { ws: number; role: Role
       </div>
       {error ? <LoadError what="The filing checklist" error={error} onRetry={reload} /> : !data ? <Loading label="Loading the filing checklist" rows={5} /> : (
         <>
-          <section className="grid2" aria-label={`Filing ${data.year}`}>
+          <section aria-label={`Filing ${data.year}`}>
             <Card className={"stack tight" + (data.late ? " raised" : "")}>
               <span className="label">Return for {data.year} due by</span>
               <div className="deadline">
@@ -241,13 +251,6 @@ export function YearEnd({ ws, role, toast, onChanged }: { ws: number; role: Role
               </div>
               <p className="label">{data.deadline_note}</p>
               <p className="label">Filing late costs {data.late_penalty.charAt(0).toLowerCase() + data.late_penalty.slice(1)}</p>
-            </Card>
-            <Card className="stack tight">
-              <span className="label">Tax office</span>
-              {data.tax_office ? <OfficeLine office={data.tax_office} /> : (
-                <p>No state is set yet. <a href="#settings">Choose the state where you lived on 1 January in Settings</a>, under Workspace and rules.</p>
-              )}
-              <p className="label">{data.residence_rule}</p>
             </Card>
           </section>
           <section className="stack tight" aria-labelledby="checklist-h">
@@ -275,6 +278,6 @@ export function YearEnd({ ws, role, toast, onChanged }: { ws: number; role: Role
         <h2 id="wht-h">Withholding receipts</h2>
         <Receipts ws={ws} year={year} owner={owner} toast={toast} onChanged={() => { setVersion((v) => v + 1); onChanged(); }} />
       </section>
-    </>
+    </WithPane>
   );
 }
