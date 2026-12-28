@@ -1,7 +1,8 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { bookSteps, Overview } from "./Overview";
+import { bookSteps, Home } from "./Home";
+import { summary } from "./test-fixtures";
 import { quickLinks, TWO_RATES_NOTE } from "./profile";
 import type { WorkspaceInfo } from "./types";
 
@@ -16,6 +17,7 @@ function mock() {
   vi.stubGlobal("fetch", vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method === "PATCH") { patches.push({ url, body: JSON.parse(String(init.body)) }); return new Response("{}", { status: 200 }); }
     if (url.includes("/filing-checklist/")) return new Response(JSON.stringify({ year: 2026, deadline: "2027-03-31", days_left: 93, late: false, deadline_note: "", items: [] }), { status: 200 });
+    if (url.includes("/summary/")) return new Response(JSON.stringify(summary()), { status: 200 });
     return new Response("[]", { status: 200 });
   }));
   return patches;
@@ -28,7 +30,7 @@ describe("Who are these books for", () => {
   it("asks a new owner once, saves only the profile, and can be skipped", async () => {
     const patches = mock();
     const changed = vi.fn();
-    const { unmount } = render(<Overview ws={1} role="owner" info={info()} count={0} blockers={0} onProfileChanged={changed} />);
+    const { unmount } = render(<Home ws={1} role="owner" info={info()} count={0} blockers={0} onProfileChanged={changed} />);
     expect(await screen.findByRole("group", { name: "Who are these books for?" })).toBeInTheDocument();
     const save = screen.getByRole("button", { name: "Save" });
     expect(save).toBeDisabled();
@@ -38,7 +40,7 @@ describe("Who are these books for", () => {
     expect(patches).toEqual([{ url: "/api/workspaces/1/", body: { profile: "freelancer" } }]);
     unmount();
 
-    render(<Overview ws={1} role="owner" info={info()} count={0} blockers={0} />);
+    render(<Home ws={1} role="owner" info={info()} count={0} blockers={0} />);
     await userEvent.click(await screen.findByRole("button", { name: "Skip for now" }));
     expect(screen.queryByRole("group", { name: "Who are these books for?" })).toBeNull();
     expect(localStorage.getItem("cee-ledger-profile-skip-1")).toBe("1");
@@ -46,21 +48,22 @@ describe("Who are these books for", () => {
 
   it("is not asked of an accountant, or once a profile is chosen", async () => {
     mock();
-    const { unmount } = render(<Overview ws={1} role="accountant" info={info()} count={0} blockers={0} />);
-    await screen.findByRole("heading", { name: "Bring in your bank statements" });
+    const { unmount } = render(<Home ws={1} role="accountant" info={info()} count={0} blockers={0} />);
+    await screen.findByRole("heading", { name: "From statements to a signed-off pack" });
     expect(screen.queryByRole("group", { name: "Who are these books for?" })).toBeNull();
     unmount();
-    render(<Overview ws={1} role="owner" info={info("trader")} count={0} blockers={0} />);
-    await screen.findByRole("heading", { name: "Bring in your bank statements" });
+    render(<Home ws={1} role="owner" info={info("trader")} count={0} blockers={0} />);
+    await screen.findByRole("heading", { name: "From statements to a signed-off pack" });
     expect(screen.queryByRole("group", { name: "Who are these books for?" })).toBeNull();
   });
 
-  it("shows the return date from the server in the supporting pane", async () => {
+  it("lists the return date from the server and the open items under What needs you", async () => {
     mock();
-    render(<Overview ws={1} role="owner" info={info("business")} count={2} blockers={1} />);
-    const pane = await screen.findByRole("complementary", { name: "Deadlines and open items" });
-    expect(await screen.findByText("31 Mar 2027")).toBeInTheDocument();
-    expect(pane).toHaveTextContent("2 items open, 1 blocking the pack.");
+    render(<Home ws={1} role="owner" info={info("business")} count={2} blockers={1} />);
+    const needs = await screen.findByRole("region", { name: "What needs you" });
+    expect(await screen.findByRole("link", { name: /Return for 2026 due 31 Mar 2027/ })).toHaveAttribute("href", "#yearend");
+    expect(needs).toHaveTextContent("2 items to review");
+    expect(needs).toHaveTextContent("1 blocking the filing pack");
   });
 
   it("words the first step and the review step for who the books are for, and changes nothing else", () => {

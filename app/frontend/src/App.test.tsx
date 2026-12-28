@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 import { resetWidth, setWidth } from "./test-width";
+import { summary } from "./test-fixtures";
 
 function serve(role: "owner" | "accountant", setup: string[] = []) {
   vi.stubGlobal("fetch", vi.fn((url: string) => {
@@ -12,6 +13,7 @@ function serve(role: "owner" | "accountant", setup: string[] = []) {
     if (path === "/workspaces/1/") return json({ id: 1, name: "Ada Ventures", role, method: "FIFO", method_locked: false, deduct_fees: false, carry_back_days: 0, first_dollar_year: 2026, other_income_ngn: "0.00", rules_reviewed: false, rulepack: "rules-1", signoff: { prepared_by: null, prepared_at: null, fingerprint: "", approved_by: null, approved_at: null, locked: false }, tax_id: "", taxpayer_type: "individual" });
     if (path === "/workspaces/1/review/") return json({ items: [], total_stake_ngn: "0.00" });
     if (path === "/workspaces/1/accounts/" || path === "/workspaces/1/balance-proof/") return json([]);
+    if (path === "/workspaces/1/summary/") return json(summary());
     if (path === "/security/") return json({ email: "", email_verified: false, phone: "", phone_verified: false, mfa: false, recovery_left: 0, required: { email: true, mfa: false, phone: false }, missing: setup, events: [] });
     return json({});
   }));
@@ -34,21 +36,22 @@ describe("App shell", () => {
     expect(await screen.findByRole("link", { name: "Accountant desk" })).toBeInTheDocument();
   });
 
-  it("sends an owner who types the desk address back to the overview", async () => {
+  it("sends an owner who types the desk address back to Home", async () => {
     location.hash = "#desk";
     serve("owner");
     render(<App />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
   });
 
-  it("opens on the overview, with the steps in the order the work is done", async () => {
+  it("opens on Home, with the steps in the order the work is done", async () => {
     serve("owner");
     render(<App />);
-    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
     const links = (await screen.findAllByRole("link")).map((a) => a.textContent);
-    const order = ["Overview", "Import a statement", "Add a transaction", "Review queue", "Balance proof", "Sign-off"].map((l) => links.findIndex((t) => t === l));
+    const order = ["Home", "Transactions", "Import a statement", "Add a transaction", "Review queue", "Balance proof", "Sign-off"].map((l) => links.findIndex((t) => t === l));
     expect(order.every((i, n) => i >= 0 && (n === 0 || i > order[n - 1]!))).toBe(true);
-    expect(await screen.findByRole("heading", { level: 2, name: "Bring in your bank statements" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "From statements to a signed-off pack" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Steps to a filing pack" })).toHaveTextContent("No bank account yet");
     expect(screen.getByRole("link", { name: "Add a bank account" })).toHaveAttribute("href", "#settings/accounts");
   });
 
@@ -89,27 +92,34 @@ describe("App shell", () => {
     setWidth(390);
     serve("owner");
     render(<App />);
-    await screen.findByRole("heading", { level: 1, name: "Overview" });
+    await screen.findByRole("heading", { level: 1, name: "Home" });
     const bar = screen.getByRole("navigation", { name: "Main" });
     expect(bar).toHaveClass("navbar");
-    expect(within(bar).getAllByRole("link").map((a) => a.textContent)).toEqual(["Overview", "Review", "Books", "Reports", "More"]);
-    expect(within(bar).getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
+    expect(within(bar).getAllByRole("link").map((a) => a.textContent)).toEqual(["Home", "Review", "Books", "Reports", "More"]);
+    expect(within(bar).getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     expect(within(bar).getByRole("link", { name: "Books" })).toHaveAttribute("href", "#import");
     location.hash = "#import";
     expect(await screen.findByRole("heading", { level: 1, name: "Import a statement" })).toBeInTheDocument();
     const pages = screen.getByRole("navigation", { name: "Books pages" });
-    expect(within(pages).getAllByRole("link").map((a) => a.textContent)).toEqual(["Import", "Add", "Balance proof", "Sign-off", "Year end"]);
+    expect(within(pages).getAllByRole("link").map((a) => a.textContent)).toEqual(["Transactions", "Import", "Add", "Balance proof", "Sign-off", "Year end"]);
     expect(within(bar).getByRole("link", { name: "Books" })).toHaveAttribute("aria-current", "page");
     // Sign-out and the privacy notice stay in reach, in the account menu of the top app bar.
     await userEvent.click(screen.getByRole("button", { name: "Your account, ada" }));
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    // The theme can be switched from the account menu, and the choice goes on <html>.
+    const theme = screen.getByRole("group", { name: "Theme" });
+    await userEvent.click(within(theme).getByRole("button", { name: /Dark/ }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    expect(within(theme).getByRole("button", { name: /Dark/ })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(within(theme).getByRole("button", { name: /Light/ }));
+    expect(document.documentElement.dataset.theme).toBe("light");
   });
 
   it("uses an 80 px navigation rail with the same destinations on a medium window", async () => {
     setWidth(700);
     serve("accountant");
     render(<App />);
-    await screen.findByRole("heading", { level: 1, name: "Overview" });
+    await screen.findByRole("heading", { level: 1, name: "Home" });
     const rail = screen.getByRole("navigation", { name: "Main" });
     expect(rail).toHaveClass("navrail");
     expect(within(rail).getByRole("link", { name: "More" })).toHaveAttribute("href", "#desk");
@@ -130,6 +140,7 @@ describe("App shell", () => {
       if (path === "/workspaces/2/") return json(ws(2, "Bisi Okafor", "accountant"));
       if (path.endsWith("/review/")) return json({ items: [], total_stake_ngn: "0.00" });
       if (path.endsWith("/accounts/") || path.endsWith("/balance-proof/")) return json([]);
+      if (path.endsWith("/summary/")) return json(summary());
       return json({});
     }));
     render(<App />);

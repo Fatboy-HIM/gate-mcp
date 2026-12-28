@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookSteps } from "./Overview";
+import { bookSteps } from "./Home";
 import type { AccountRow, ProofRow, WorkspaceInfo } from "./types";
 
 const info = (signoff: Partial<WorkspaceInfo["signoff"]> = {}): WorkspaceInfo => ({

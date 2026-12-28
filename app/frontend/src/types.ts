@@ -192,3 +192,42 @@ export interface RatesResponse {
 }
 
 export type TxKind = "buy" | "sale" | "p2p_sale" | "swap" | "reward" | "gift_in" | "gift_out" | "bank_in" | "bank_out" | "own_transfer";
+
+/** GET /workspaces/<id>/summary/?year=YYYY: the Home screen's figures. Money is a decimal string, as everywhere. */
+export interface SummaryMonth { month: string; money_in: string; money_out: string; net: string }
+export interface SummaryAccount {
+  id: number; name: string; kind: "bank" | "exchange" | "wallet"; platform: string;
+  /** Null for an exchange or wallet, whose balance is in coins rather than naira. */
+  balance_ngn: string | null; as_of: string | null;
+  state: "agrees" | "explained" | "differs" | "no_statement" | null;
+}
+export interface SummaryProof {
+  credits_ngn: string; explained_ngn: string; unexplained_ngn: string; credits: number; explained: number; unexplained: number;
+  /** Share of money in that is explained, as a decimal string ("95.8"), or null when nothing came in. */
+  percent: string | null;
+  by: { linked_to_sale: string; categorised: string; noted_in_review: string };
+  rule: string;
+}
+export interface SummaryTax {
+  status: "draft" | "company" | "blocked" | "none";
+  estimate_ngn?: string | null; extra_from_gains_ngn?: string; other_income_ngn?: string;
+}
+export interface Summary {
+  year: number; years: number[];
+  totals: { money_in: string; money_out: string; net: string; rows: number };
+  months: SummaryMonth[];
+  proof: SummaryProof;
+  accounts: SummaryAccount[];
+  holdings: { asset: string; units: string; cost_usd: string }[] | null;
+  holdings_note: string;
+  tax: SummaryTax;
+}
+
+/** GET /workspaces/<id>/transactions/: one row of the books. */
+export interface TransactionRow {
+  id: number; account: number; occurred_on: string; kind: TxKind; description: string; reference: string;
+  asset: string; units: string | null; fiat_amount: string | null; usd_amount: string | null; fee_usd: string | null;
+  counter_asset: string; counter_units: string | null; category: number | null; label: string; source: string; source_ref: string;
+  own_rate: string | null; off_platform: boolean; no_market_value: boolean; nft_role: "" | "creator" | "investor";
+  connected_person: boolean; market_usd: string | null; fee_vat_usd: string | null;
+}

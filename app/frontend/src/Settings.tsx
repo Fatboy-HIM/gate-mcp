@@ -8,6 +8,7 @@ import { SettingsData } from "./SettingsData";
 import { SettingsWorkspace } from "./SettingsWorkspace";
 import type { Profile, Role, SecurityStatus, WorkspaceInfo } from "./types";
 import { Card, LoadError, Loading, Switch, useLoad } from "./ui";
+import { THEME_CHOICES, useTheme } from "./theme";
 
 type Tab = "account" | "workspace" | "accounts" | "access" | "data" | "display";
 
@@ -17,7 +18,7 @@ const TABS: { k: Tab; l: string; d: string; owner?: boolean }[] = [
   { k: "accounts", l: "Accounts", d: "Bank accounts, exchanges and wallets" },
   { k: "access", l: "Who has access", d: "Your accountant and anyone else you invite", owner: true },
   { k: "data", l: "Your data", d: "Export your records and make privacy requests" },
-  { k: "display", l: "Display", d: "How tables are laid out on this device" },
+  { k: "display", l: "Display", d: "Light or dark, and how tables are laid out on this device" },
 ];
 
 export type Density = "comfortable" | "compact";
@@ -42,9 +43,23 @@ export function applyDensity(d: Density) {
 
 function Display() {
   const [density, setDensity] = useState<Density>(readDensity());
+  const { choice, set } = useTheme();
   return (
     <Card>
-      <h3>Display</h3>
+      <fieldset className="profile-set">
+        <legend className="h-small">Theme</legend>
+        <div className="theme-grid">
+          {THEME_CHOICES.map((t) => (
+            <label key={t.k} className={"choice" + (choice === t.k ? " on" : "")}>
+              <input type="radio" name="theme" value={t.k} checked={choice === t.k} onChange={() => set(t.k)} />
+              <span className="choice-main"><b>{t.l}</b><span className="choice-meta">{t.d}</span></span>
+              <span className={"theme-swatch " + t.k} aria-hidden="true" />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <p className="label" style={{ margin: "8px 0 20px" }}>Saved on this device only. You can also switch it from the account menu.</p>
+      <h3>Tables</h3>
       <div className="stack">
         <Switch checked={density === "compact"} onChange={(v) => { const d = v ? "compact" : "comfortable"; setDensity(d); applyDensity(d); }}>Compact tables</Switch>
         <p className="label">Fits more rows on the screen. This is saved on this device only.</p>

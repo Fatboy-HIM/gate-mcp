@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import { api, onSignal } from "./api";
 import type { Me, Profile, ReviewResponse, Role, SecurityStatus, WorkspaceInfo } from "./types";
 import { Accountant } from "./Accountant";
@@ -12,7 +13,11 @@ import { Review } from "./Review";
 import { SecuritySetup } from "./SecurityPanel";
 import { applyDensity, readDensity, Settings } from "./Settings";
 import { Import } from "./Import";
-import { Overview } from "./Overview";
+import { Home } from "./Home";
+import { Transactions } from "./Transactions";
+import { useAppUpdate, useInstall } from "./pwa";
+import { THEME_CHOICES, useTheme, type ThemeChoice } from "./theme";
+import { PageActionsSlot } from "./pageActions";
 import { AddTransaction } from "./AddTransaction";
 import { Rates } from "./Rates";
 import { Invitations } from "./Invitations";
@@ -28,7 +33,8 @@ interface PageDef { k: string; l: string; short?: string; group: "books" | "repo
 
 /** In the order the work is done: records in, queue cleared, balances proved, pack signed off. */
 const PAGES: PageDef[] = [
-  { k: "overview", l: "Overview", group: "books", dest: "home" },
+  { k: "overview", l: "Home", group: "books", dest: "home" },
+  { k: "transactions", l: "Transactions", group: "books", dest: "books" },
   { k: "import", l: "Import a statement", short: "Import", group: "books", dest: "books" },
   { k: "add", l: "Add a transaction", short: "Add", group: "books", dest: "books" },
   { k: "review", l: "Review queue", group: "books", dest: "review" },
@@ -53,7 +59,7 @@ const GROUPS: { k: PageDef["group"]; l: string }[] = [
  * every page is at most two taps away. On large screens the labelled rail lists every page instead.
  */
 const DESTS: { k: Dest; l: string; icon: "home" | "review" | "books" | "reports" | "more" }[] = [
-  { k: "home", l: "Overview", icon: "home" },
+  { k: "home", l: "Home", icon: "home" },
   { k: "review", l: "Review", icon: "review" },
   { k: "books", l: "Books", icon: "books" },
   { k: "reports", l: "Reports", icon: "reports" },
@@ -87,7 +93,32 @@ function useHashFlag(): boolean {
   return on;
 }
 
-/** Your name, the privacy notice and Sign out, behind one button in the top app bar where the rail has no room for them. */
+const THEME_ICON: Record<ThemeChoice, "sun" | "moon" | "device"> = { light: "sun", dark: "moon", system: "device" };
+const THEME_SHORT: Record<ThemeChoice, string> = { light: "Light", dark: "Dark", system: "System" };
+
+/** Light, dark or the device's setting, as three pressable buttons. The same choice as Settings, Display. */
+function ThemeSwitch({ tone = "light" }: { tone?: "light" | "dark" }) {
+  const { choice, set } = useTheme();
+  return (
+    <div className={"theme-switch " + tone} role="group" aria-label="Theme">
+      {(["light", "dark", "system"] as ThemeChoice[]).map((k) => (
+        <button key={k} type="button" aria-pressed={choice === k} title={THEME_CHOICES.find((c) => c.k === k)!.l} onClick={() => set(k)}>
+          <Icon name={THEME_ICON[k]} size={18} /><span>{THEME_SHORT[k]}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** "Install Cee Ledger" where the browser offers it (Chrome on Android and computers), and how to do it on an iPhone. */
+function InstallOffer({ tone = "light" }: { tone?: "light" | "dark" }) {
+  const { canInstall, iosHint, install } = useInstall();
+  if (canInstall) return <button type="button" className={"btn install-btn " + tone} onClick={() => void install()}><Icon name="install" size={18} />Install Cee Ledger</button>;
+  if (iosHint) return <p className={"install-hint " + tone}>To install on this iPhone or iPad, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p>;
+  return null;
+}
+
+/** Your name, the theme, installing the app, the privacy notice and Sign out, behind one button in the top app bar. */
 function AccountMenu({ username, role, onSignOut }: { username: string; role: Role; onSignOut: () => void }) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
@@ -108,6 +139,9 @@ function AccountMenu({ username, role, onSignOut }: { username: string; role: Ro
       {open && (
         <div className="popover end" id="account-menu">
           <div className="who"><b>{username}</b><small className="label">{roleLabel(role)}</small></div>
+          <div className="popover-section"><span className="label">Theme</span><ThemeSwitch /></div>
+          <InstallOffer />
+          <a className="popover-link" href="#settings/display" onClick={() => setOpen(false)}>Display settings</a>
           <a className="popover-link" href="#privacy" onClick={() => setOpen(false)}>Privacy notice</a>
           <button type="button" className="btn" onClick={onSignOut}>Sign out</button>
         </div>
@@ -123,6 +157,9 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
   const [version, setVersion] = useState(0);
   const [count, setCount] = useState<number | null>(null);
   const [blockers, setBlockers] = useState(0);
+  const [rateGaps, setRateGaps] = useState(0);
+  const [actionsEl, setActionsEl] = useState<HTMLDivElement | null>(null);
+  const update = useAppUpdate();
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -167,7 +204,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
   useEffect(() => {
     api.get<WorkspaceInfo>(`/workspaces/${id}/`).then((w) => { setInfo(w); setLoadErr(null); }, (e) => setLoadErr(message(e)));
     api.get<ReviewResponse>(`/workspaces/${id}/review/`).then(
-      (r) => { setCount(r.items.length); setBlockers(r.items.filter((i) => i.severity === "BLOCK").length); },
+      (r) => { setCount(r.items.length); setBlockers(r.items.filter((i) => i.severity === "BLOCK").length); setRateGaps(r.items.filter((i) => i.type === "rate").length); },
       () => undefined,
     );
   }, [id, version]);
@@ -195,7 +232,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
       <div className="shell" data-wc={wc}>
         {wc === "large" && (
           <aside className="rail">
-            <div className="brand"><img src={import.meta.env.BASE_URL + "ceetrine-mark.png"} alt="" width={46} height={16} /><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
+            <div className="brand"><span className="rail-mark"><img src={import.meta.env.BASE_URL + "ceetrine-mark.png"} alt="" width={46} height={16} /></span><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
             {switcher("dark")}
             <nav aria-label="Main" id="main-nav">
               {GROUPS.map((g) => {
@@ -214,6 +251,10 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
                 );
               })}
             </nav>
+            <div className="rail-tools">
+              <ThemeSwitch tone="dark" />
+              <InstallOffer tone="dark" />
+            </div>
             <div className="rail-foot">
               <span className="who"><b>{me.username}</b><small>{roleLabel(role)}</small></span>
               <button className="btn sm" onClick={onSignOut}>Sign out</button>
@@ -242,14 +283,18 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
                 ))}
               </nav>
             )}
+            <PageActionsSlot.Provider value={actionsEl}>
+            <motion.div key={current.k} className="page" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}>
             <div className="top">
               <div>
                 <h1 ref={heading} tabIndex={-1}>{current.l}</h1>
                 <span className="label">{info.name}</span>
               </div>
+              <div className="actions page-actions" ref={setActionsEl} />
             </div>
             <Invitations invites={me.invitations ?? []} onAnswered={onSecurityChanged} toast={toast} />
-            {current.k === "overview" && <Overview key={version} ws={id} role={role} info={info} count={count} blockers={blockers} onProfileChanged={profileChanged} />}
+            {current.k === "overview" && <Home key={version} ws={id} role={role} info={info} count={count} blockers={blockers} rateGaps={rateGaps} onProfileChanged={profileChanged} />}
+            {current.k === "transactions" && <Transactions key={version} ws={id} />}
             {current.k === "review" && <Review key={version} ws={id} role={role} toast={toast} onChanged={changed} />}
             {current.k === "import" && <Import ws={id} role={role} toast={toast} onChanged={changed} />}
             {current.k === "add" && <AddTransaction ws={id} role={role} toast={toast} onChanged={changed} />}
@@ -261,6 +306,8 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
             {current.k === "audit" && <Audit ws={id} version={version} />}
             {current.k === "desk" && role === "accountant" && <Accountant ws={id} toast={toast} onChanged={changed} />}
             {current.k === "settings" && <Settings ws={id} info={info} role={role} toast={toast} onChanged={changed} onSecurityChanged={onSecurityChanged} onProfileChanged={profileChanged} />}
+            </motion.div>
+            </PageActionsSlot.Provider>
             <footer className="footer">
               <span>Cee Ledger by Ceetrine</span>
               <a href="#privacy">Privacy notice</a>
@@ -270,6 +317,13 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
       </div>
       {wc === "compact" && <nav className="navbar" aria-label="Main">{destLinks}</nav>}
       {toastMsg && <Toast text={toastMsg} onClose={() => setToastMsg(null)} />}
+      {update.ready && (
+        <div className={"toast update-toast" + (wc === "compact" ? " above-bar" : "")} role="status">
+          <span className="toast-text">A new version of Cee Ledger is ready.</span>
+          <button type="button" className="btn sm gold" onClick={update.reload}>Reload</button>
+          <button type="button" className="toast-close" aria-label="Later" onClick={update.dismiss}>×</button>
+        </div>
+      )}
     </>
   );
 }
