@@ -214,3 +214,12 @@ fieldset.profile-set > legend { padding: 0; margin-bottom: var(--s-3); }
 @media (prefers-reduced-motion: reduce) {
   .ind, .ws-button .icon, .popover { transition: none; animation: none; }
 }
+
+/* Preview build only (npm run build:preview): a plain strip above the app saying the books are made up.
+   #17191c on #faf0d6 is about 15:1. */
+.preview-banner { background: var(--gold-soft); color: var(--text); border-bottom: 1px solid var(--gold-line); padding: 8px 16px;
+  padding-top: max(8px, env(safe-area-inset-top)); font-size: var(--step--1); line-height: 1.4; text-align: center; }
+
+/* The page heading takes focus after navigation so screen readers announce the page (App.tsx). It is not a control,
+   so no focus ring is drawn on it (WCAG 2.4.7 applies to operable components). */
+h1[tabindex="-1"]:focus { outline: none; }

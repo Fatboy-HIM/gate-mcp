@@ -195,7 +195,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
       <div className="shell" data-wc={wc}>
         {wc === "large" && (
           <aside className="rail">
-            <div className="brand"><img src="/ceetrine-mark.png" alt="" width={46} height={16} /><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
+            <div className="brand"><img src={import.meta.env.BASE_URL + "ceetrine-mark.png"} alt="" width={46} height={16} /><div><b>Cee Ledger</b><small>by Ceetrine</small></div></div>
             {switcher("dark")}
             <nav aria-label="Main" id="main-nav">
               {GROUPS.map((g) => {
@@ -222,14 +222,14 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
         )}
         {(wc === "medium" || wc === "expanded") && (
           <nav className="navrail" aria-label="Main">
-            <span className="rail-mark"><img src="/ceetrine-mark.png" alt="Cee Ledger" width={46} height={16} /></span>
+            <span className="rail-mark"><img src={import.meta.env.BASE_URL + "ceetrine-mark.png"} alt="Cee Ledger" width={46} height={16} /></span>
             {destLinks}
           </nav>
         )}
         <div className="content">
           {wc !== "large" && (
             <header className="appbar">
-              {wc === "compact" && <span className="rail-mark"><img src="/ceetrine-mark.png" alt="Cee Ledger" width={46} height={16} /></span>}
+              {wc === "compact" && <span className="rail-mark"><img src={import.meta.env.BASE_URL + "ceetrine-mark.png"} alt="Cee Ledger" width={46} height={16} /></span>}
               {switcher("light")}
               <AccountMenu username={me.username} role={role} onSignOut={onSignOut} />
             </header>

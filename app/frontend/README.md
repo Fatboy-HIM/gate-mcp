@@ -94,3 +94,11 @@ and `form-action` locked to the origin. A meta policy cannot set `frame-ancestor
 Accessibility target is WCAG 2.1 AA: 4.5:1 text, 3:1 for component boundaries and focus rings, 44 px touch targets (48 px in
 the navigation bar and rail), 16 px text in fields on compact windows, reflow at 320 px, motion off under
 `prefers-reduced-motion`.
+
+## Preview build (no server, made-up data)
+
+`npm run build:preview` builds the app into `dist-preview/` with `src/demo/server.ts` standing in for the API. Read calls are
+answered from `src/demo/fixtures.json`, which the backend records from its made-up demo books (`seed_demo`, then
+`export_demo_fixtures`); write calls are imitated in memory so the main flows respond, and nothing leaves the browser. A strip
+at the top says the books are made up. The normal build leaves the stand-in and its data out entirely (the branch in `api.ts`
+is constant-false there). Downloads and security settings are switched off in the preview.

@@ -48,6 +48,8 @@ Production settings refuse to start without a secret key and allowed hosts.
 | `CEELEDGER_REQUIRE_MFA` / `CEELEDGER_REQUIRE_PHONE` | Whether accountants must use two-factor sign-in and a verified phone number. |
 | `CEELEDGER_REQUIRE_MFA_FOR_STAFF` | `1` (default): staff tools and rate loads need two-factor sign-in on the staff account. |
 | `CEELEDGER_SECURITY_LOG_DAYS` | Days of sign-in history to keep (366 by default, matching the privacy notice). |
+| `CEELEDGER_TRUSTED_PROXIES` | How many reverse proxies stand in front (default 0). With 1, sign-in limits and the security log use the address the proxy saw, read from X-Forwarded-For counting from the right. |
+| `CEELEDGER_USER_RATE` | Ceiling on API calls per signed-in person (default `300/min`). |
 | `CEELEDGER_DATA_REQUEST_REPLY_DAYS` | Our target for answering a request about personal data (30 by default). |
 
 In production, also run `python manage.py createcachetable` once (the sign-in limits use the database cache) and schedule
@@ -55,11 +57,22 @@ In production, also run `python manage.py createcachetable` once (the sign-in li
 `breach_status` daily (it exits with status 1 when a breach report is overdue) and `retention_report` monthly.
 How staff erase a person, keep the breach record and place legal holds: `docs/compliance-controls.md`.
 
+## Demo books
+
+`python manage.py seed_demo --username demo --password "..."` fills an EMPTY development database with made-up books for a
+freelancer, a P2P trader, a small business, a multi-currency business and a salaried person whose accountant is the demo user.
+Every name, amount and rate is invented, and the rates are labelled as samples. It refuses production and non-empty databases.
+`python manage.py export_demo_fixtures --username demo --out ../frontend/src/demo/fixtures.json` then records the API's answers
+for the web app's preview build (see `app/frontend/README.md`).
+
 ## Security and privacy design
 
 - Sign-in is two steps when two-factor is on: password, then a six-digit authenticator code or a one-time recovery code.
 - Approving, reopening, exporting, inviting and changing two-factor ask for the password again (valid for ten minutes).
-- Sessions end after 30 idle minutes or 8 hours. Wrong passwords lock a username for 15 minutes after 10 tries.
+- Sessions end after 30 idle minutes or 8 hours. Wrong passwords lock a username for 15 minutes after 10 tries; one address
+  may try 30 sign-ins a minute across all usernames; 20 wrong two-factor codes in a day pause code checks for 24 hours.
+- Replacing a verified email or phone number asks for the password again. Requests over 12 MB are refused before they are read.
+- The security review of 28 Dec 2026 and what the operator must set at deployment: `docs/review/security-review-2026-12-28.md`.
 - The accountant area is a separate set of endpoints. An owner receives 403 on them, and accountant notes are never written to the workspace audit trail.
 - Privacy research and what is still open: `docs/research/phase5/ndpc-privacy-requirements.md`.
 

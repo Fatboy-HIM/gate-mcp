@@ -35,10 +35,25 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/** The preview build (`npm run build:preview`, mode "demo") is published as a private claude.ai page: no server, made-up data,
+ * relative asset paths, and the page's title and search description that host asks for. Its host sets its own policy. */
+function previewPage(): Plugin {
+  return {
+    name: "cee-ledger-preview-page",
+    apply: "build",
+    transformIndexHtml(html) {
+      return html
+        .replace(/<title>[^<]*<\/title>/, "<title>Cee Ledger preview</title>\n    <meta name=\"claude:search\" content=\"A clickable preview of the Cee Ledger bookkeeping and tax web app, running on made-up sample books for a freelancer, a P2P trader, a small business, a multi-currency business and an accountant's client. Switch workspaces, work the review queue, and look at balance proofs, gains and the year-end checklist.\" />");
+    },
+  };
+}
+
 // In development the API runs on :8000. Proxying keeps the browser on one origin, so the session cookie
 // and Django's CSRF check behave exactly as they do in production.
-export default defineConfig({
-  plugins: [react(), contentSecurityPolicy()],
+export default defineConfig(({ mode }) => ({
+  base: mode === "demo" ? "./" : "/",
+  build: mode === "demo" ? { outDir: "dist-preview" } : {},
+  plugins: [react(), mode === "demo" ? previewPage() : contentSecurityPolicy()],
   server: { proxy: { "/api": "http://127.0.0.1:8000" } },
   test: { environment: "jsdom", globals: true, setupFiles: ["./src/test-setup.ts"], css: false },
-});
+}));
