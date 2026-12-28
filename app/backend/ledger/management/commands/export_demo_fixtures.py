@@ -57,7 +57,7 @@ class Command(BaseCommand):
             w = "/workspaces/%d" % m.workspace_id
             for p in ["/", "/review/", "/accounts/", "/balance-proof/", "/filing-checklist/?year=2026", "/filing-checklist/?year=2027",
                       "/wht/", "/rates/", "/gains/", "/audit/", "/team/", "/invitations/", "/debit-suggestions/", "/accountant/",
-                      "/accountant/notes/", "/transactions/"]:
+                      "/accountant/notes/", "/transactions/", "/summary/", "/summary/?year=2026", "/summary/?year=2025"]:
                 get(w + p)
             review = data.get("GET %s/review/" % w, {"items": []})["items"]
             for item in review:

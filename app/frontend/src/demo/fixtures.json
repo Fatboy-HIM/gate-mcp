@@ -526,7 +526,7 @@
   "method": "FIFO",
   "method_locked": false,
   "name": "Amaka Eze Design Studio",
-  "other_income_ngn": "0.00",
+  "other_income_ngn": "16800000.00",
   "profile": "freelancer",
   "residence_state": "LA",
   "role": "owner",
@@ -588,9 +588,9 @@
    {
     "action": "Created the workspace",
     "actor": "demo",
-    "hash": "9ac11a667f88",
+    "hash": "6af20a19b676",
     "seq": 1,
-    "ts": "2026-12-28T11:27:25+00:00"
+    "ts": "2026-12-28T23:24:50+00:00"
    }
   ],
   "verify": {
@@ -622,7 +622,7 @@
  ],
  "GET /workspaces/1/debit-suggestions/": [],
  "GET /workspaces/1/filing-checklist/?year=2026": {
-  "days_left": 93,
+  "days_left": 92,
   "deadline": "2027-03-31",
   "deadline_note": "31 March is the date state tax offices announce; the Nigeria Tax Administration Act 2025 s.13 sets no day.",
   "items": [
@@ -712,12 +712,12 @@
   },
   "year": 2026,
   "year_figures": {
-   "balance_ngn": "0.00",
+   "balance_ngn": "6678.00",
    "before_start_year": false,
    "claimable_wht_ngn": "0.00",
    "disposals": 4,
    "expected_wht_ngn": "20844.94",
-   "extra_tax_ngn": "0.00",
+   "extra_tax_ngn": "6678.00",
    "gains_ngn": "31800.00",
    "loss_added_ngn": "0",
    "loss_carried_ngn": "0",
@@ -726,8 +726,8 @@
    "net_ngn": "31800.00",
    "nft_business_income_ngn": "0",
    "reward_income_ngn": "0",
-   "tax_with_gain_ngn": "0.00",
-   "tax_without_gain_ngn": "0",
+   "tax_with_gain_ngn": "2964678.00",
+   "tax_without_gain_ngn": "2958000.00",
    "taxable_gain_ngn": "31800.00",
    "wht_check": {
     "difference_ngn": "-20844.94",
@@ -740,7 +740,7 @@
   }
  },
  "GET /workspaces/1/filing-checklist/?year=2027": {
-  "days_left": 459,
+  "days_left": 458,
   "deadline": "2028-03-31",
   "deadline_note": "31 March is the date state tax offices announce; the Nigeria Tax Administration Act 2025 s.13 sets no day.",
   "items": [
@@ -1155,12 +1155,12 @@
   ],
   "years": [
    {
-    "balance_ngn": "0.00",
+    "balance_ngn": "6678.00",
     "before_start_year": false,
     "claimable_wht_ngn": "0.00",
     "disposals": 4,
     "expected_wht_ngn": "20844.94",
-    "extra_tax_ngn": "0.00",
+    "extra_tax_ngn": "6678.00",
     "gains_ngn": "31800.00",
     "loss_added_ngn": "0",
     "loss_carried_ngn": "0",
@@ -1169,8 +1169,8 @@
     "net_ngn": "31800.00",
     "nft_business_income_ngn": "0",
     "reward_income_ngn": "0",
-    "tax_with_gain_ngn": "0.00",
-    "tax_without_gain_ngn": "0",
+    "tax_with_gain_ngn": "2964678.00",
+    "tax_without_gain_ngn": "2958000.00",
     "taxable_gain_ngn": "31800.00",
     "wht_check": {
      "difference_ngn": "-20844.94",
@@ -1842,6 +1842,392 @@
    "score": "0.00"
   }
  ],
+ "GET /workspaces/1/summary/": {
+  "accounts": [
+   {
+    "as_of": "2026-12-21",
+    "balance_ngn": "24744902.00",
+    "id": 1,
+    "kind": "bank",
+    "name": "Kuda (naira)",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 2,
+    "kind": "exchange",
+    "name": "Busha wallet",
+    "platform": "busha",
+    "state": null
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "2212080.00",
+    "money_out": "148500.00",
+    "month": "2026-01",
+    "net": "2063580.00"
+   },
+   {
+    "money_in": "2660940.00",
+    "money_out": "148500.00",
+    "month": "2026-02",
+    "net": "2512440.00"
+   },
+   {
+    "money_in": "2096236.00",
+    "money_out": "148500.00",
+    "month": "2026-03",
+    "net": "1947736.00"
+   },
+   {
+    "money_in": "1320228.00",
+    "money_out": "148500.00",
+    "month": "2026-04",
+    "net": "1171728.00"
+   },
+   {
+    "money_in": "1320588.00",
+    "money_out": "148500.00",
+    "month": "2026-05",
+    "net": "1172088.00"
+   },
+   {
+    "money_in": "3038952.00",
+    "money_out": "148500.00",
+    "month": "2026-06",
+    "net": "2890452.00"
+   },
+   {
+    "money_in": "1361070.00",
+    "money_out": "148500.00",
+    "month": "2026-07",
+    "net": "1212570.00"
+   },
+   {
+    "money_in": "2721384.00",
+    "money_out": "148500.00",
+    "month": "2026-08",
+    "net": "2572884.00"
+   },
+   {
+    "money_in": "2788768.00",
+    "money_out": "148500.00",
+    "month": "2026-09",
+    "net": "2640268.00"
+   },
+   {
+    "money_in": "2728548.00",
+    "money_out": "148500.00",
+    "month": "2026-10",
+    "net": "2580048.00"
+   },
+   {
+    "money_in": "2479290.00",
+    "money_out": "148500.00",
+    "month": "2026-11",
+    "net": "2330790.00"
+   },
+   {
+    "money_in": "1378818.00",
+    "money_out": "148500.00",
+    "month": "2026-12",
+    "net": "1230318.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "22042938.00",
+    "linked_to_sale": "2967470.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 16,
+   "credits_ngn": "26106902.00",
+   "explained": 15,
+   "explained_ngn": "25010408.00",
+   "percent": "95.8",
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 1,
+   "unexplained_ngn": "1096494.00"
+  },
+  "tax": {
+   "estimate_ngn": "2964678.00",
+   "extra_from_gains_ngn": "6678.00",
+   "other_income_ngn": "16800000.00",
+   "status": "draft"
+  },
+  "totals": {
+   "money_in": "26106902.00",
+   "money_out": "1782000.00",
+   "net": "24324902.00",
+   "rows": 52
+  },
+  "year": 2026,
+  "years": [
+   2026
+  ]
+ },
+ "GET /workspaces/1/summary/?year=2025": {
+  "accounts": [
+   {
+    "as_of": "2026-12-21",
+    "balance_ngn": "24744902.00",
+    "id": 1,
+    "kind": "bank",
+    "name": "Kuda (naira)",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 2,
+    "kind": "exchange",
+    "name": "Busha wallet",
+    "platform": "busha",
+    "state": null
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-01",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-02",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-03",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-04",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-05",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-06",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-07",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-08",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-09",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-10",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-11",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-12",
+    "net": "0.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "0.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 0,
+   "credits_ngn": "0.00",
+   "explained": 0,
+   "explained_ngn": "0.00",
+   "percent": null,
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": null,
+   "other_income_ngn": "16800000.00",
+   "status": "none"
+  },
+  "totals": {
+   "money_in": "0.00",
+   "money_out": "0.00",
+   "net": "0.00",
+   "rows": 0
+  },
+  "year": 2025,
+  "years": [
+   2026
+  ]
+ },
+ "GET /workspaces/1/summary/?year=2026": {
+  "accounts": [
+   {
+    "as_of": "2026-12-21",
+    "balance_ngn": "24744902.00",
+    "id": 1,
+    "kind": "bank",
+    "name": "Kuda (naira)",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 2,
+    "kind": "exchange",
+    "name": "Busha wallet",
+    "platform": "busha",
+    "state": null
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "2212080.00",
+    "money_out": "148500.00",
+    "month": "2026-01",
+    "net": "2063580.00"
+   },
+   {
+    "money_in": "2660940.00",
+    "money_out": "148500.00",
+    "month": "2026-02",
+    "net": "2512440.00"
+   },
+   {
+    "money_in": "2096236.00",
+    "money_out": "148500.00",
+    "month": "2026-03",
+    "net": "1947736.00"
+   },
+   {
+    "money_in": "1320228.00",
+    "money_out": "148500.00",
+    "month": "2026-04",
+    "net": "1171728.00"
+   },
+   {
+    "money_in": "1320588.00",
+    "money_out": "148500.00",
+    "month": "2026-05",
+    "net": "1172088.00"
+   },
+   {
+    "money_in": "3038952.00",
+    "money_out": "148500.00",
+    "month": "2026-06",
+    "net": "2890452.00"
+   },
+   {
+    "money_in": "1361070.00",
+    "money_out": "148500.00",
+    "month": "2026-07",
+    "net": "1212570.00"
+   },
+   {
+    "money_in": "2721384.00",
+    "money_out": "148500.00",
+    "month": "2026-08",
+    "net": "2572884.00"
+   },
+   {
+    "money_in": "2788768.00",
+    "money_out": "148500.00",
+    "month": "2026-09",
+    "net": "2640268.00"
+   },
+   {
+    "money_in": "2728548.00",
+    "money_out": "148500.00",
+    "month": "2026-10",
+    "net": "2580048.00"
+   },
+   {
+    "money_in": "2479290.00",
+    "money_out": "148500.00",
+    "month": "2026-11",
+    "net": "2330790.00"
+   },
+   {
+    "money_in": "1378818.00",
+    "money_out": "148500.00",
+    "month": "2026-12",
+    "net": "1230318.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "22042938.00",
+    "linked_to_sale": "2967470.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 16,
+   "credits_ngn": "26106902.00",
+   "explained": 15,
+   "explained_ngn": "25010408.00",
+   "percent": "95.8",
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 1,
+   "unexplained_ngn": "1096494.00"
+  },
+  "tax": {
+   "estimate_ngn": "2964678.00",
+   "extra_from_gains_ngn": "6678.00",
+   "other_income_ngn": "16800000.00",
+   "status": "draft"
+  },
+  "totals": {
+   "money_in": "26106902.00",
+   "money_out": "1782000.00",
+   "net": "24324902.00",
+   "rows": 52
+  },
+  "year": 2026,
+  "years": [
+   2026
+  ]
+ },
  "GET /workspaces/1/team/": [
   {
    "access_ends": null,
@@ -3637,9 +4023,9 @@
    {
     "action": "Created the workspace",
     "actor": "demo",
-    "hash": "0ce2d03e8a25",
+    "hash": "bdc140f6df70",
     "seq": 1,
-    "ts": "2026-12-28T11:27:25+00:00"
+    "ts": "2026-12-28T23:24:50+00:00"
    }
   ],
   "verify": {
@@ -3690,7 +4076,7 @@
  ],
  "GET /workspaces/2/debit-suggestions/": [],
  "GET /workspaces/2/filing-checklist/?year=2026": {
-  "days_left": 93,
+  "days_left": 92,
   "deadline": "2027-03-31",
   "deadline_note": "31 March is the date state tax offices announce; the Nigeria Tax Administration Act 2025 s.13 sets no day.",
   "items": [
@@ -3808,7 +4194,7 @@
   }
  },
  "GET /workspaces/2/filing-checklist/?year=2027": {
-  "days_left": 459,
+  "days_left": 458,
   "deadline": "2028-03-31",
   "deadline_note": "31 March is the date state tax offices announce; the Nigeria Tax Administration Act 2025 s.13 sets no day.",
   "items": [
@@ -8144,6 +8530,446 @@
    "score": "0.00"
   }
  ],
+ "GET /workspaces/2/summary/": {
+  "accounts": [
+   {
+    "as_of": "2026-12-18",
+    "balance_ngn": "4897624.80",
+    "id": 4,
+    "kind": "bank",
+    "name": "GTBank",
+    "platform": "",
+    "state": "differs"
+   },
+   {
+    "as_of": "2026-12-16",
+    "balance_ngn": "7753341.80",
+    "id": 3,
+    "kind": "bank",
+    "name": "Opay",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 6,
+    "kind": "exchange",
+    "name": "Binance P2P",
+    "platform": "binance",
+    "state": null
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 5,
+    "kind": "exchange",
+    "name": "Quidax",
+    "platform": "quidax",
+    "state": null
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-01",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-02",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-03",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-04",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-05",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-06",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-07",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-08",
+    "net": "0.00"
+   },
+   {
+    "money_in": "3039435.00",
+    "money_out": "273171.60",
+    "month": "2026-09",
+    "net": "2766263.40"
+   },
+   {
+    "money_in": "4241329.00",
+    "money_out": "508429.20",
+    "month": "2026-10",
+    "net": "3732899.80"
+   },
+   {
+    "money_in": "2818105.00",
+    "money_out": "751291.20",
+    "month": "2026-11",
+    "net": "2066813.80"
+   },
+   {
+    "money_in": "2815971.00",
+    "money_out": "290981.40",
+    "month": "2026-12",
+    "net": "2524989.60"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "0.00",
+    "linked_to_sale": "11751964.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 29,
+   "credits_ngn": "12914840.00",
+   "explained": 26,
+   "explained_ngn": "11751964.00",
+   "percent": "91.0",
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 3,
+   "unexplained_ngn": "1162876.00"
+  },
+  "tax": {
+   "estimate_ngn": "0.00",
+   "extra_from_gains_ngn": "0.00",
+   "other_income_ngn": "0.00",
+   "status": "draft"
+  },
+  "totals": {
+   "money_in": "12914840.00",
+   "money_out": "1823873.40",
+   "net": "11090966.60",
+   "rows": 36
+  },
+  "year": 2026,
+  "years": [
+   2026
+  ]
+ },
+ "GET /workspaces/2/summary/?year=2025": {
+  "accounts": [
+   {
+    "as_of": "2026-12-18",
+    "balance_ngn": "4897624.80",
+    "id": 4,
+    "kind": "bank",
+    "name": "GTBank",
+    "platform": "",
+    "state": "differs"
+   },
+   {
+    "as_of": "2026-12-16",
+    "balance_ngn": "7753341.80",
+    "id": 3,
+    "kind": "bank",
+    "name": "Opay",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 6,
+    "kind": "exchange",
+    "name": "Binance P2P",
+    "platform": "binance",
+    "state": null
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 5,
+    "kind": "exchange",
+    "name": "Quidax",
+    "platform": "quidax",
+    "state": null
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-01",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-02",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-03",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-04",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-05",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-06",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-07",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-08",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-09",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-10",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-11",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-12",
+    "net": "0.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "0.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 0,
+   "credits_ngn": "0.00",
+   "explained": 0,
+   "explained_ngn": "0.00",
+   "percent": null,
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": null,
+   "other_income_ngn": "0.00",
+   "status": "none"
+  },
+  "totals": {
+   "money_in": "0.00",
+   "money_out": "0.00",
+   "net": "0.00",
+   "rows": 0
+  },
+  "year": 2025,
+  "years": [
+   2026
+  ]
+ },
+ "GET /workspaces/2/summary/?year=2026": {
+  "accounts": [
+   {
+    "as_of": "2026-12-18",
+    "balance_ngn": "4897624.80",
+    "id": 4,
+    "kind": "bank",
+    "name": "GTBank",
+    "platform": "",
+    "state": "differs"
+   },
+   {
+    "as_of": "2026-12-16",
+    "balance_ngn": "7753341.80",
+    "id": 3,
+    "kind": "bank",
+    "name": "Opay",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 6,
+    "kind": "exchange",
+    "name": "Binance P2P",
+    "platform": "binance",
+    "state": null
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 5,
+    "kind": "exchange",
+    "name": "Quidax",
+    "platform": "quidax",
+    "state": null
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-01",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-02",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-03",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-04",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-05",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-06",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-07",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2026-08",
+    "net": "0.00"
+   },
+   {
+    "money_in": "3039435.00",
+    "money_out": "273171.60",
+    "month": "2026-09",
+    "net": "2766263.40"
+   },
+   {
+    "money_in": "4241329.00",
+    "money_out": "508429.20",
+    "month": "2026-10",
+    "net": "3732899.80"
+   },
+   {
+    "money_in": "2818105.00",
+    "money_out": "751291.20",
+    "month": "2026-11",
+    "net": "2066813.80"
+   },
+   {
+    "money_in": "2815971.00",
+    "money_out": "290981.40",
+    "month": "2026-12",
+    "net": "2524989.60"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "0.00",
+    "linked_to_sale": "11751964.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 29,
+   "credits_ngn": "12914840.00",
+   "explained": 26,
+   "explained_ngn": "11751964.00",
+   "percent": "91.0",
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 3,
+   "unexplained_ngn": "1162876.00"
+  },
+  "tax": {
+   "estimate_ngn": "0.00",
+   "extra_from_gains_ngn": "0.00",
+   "other_income_ngn": "0.00",
+   "status": "draft"
+  },
+  "totals": {
+   "money_in": "12914840.00",
+   "money_out": "1823873.40",
+   "net": "11090966.60",
+   "rows": 36
+  },
+  "year": 2026,
+  "years": [
+   2026
+  ]
+ },
  "GET /workspaces/2/team/": [
   {
    "access_ends": null,
@@ -12376,9 +13202,9 @@
    {
     "action": "Created the workspace",
     "actor": "demo",
-    "hash": "7d0e92e69cd7",
+    "hash": "292ad68f93b7",
     "seq": 1,
-    "ts": "2026-12-28T11:27:25+00:00"
+    "ts": "2026-12-28T23:24:50+00:00"
    }
   ],
   "verify": {
@@ -12397,15 +13223,15 @@
    "opening_as_of": "2026-01-01",
    "proof": {
     "difference": "0.00",
-    "expected": "-10059000.00",
-    "money_in": "9167000.00",
-    "money_out": "21376000.00",
+    "expected": "-9257000.00",
+    "money_in": "9714000.00",
+    "money_out": "21121000.00",
     "opening": "2150000.00",
     "state": "agrees",
-    "statement": "-10059000.00"
+    "statement": "-9257000.00"
    },
    "reason": null,
-   "signature": "cdc38cb75d2fd56347beaba7db58f59d70ff17f9635bb6b3915d211e27b6704f"
+   "signature": "44c6fd50dc2265b05750a272ecc41d7c0e17d7624785683c448aa927a5b76c47"
   },
   {
    "account": 8,
@@ -12416,20 +13242,20 @@
    "opening_as_of": "2026-01-01",
    "proof": {
     "difference": "0.00",
-    "expected": "11571000.00",
-    "money_in": "24367000.00",
-    "money_out": "12981000.00",
+    "expected": "30951000.00",
+    "money_in": "44221000.00",
+    "money_out": "13455000.00",
     "opening": "185000.00",
     "state": "agrees",
-    "statement": "11571000.00"
+    "statement": "30951000.00"
    },
    "reason": null,
-   "signature": "904a9594467201fffef5d63fd572f560a7a62e18b9fafd82883631c867aca9ca"
+   "signature": "b924e4f4d541cf735fe7cc58b18fd6a8ac6d4ce9c8911595079a425cc2bd47e9"
   }
  ],
  "GET /workspaces/3/debit-suggestions/": [],
  "GET /workspaces/3/filing-checklist/?year=2026": {
-  "days_left": 93,
+  "days_left": 92,
   "deadline": "2027-03-31",
   "deadline_note": "31 March is the date state tax offices announce; the Nigeria Tax Administration Act 2025 s.13 sets no day.",
   "items": [
@@ -12512,7 +13338,7 @@
   "year_figures": null
  },
  "GET /workspaces/3/filing-checklist/?year=2027": {
-  "days_left": 459,
+  "days_left": 458,
   "deadline": "2028-03-31",
   "deadline_note": "31 March is the date state tax offices announce; the Nigeria Tax Administration Act 2025 s.13 sets no day.",
   "items": [
@@ -12659,34 +13485,34 @@
     "when": "2026-12-21"
    },
    {
-    "description": "Mile 12 Market produce",
-    "id": "debit:321",
+    "description": "Ikeja Gas Ltd",
+    "id": "debit:322",
     "severity": "WARN",
-    "stake": "284000.00",
+    "stake": "281000.00",
     "title": "Bank debit with no category",
-    "tx": 321,
+    "tx": 322,
     "type": "debit",
-    "when": "2026-12-07"
+    "when": "2026-12-09"
    },
    {
     "description": "Ikeja Electric",
     "id": "debit:324",
     "severity": "WARN",
-    "stake": "254000.00",
+    "stake": "279000.00",
     "title": "Bank debit with no category",
     "tx": 324,
     "type": "debit",
     "when": "2026-12-17"
    },
    {
-    "description": "Ikeja Gas Ltd",
-    "id": "debit:322",
+    "description": "Mile 12 Market produce",
+    "id": "debit:321",
     "severity": "WARN",
-    "stake": "225000.00",
+    "stake": "116000.00",
     "title": "Bank debit with no category",
-    "tx": 322,
+    "tx": 321,
     "type": "debit",
-    "when": "2026-12-09"
+    "when": "2026-12-07"
    },
    {
     "description": "",
@@ -12699,7 +13525,391 @@
     "when": null
    }
   ],
-  "total_stake_ngn": "2113000.00"
+  "total_stake_ngn": "2026000.00"
+ },
+ "GET /workspaces/3/summary/": {
+  "accounts": [
+   {
+    "as_of": "2026-12-24",
+    "balance_ngn": "-10442000.00",
+    "id": 7,
+    "kind": "bank",
+    "name": "GTBank current",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": "2026-12-28",
+    "balance_ngn": "33368000.00",
+    "id": 8,
+    "kind": "bank",
+    "name": "Moniepoint POS",
+    "platform": "",
+    "state": "agrees"
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "4862000.00",
+    "money_out": "3280000.00",
+    "month": "2026-01",
+    "net": "1582000.00"
+   },
+   {
+    "money_in": "5208000.00",
+    "money_out": "3401000.00",
+    "month": "2026-02",
+    "net": "1807000.00"
+   },
+   {
+    "money_in": "4993000.00",
+    "money_out": "3611000.00",
+    "month": "2026-03",
+    "net": "1382000.00"
+   },
+   {
+    "money_in": "4535000.00",
+    "money_out": "2816000.00",
+    "month": "2026-04",
+    "net": "1719000.00"
+   },
+   {
+    "money_in": "4913000.00",
+    "money_out": "3106000.00",
+    "month": "2026-05",
+    "net": "1807000.00"
+   },
+   {
+    "money_in": "5253000.00",
+    "money_out": "2799000.00",
+    "month": "2026-06",
+    "net": "2454000.00"
+   },
+   {
+    "money_in": "4861000.00",
+    "money_out": "2978000.00",
+    "month": "2026-07",
+    "net": "1883000.00"
+   },
+   {
+    "money_in": "5218000.00",
+    "money_out": "3594000.00",
+    "month": "2026-08",
+    "net": "1624000.00"
+   },
+   {
+    "money_in": "4932000.00",
+    "money_out": "2945000.00",
+    "month": "2026-09",
+    "net": "1987000.00"
+   },
+   {
+    "money_in": "4381000.00",
+    "money_out": "3256000.00",
+    "month": "2026-10",
+    "net": "1125000.00"
+   },
+   {
+    "money_in": "4779000.00",
+    "money_out": "2790000.00",
+    "month": "2026-11",
+    "net": "1989000.00"
+   },
+   {
+    "money_in": "4548000.00",
+    "money_out": "3316000.00",
+    "month": "2026-12",
+    "net": "1232000.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "58483000.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 96,
+   "credits_ngn": "58483000.00",
+   "explained": 96,
+   "explained_ngn": "58483000.00",
+   "percent": "100.0",
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": null,
+   "other_income_ngn": "0.00",
+   "status": "company"
+  },
+  "totals": {
+   "money_in": "58483000.00",
+   "money_out": "37892000.00",
+   "net": "20591000.00",
+   "rows": 168
+  },
+  "year": 2026,
+  "years": [
+   2026
+  ]
+ },
+ "GET /workspaces/3/summary/?year=2025": {
+  "accounts": [
+   {
+    "as_of": "2026-12-24",
+    "balance_ngn": "-10442000.00",
+    "id": 7,
+    "kind": "bank",
+    "name": "GTBank current",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": "2026-12-28",
+    "balance_ngn": "33368000.00",
+    "id": 8,
+    "kind": "bank",
+    "name": "Moniepoint POS",
+    "platform": "",
+    "state": "agrees"
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-01",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-02",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-03",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-04",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-05",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-06",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-07",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-08",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-09",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-10",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-11",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-12",
+    "net": "0.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "0.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 0,
+   "credits_ngn": "0.00",
+   "explained": 0,
+   "explained_ngn": "0.00",
+   "percent": null,
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": null,
+   "other_income_ngn": "0.00",
+   "status": "company"
+  },
+  "totals": {
+   "money_in": "0.00",
+   "money_out": "0.00",
+   "net": "0.00",
+   "rows": 0
+  },
+  "year": 2025,
+  "years": [
+   2026
+  ]
+ },
+ "GET /workspaces/3/summary/?year=2026": {
+  "accounts": [
+   {
+    "as_of": "2026-12-24",
+    "balance_ngn": "-10442000.00",
+    "id": 7,
+    "kind": "bank",
+    "name": "GTBank current",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": "2026-12-28",
+    "balance_ngn": "33368000.00",
+    "id": 8,
+    "kind": "bank",
+    "name": "Moniepoint POS",
+    "platform": "",
+    "state": "agrees"
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "4862000.00",
+    "money_out": "3280000.00",
+    "month": "2026-01",
+    "net": "1582000.00"
+   },
+   {
+    "money_in": "5208000.00",
+    "money_out": "3401000.00",
+    "month": "2026-02",
+    "net": "1807000.00"
+   },
+   {
+    "money_in": "4993000.00",
+    "money_out": "3611000.00",
+    "month": "2026-03",
+    "net": "1382000.00"
+   },
+   {
+    "money_in": "4535000.00",
+    "money_out": "2816000.00",
+    "month": "2026-04",
+    "net": "1719000.00"
+   },
+   {
+    "money_in": "4913000.00",
+    "money_out": "3106000.00",
+    "month": "2026-05",
+    "net": "1807000.00"
+   },
+   {
+    "money_in": "5253000.00",
+    "money_out": "2799000.00",
+    "month": "2026-06",
+    "net": "2454000.00"
+   },
+   {
+    "money_in": "4861000.00",
+    "money_out": "2978000.00",
+    "month": "2026-07",
+    "net": "1883000.00"
+   },
+   {
+    "money_in": "5218000.00",
+    "money_out": "3594000.00",
+    "month": "2026-08",
+    "net": "1624000.00"
+   },
+   {
+    "money_in": "4932000.00",
+    "money_out": "2945000.00",
+    "month": "2026-09",
+    "net": "1987000.00"
+   },
+   {
+    "money_in": "4381000.00",
+    "money_out": "3256000.00",
+    "month": "2026-10",
+    "net": "1125000.00"
+   },
+   {
+    "money_in": "4779000.00",
+    "money_out": "2790000.00",
+    "month": "2026-11",
+    "net": "1989000.00"
+   },
+   {
+    "money_in": "4548000.00",
+    "money_out": "3316000.00",
+    "month": "2026-12",
+    "net": "1232000.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "58483000.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 96,
+   "credits_ngn": "58483000.00",
+   "explained": 96,
+   "explained_ngn": "58483000.00",
+   "percent": "100.0",
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": null,
+   "other_income_ngn": "0.00",
+   "status": "company"
+  },
+  "totals": {
+   "money_in": "58483000.00",
+   "money_out": "37892000.00",
+   "net": "20591000.00",
+   "rows": 168
+  },
+  "year": 2026,
+  "years": [
+   2026
+  ]
  },
  "GET /workspaces/3/team/": [
   {
@@ -12722,7 +13932,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "555000.00",
+   "fiat_amount": "1167000.00",
    "id": 159,
    "kind": "bank_in",
    "label": "Sales",
@@ -12748,7 +13958,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "158000.00",
+   "fiat_amount": "207000.00",
    "id": 160,
    "kind": "bank_in",
    "label": "Sales",
@@ -12774,7 +13984,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-236000.00",
+   "fiat_amount": "-285000.00",
    "id": 167,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -12800,7 +14010,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-292000.00",
+   "fiat_amount": "-232000.00",
    "id": 168,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -12826,7 +14036,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "630000.00",
+   "fiat_amount": "857000.00",
    "id": 161,
    "kind": "bank_in",
    "label": "Sales",
@@ -12852,7 +14062,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "227000.00",
+   "fiat_amount": "245000.00",
    "id": 162,
    "kind": "bank_in",
    "label": "Sales",
@@ -12904,7 +14114,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "400000.00",
+   "fiat_amount": "995000.00",
    "id": 163,
    "kind": "bank_in",
    "label": "Sales",
@@ -12930,7 +14140,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "291000.00",
+   "fiat_amount": "130000.00",
    "id": 164,
    "kind": "bank_in",
    "label": "Sales",
@@ -12956,7 +14166,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-299000.00",
+   "fiat_amount": "-292000.00",
    "id": 170,
    "kind": "bank_out",
    "label": "Electricity",
@@ -13008,7 +14218,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "419000.00",
+   "fiat_amount": "1122000.00",
    "id": 165,
    "kind": "bank_in",
    "label": "Sales",
@@ -13034,7 +14244,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "262000.00",
+   "fiat_amount": "139000.00",
    "id": 166,
    "kind": "bank_in",
    "label": "Sales",
@@ -13060,7 +14270,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-1148000.00",
+   "fiat_amount": "-1121000.00",
    "id": 172,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -13086,7 +14296,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "559000.00",
+   "fiat_amount": "954000.00",
    "id": 173,
    "kind": "bank_in",
    "label": "Sales",
@@ -13112,7 +14322,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "272000.00",
+   "fiat_amount": "297000.00",
    "id": 174,
    "kind": "bank_in",
    "label": "Sales",
@@ -13138,7 +14348,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-211000.00",
+   "fiat_amount": "-107000.00",
    "id": 181,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -13164,7 +14374,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-268000.00",
+   "fiat_amount": "-305000.00",
    "id": 182,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -13190,7 +14400,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "634000.00",
+   "fiat_amount": "959000.00",
    "id": 175,
    "kind": "bank_in",
    "label": "Sales",
@@ -13216,7 +14426,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "268000.00",
+   "fiat_amount": "272000.00",
    "id": 176,
    "kind": "bank_in",
    "label": "Sales",
@@ -13268,7 +14478,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "613000.00",
+   "fiat_amount": "1034000.00",
    "id": 177,
    "kind": "bank_in",
    "label": "Sales",
@@ -13294,7 +14504,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "137000.00",
+   "fiat_amount": "268000.00",
    "id": 178,
    "kind": "bank_in",
    "label": "Sales",
@@ -13320,7 +14530,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-106000.00",
+   "fiat_amount": "-159000.00",
    "id": 184,
    "kind": "bank_out",
    "label": "Electricity",
@@ -13372,7 +14582,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "427000.00",
+   "fiat_amount": "1188000.00",
    "id": 179,
    "kind": "bank_in",
    "label": "Sales",
@@ -13398,7 +14608,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "189000.00",
+   "fiat_amount": "236000.00",
    "id": 180,
    "kind": "bank_in",
    "label": "Sales",
@@ -13424,7 +14634,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-1117000.00",
+   "fiat_amount": "-1480000.00",
    "id": 186,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -13450,7 +14660,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "711000.00",
+   "fiat_amount": "813000.00",
    "id": 187,
    "kind": "bank_in",
    "label": "Sales",
@@ -13476,7 +14686,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "267000.00",
+   "fiat_amount": "135000.00",
    "id": 188,
    "kind": "bank_in",
    "label": "Sales",
@@ -13502,7 +14712,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-208000.00",
+   "fiat_amount": "-300000.00",
    "id": 195,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -13528,7 +14738,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-180000.00",
+   "fiat_amount": "-204000.00",
    "id": 196,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -13554,7 +14764,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "608000.00",
+   "fiat_amount": "1154000.00",
    "id": 189,
    "kind": "bank_in",
    "label": "Sales",
@@ -13580,7 +14790,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "192000.00",
+   "fiat_amount": "299000.00",
    "id": 190,
    "kind": "bank_in",
    "label": "Sales",
@@ -13632,7 +14842,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "577000.00",
+   "fiat_amount": "938000.00",
    "id": 191,
    "kind": "bank_in",
    "label": "Sales",
@@ -13658,7 +14868,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "291000.00",
+   "fiat_amount": "285000.00",
    "id": 192,
    "kind": "bank_in",
    "label": "Sales",
@@ -13684,7 +14894,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-246000.00",
+   "fiat_amount": "-273000.00",
    "id": 198,
    "kind": "bank_out",
    "label": "Electricity",
@@ -13736,7 +14946,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "557000.00",
+   "fiat_amount": "1075000.00",
    "id": 193,
    "kind": "bank_in",
    "label": "Sales",
@@ -13762,7 +14972,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "125000.00",
+   "fiat_amount": "294000.00",
    "id": 194,
    "kind": "bank_in",
    "label": "Sales",
@@ -13788,7 +14998,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-1305000.00",
+   "fiat_amount": "-1484000.00",
    "id": 200,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -13814,7 +15024,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "410000.00",
+   "fiat_amount": "957000.00",
    "id": 201,
    "kind": "bank_in",
    "label": "Sales",
@@ -13840,7 +15050,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "175000.00",
+   "fiat_amount": "125000.00",
    "id": 202,
    "kind": "bank_in",
    "label": "Sales",
@@ -13866,7 +15076,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-110000.00",
+   "fiat_amount": "-105000.00",
    "id": 209,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -13892,7 +15102,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-132000.00",
+   "fiat_amount": "-145000.00",
    "id": 210,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -13918,7 +15128,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "527000.00",
+   "fiat_amount": "1016000.00",
    "id": 203,
    "kind": "bank_in",
    "label": "Sales",
@@ -13944,7 +15154,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "153000.00",
+   "fiat_amount": "210000.00",
    "id": 204,
    "kind": "bank_in",
    "label": "Sales",
@@ -13996,7 +15206,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "506000.00",
+   "fiat_amount": "866000.00",
    "id": 205,
    "kind": "bank_in",
    "label": "Sales",
@@ -14022,7 +15232,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "221000.00",
+   "fiat_amount": "276000.00",
    "id": 206,
    "kind": "bank_in",
    "label": "Sales",
@@ -14048,7 +15258,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-192000.00",
+   "fiat_amount": "-163000.00",
    "id": 212,
    "kind": "bank_out",
    "label": "Electricity",
@@ -14100,7 +15310,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "580000.00",
+   "fiat_amount": "839000.00",
    "id": 207,
    "kind": "bank_in",
    "label": "Sales",
@@ -14126,7 +15336,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "247000.00",
+   "fiat_amount": "246000.00",
    "id": 208,
    "kind": "bank_in",
    "label": "Sales",
@@ -14152,7 +15362,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-1084000.00",
+   "fiat_amount": "-1053000.00",
    "id": 214,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -14178,7 +15388,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "450000.00",
+   "fiat_amount": "983000.00",
    "id": 215,
    "kind": "bank_in",
    "label": "Sales",
@@ -14204,7 +15414,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "230000.00",
+   "fiat_amount": "220000.00",
    "id": 216,
    "kind": "bank_in",
    "label": "Sales",
@@ -14230,7 +15440,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-128000.00",
+   "fiat_amount": "-230000.00",
    "id": 223,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -14256,7 +15466,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "661000.00",
+   "fiat_amount": "1249000.00",
    "id": 217,
    "kind": "bank_in",
    "label": "Sales",
@@ -14282,7 +15492,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "191000.00",
+   "fiat_amount": "247000.00",
    "id": 218,
    "kind": "bank_in",
    "label": "Sales",
@@ -14308,7 +15518,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-111000.00",
+   "fiat_amount": "-161000.00",
    "id": 224,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -14360,7 +15570,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "592000.00",
+   "fiat_amount": "821000.00",
    "id": 219,
    "kind": "bank_in",
    "label": "Sales",
@@ -14386,7 +15596,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "211000.00",
+   "fiat_amount": "162000.00",
    "id": 220,
    "kind": "bank_in",
    "label": "Sales",
@@ -14412,7 +15622,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-128000.00",
+   "fiat_amount": "-125000.00",
    "id": 226,
    "kind": "bank_out",
    "label": "Electricity",
@@ -14464,7 +15674,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "574000.00",
+   "fiat_amount": "1009000.00",
    "id": 221,
    "kind": "bank_in",
    "label": "Sales",
@@ -14490,7 +15700,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "179000.00",
+   "fiat_amount": "222000.00",
    "id": 222,
    "kind": "bank_in",
    "label": "Sales",
@@ -14516,7 +15726,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-1474000.00",
+   "fiat_amount": "-1240000.00",
    "id": 228,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -14542,7 +15752,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "499000.00",
+   "fiat_amount": "1222000.00",
    "id": 229,
    "kind": "bank_in",
    "label": "Sales",
@@ -14568,7 +15778,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "123000.00",
+   "fiat_amount": "260000.00",
    "id": 230,
    "kind": "bank_in",
    "label": "Sales",
@@ -14594,7 +15804,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-127000.00",
+   "fiat_amount": "-149000.00",
    "id": 237,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -14620,7 +15830,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-197000.00",
+   "fiat_amount": "-128000.00",
    "id": 238,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -14646,7 +15856,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "628000.00",
+   "fiat_amount": "922000.00",
    "id": 231,
    "kind": "bank_in",
    "label": "Sales",
@@ -14672,7 +15882,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "270000.00",
+   "fiat_amount": "300000.00",
    "id": 232,
    "kind": "bank_in",
    "label": "Sales",
@@ -14724,7 +15934,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "473000.00",
+   "fiat_amount": "992000.00",
    "id": 233,
    "kind": "bank_in",
    "label": "Sales",
@@ -14750,7 +15960,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "187000.00",
+   "fiat_amount": "211000.00",
    "id": 234,
    "kind": "bank_in",
    "label": "Sales",
@@ -14776,7 +15986,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-184000.00",
+   "fiat_amount": "-135000.00",
    "id": 240,
    "kind": "bank_out",
    "label": "Electricity",
@@ -14828,7 +16038,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "524000.00",
+   "fiat_amount": "1129000.00",
    "id": 235,
    "kind": "bank_in",
    "label": "Sales",
@@ -14854,7 +16064,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "121000.00",
+   "fiat_amount": "217000.00",
    "id": 236,
    "kind": "bank_in",
    "label": "Sales",
@@ -14880,7 +16090,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-1379000.00",
+   "fiat_amount": "-1037000.00",
    "id": 242,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -14906,7 +16116,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "543000.00",
+   "fiat_amount": "1117000.00",
    "id": 243,
    "kind": "bank_in",
    "label": "Sales",
@@ -14932,7 +16142,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "152000.00",
+   "fiat_amount": "179000.00",
    "id": 244,
    "kind": "bank_in",
    "label": "Sales",
@@ -14958,7 +16168,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-320000.00",
+   "fiat_amount": "-162000.00",
    "id": 251,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -14984,7 +16194,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-312000.00",
+   "fiat_amount": "-91000.00",
    "id": 252,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -15010,7 +16220,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "643000.00",
+   "fiat_amount": "786000.00",
    "id": 245,
    "kind": "bank_in",
    "label": "Sales",
@@ -15036,7 +16246,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "278000.00",
+   "fiat_amount": "244000.00",
    "id": 246,
    "kind": "bank_in",
    "label": "Sales",
@@ -15088,7 +16298,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "715000.00",
+   "fiat_amount": "1205000.00",
    "id": 247,
    "kind": "bank_in",
    "label": "Sales",
@@ -15114,7 +16324,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "293000.00",
+   "fiat_amount": "270000.00",
    "id": 248,
    "kind": "bank_in",
    "label": "Sales",
@@ -15140,7 +16350,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-313000.00",
+   "fiat_amount": "-197000.00",
    "id": 254,
    "kind": "bank_out",
    "label": "Electricity",
@@ -15192,7 +16402,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "407000.00",
+   "fiat_amount": "873000.00",
    "id": 249,
    "kind": "bank_in",
    "label": "Sales",
@@ -15218,7 +16428,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "236000.00",
+   "fiat_amount": "187000.00",
    "id": 250,
    "kind": "bank_in",
    "label": "Sales",
@@ -15244,7 +16454,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-1372000.00",
+   "fiat_amount": "-1178000.00",
    "id": 256,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -15270,7 +16480,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "580000.00",
+   "fiat_amount": "1092000.00",
    "id": 257,
    "kind": "bank_in",
    "label": "Sales",
@@ -15296,7 +16506,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "221000.00",
+   "fiat_amount": "264000.00",
    "id": 258,
    "kind": "bank_in",
    "label": "Sales",
@@ -15322,7 +16532,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-105000.00",
+   "fiat_amount": "-263000.00",
    "id": 265,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -15348,7 +16558,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "584000.00",
+   "fiat_amount": "943000.00",
    "id": 259,
    "kind": "bank_in",
    "label": "Sales",
@@ -15374,7 +16584,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "220000.00",
+   "fiat_amount": "152000.00",
    "id": 260,
    "kind": "bank_in",
    "label": "Sales",
@@ -15400,7 +16610,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-138000.00",
+   "fiat_amount": "-279000.00",
    "id": 266,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -15452,7 +16662,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "433000.00",
+   "fiat_amount": "1133000.00",
    "id": 261,
    "kind": "bank_in",
    "label": "Sales",
@@ -15478,7 +16688,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "243000.00",
+   "fiat_amount": "251000.00",
    "id": 262,
    "kind": "bank_in",
    "label": "Sales",
@@ -15504,7 +16714,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-143000.00",
+   "fiat_amount": "-206000.00",
    "id": 268,
    "kind": "bank_out",
    "label": "Electricity",
@@ -15556,7 +16766,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "704000.00",
+   "fiat_amount": "1096000.00",
    "id": 263,
    "kind": "bank_in",
    "label": "Sales",
@@ -15582,7 +16792,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "222000.00",
+   "fiat_amount": "287000.00",
    "id": 264,
    "kind": "bank_in",
    "label": "Sales",
@@ -15608,7 +16818,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-966000.00",
+   "fiat_amount": "-1496000.00",
    "id": 270,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -15634,7 +16844,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "436000.00",
+   "fiat_amount": "1188000.00",
    "id": 271,
    "kind": "bank_in",
    "label": "Sales",
@@ -15660,7 +16870,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "207000.00",
+   "fiat_amount": "263000.00",
    "id": 272,
    "kind": "bank_in",
    "label": "Sales",
@@ -15686,7 +16896,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-227000.00",
+   "fiat_amount": "-252000.00",
    "id": 279,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -15712,7 +16922,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-115000.00",
+   "fiat_amount": "-192000.00",
    "id": 280,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -15738,7 +16948,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "687000.00",
+   "fiat_amount": "980000.00",
    "id": 273,
    "kind": "bank_in",
    "label": "Sales",
@@ -15764,7 +16974,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "133000.00",
+   "fiat_amount": "221000.00",
    "id": 274,
    "kind": "bank_in",
    "label": "Sales",
@@ -15816,7 +17026,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "432000.00",
+   "fiat_amount": "984000.00",
    "id": 275,
    "kind": "bank_in",
    "label": "Sales",
@@ -15842,7 +17052,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "120000.00",
+   "fiat_amount": "220000.00",
    "id": 276,
    "kind": "bank_in",
    "label": "Sales",
@@ -15868,7 +17078,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-247000.00",
+   "fiat_amount": "-138000.00",
    "id": 282,
    "kind": "bank_out",
    "label": "Electricity",
@@ -15920,7 +17130,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "670000.00",
+   "fiat_amount": "833000.00",
    "id": 277,
    "kind": "bank_in",
    "label": "Sales",
@@ -15946,7 +17156,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "158000.00",
+   "fiat_amount": "243000.00",
    "id": 278,
    "kind": "bank_in",
    "label": "Sales",
@@ -15972,7 +17182,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-872000.00",
+   "fiat_amount": "-1013000.00",
    "id": 284,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -15998,7 +17208,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "486000.00",
+   "fiat_amount": "1005000.00",
    "id": 285,
    "kind": "bank_in",
    "label": "Sales",
@@ -16024,7 +17234,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "277000.00",
+   "fiat_amount": "161000.00",
    "id": 286,
    "kind": "bank_in",
    "label": "Sales",
@@ -16050,7 +17260,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-183000.00",
+   "fiat_amount": "-235000.00",
    "id": 293,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -16076,7 +17286,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-211000.00",
+   "fiat_amount": "-128000.00",
    "id": 294,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -16102,7 +17312,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "572000.00",
+   "fiat_amount": "836000.00",
    "id": 287,
    "kind": "bank_in",
    "label": "Sales",
@@ -16128,7 +17338,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "158000.00",
+   "fiat_amount": "207000.00",
    "id": 288,
    "kind": "bank_in",
    "label": "Sales",
@@ -16180,7 +17390,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "704000.00",
+   "fiat_amount": "1087000.00",
    "id": 289,
    "kind": "bank_in",
    "label": "Sales",
@@ -16206,7 +17416,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "184000.00",
+   "fiat_amount": "133000.00",
    "id": 290,
    "kind": "bank_in",
    "label": "Sales",
@@ -16232,7 +17442,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-119000.00",
+   "fiat_amount": "-115000.00",
    "id": 296,
    "kind": "bank_out",
    "label": "Electricity",
@@ -16284,7 +17494,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "557000.00",
+   "fiat_amount": "832000.00",
    "id": 291,
    "kind": "bank_in",
    "label": "Sales",
@@ -16310,7 +17520,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "274000.00",
+   "fiat_amount": "120000.00",
    "id": 292,
    "kind": "bank_in",
    "label": "Sales",
@@ -16336,7 +17546,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-1299000.00",
+   "fiat_amount": "-1428000.00",
    "id": 298,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -16362,7 +17572,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "618000.00",
+   "fiat_amount": "793000.00",
    "id": 299,
    "kind": "bank_in",
    "label": "Sales",
@@ -16388,7 +17598,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "242000.00",
+   "fiat_amount": "138000.00",
    "id": 300,
    "kind": "bank_in",
    "label": "Sales",
@@ -16414,7 +17624,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-279000.00",
+   "fiat_amount": "-154000.00",
    "id": 307,
    "kind": "bank_out",
    "label": "Ingredients",
@@ -16440,7 +17650,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-157000.00",
+   "fiat_amount": "-178000.00",
    "id": 308,
    "kind": "bank_out",
    "label": "Cooking gas",
@@ -16466,7 +17676,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "627000.00",
+   "fiat_amount": "1227000.00",
    "id": 301,
    "kind": "bank_in",
    "label": "Sales",
@@ -16492,7 +17702,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "199000.00",
+   "fiat_amount": "173000.00",
    "id": 302,
    "kind": "bank_in",
    "label": "Sales",
@@ -16544,7 +17754,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "423000.00",
+   "fiat_amount": "1094000.00",
    "id": 303,
    "kind": "bank_in",
    "label": "Sales",
@@ -16570,7 +17780,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "156000.00",
+   "fiat_amount": "216000.00",
    "id": 304,
    "kind": "bank_in",
    "label": "Sales",
@@ -16596,7 +17806,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-302000.00",
+   "fiat_amount": "-183000.00",
    "id": 310,
    "kind": "bank_out",
    "label": "Electricity",
@@ -16648,7 +17858,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "432000.00",
+   "fiat_amount": "856000.00",
    "id": 305,
    "kind": "bank_in",
    "label": "Sales",
@@ -16674,7 +17884,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "207000.00",
+   "fiat_amount": "282000.00",
    "id": 306,
    "kind": "bank_in",
    "label": "Sales",
@@ -16700,7 +17910,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-965000.00",
+   "fiat_amount": "-925000.00",
    "id": 312,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -16726,7 +17936,7 @@
    "description": "POS settlement week 1",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "644000.00",
+   "fiat_amount": "839000.00",
    "id": 313,
    "kind": "bank_in",
    "label": "Sales",
@@ -16752,7 +17962,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "125000.00",
+   "fiat_amount": "244000.00",
    "id": 314,
    "kind": "bank_in",
    "label": "Sales",
@@ -16778,7 +17988,7 @@
    "description": "Mile 12 Market produce",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-284000.00",
+   "fiat_amount": "-116000.00",
    "id": 321,
    "kind": "bank_out",
    "label": "",
@@ -16804,7 +18014,7 @@
    "description": "Ikeja Gas Ltd",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-225000.00",
+   "fiat_amount": "-281000.00",
    "id": 322,
    "kind": "bank_out",
    "label": "",
@@ -16830,7 +18040,7 @@
    "description": "POS settlement week 2",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "485000.00",
+   "fiat_amount": "1018000.00",
    "id": 315,
    "kind": "bank_in",
    "label": "Sales",
@@ -16856,7 +18066,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "255000.00",
+   "fiat_amount": "242000.00",
    "id": 316,
    "kind": "bank_in",
    "label": "Sales",
@@ -16908,7 +18118,7 @@
    "description": "POS settlement week 3",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "565000.00",
+   "fiat_amount": "1027000.00",
    "id": 317,
    "kind": "bank_in",
    "label": "Sales",
@@ -16934,7 +18144,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "157000.00",
+   "fiat_amount": "199000.00",
    "id": 318,
    "kind": "bank_in",
    "label": "Sales",
@@ -16960,7 +18170,7 @@
    "description": "Ikeja Electric",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-254000.00",
+   "fiat_amount": "-279000.00",
    "id": 324,
    "kind": "bank_out",
    "label": "",
@@ -17012,7 +18222,7 @@
    "description": "POS settlement week 4",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "658000.00",
+   "fiat_amount": "823000.00",
    "id": 319,
    "kind": "bank_in",
    "label": "Sales",
@@ -17038,7 +18248,7 @@
    "description": "Catering order transfer",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "126000.00",
+   "fiat_amount": "156000.00",
    "id": 320,
    "kind": "bank_in",
    "label": "Sales",
@@ -17064,7 +18274,7 @@
    "description": "Sweep to GTBank",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "-893000.00",
+   "fiat_amount": "-1290000.00",
    "id": 326,
    "kind": "bank_out",
    "label": "Transfer to own account",
@@ -17147,9 +18357,9 @@
    {
     "action": "Created the workspace",
     "actor": "demo",
-    "hash": "d22c9917c735",
+    "hash": "c0a89453e802",
     "seq": 1,
-    "ts": "2026-12-28T11:27:25+00:00"
+    "ts": "2026-12-28T23:24:50+00:00"
    }
   ],
   "verify": {
@@ -17168,20 +18378,20 @@
    "opening_as_of": "2026-01-01",
    "proof": {
     "difference": "0.00",
-    "expected": "78654660.00",
-    "money_in": "171154660.00",
+    "expected": "76418260.00",
+    "money_in": "168918260.00",
     "money_out": "97900000.00",
     "opening": "5400000.00",
     "state": "agrees",
-    "statement": "78654660.00"
+    "statement": "76418260.00"
    },
    "reason": null,
-   "signature": "1bb17e4b2facb32ce62888d33de445bd1182cc0e5bef7de8559ad43d335121c0"
+   "signature": "2488435bd4b969a5ca5f8101e10bf0f21665a369424f23099ead7608490bcc80"
   }
  ],
  "GET /workspaces/4/debit-suggestions/": [],
  "GET /workspaces/4/filing-checklist/?year=2026": {
-  "days_left": 93,
+  "days_left": 92,
   "deadline": "2027-03-31",
   "deadline_note": "31 March is the date state tax offices announce; the Nigeria Tax Administration Act 2025 s.13 sets no day.",
   "items": [
@@ -17264,7 +18474,7 @@
   "year_figures": null
  },
  "GET /workspaces/4/filing-checklist/?year=2027": {
-  "days_left": 459,
+  "days_left": 458,
   "deadline": "2028-03-31",
   "deadline_note": "31 March is the date state tax offices announce; the Nigeria Tax Administration Act 2025 s.13 sets no day.",
   "items": [
@@ -17391,8 +18601,8 @@
      {
       "account": "Zenith naira",
       "description": "Maersk agency, US$4200 invoice converted",
-      "gap_per_usd": "-16.00",
-      "rate": "1539.20",
+      "gap_per_usd": "-14.00",
+      "rate": "1541.20",
       "source": "record",
       "tx": 382
      }
@@ -17412,8 +18622,8 @@
      {
       "account": "Zenith naira",
       "description": "Maersk agency, US$4200 invoice converted",
-      "gap_per_usd": "-8.00",
-      "rate": "1541.98",
+      "gap_per_usd": "-15.00",
+      "rate": "1534.98",
       "source": "record",
       "tx": 377
      }
@@ -17433,8 +18643,8 @@
      {
       "account": "Zenith naira",
       "description": "Maersk agency, US$4200 invoice converted",
-      "gap_per_usd": "-23.00",
-      "rate": "1500.22",
+      "gap_per_usd": "-24.00",
+      "rate": "1499.22",
       "source": "record",
       "tx": 372
      }
@@ -17475,8 +18685,8 @@
      {
       "account": "Zenith naira",
       "description": "Maersk agency, US$4200 invoice converted",
-      "gap_per_usd": "-20.00",
-      "rate": "1497.60",
+      "gap_per_usd": "-13.00",
+      "rate": "1504.60",
       "source": "record",
       "tx": 362
      }
@@ -17496,8 +18706,8 @@
      {
       "account": "Zenith naira",
       "description": "Maersk agency, US$4200 invoice converted",
-      "gap_per_usd": "-14.00",
-      "rate": "1516.66",
+      "gap_per_usd": "-16.00",
+      "rate": "1514.66",
       "source": "record",
       "tx": 357
      }
@@ -17517,8 +18727,8 @@
      {
       "account": "Zenith naira",
       "description": "Maersk agency, US$4200 invoice converted",
-      "gap_per_usd": "-15.00",
-      "rate": "1502.26",
+      "gap_per_usd": "-10.00",
+      "rate": "1507.26",
       "source": "record",
       "tx": 352
      }
@@ -17601,8 +18811,8 @@
      {
       "account": "Zenith naira",
       "description": "Maersk agency, US$4200 invoice converted",
-      "gap_per_usd": "-24.00",
-      "rate": "1479.84",
+      "gap_per_usd": "-8.00",
+      "rate": "1495.84",
       "source": "record",
       "tx": 332
      }
@@ -17656,6 +18866,363 @@
   ],
   "total_stake_ngn": "0"
  },
+ "GET /workspaces/4/summary/": {
+  "accounts": [
+   {
+    "as_of": "2026-12-28",
+    "balance_ngn": "83272300.00",
+    "id": 9,
+    "kind": "bank",
+    "name": "Zenith naira",
+    "platform": "",
+    "state": "agrees"
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "13886336.00",
+    "money_out": "8900000.00",
+    "month": "2026-01",
+    "net": "4986336.00"
+   },
+   {
+    "money_in": "14285528.00",
+    "money_out": "8900000.00",
+    "month": "2026-02",
+    "net": "5385528.00"
+   },
+   {
+    "money_in": "14628896.00",
+    "money_out": "8900000.00",
+    "month": "2026-03",
+    "net": "5728896.00"
+   },
+   {
+    "money_in": "14335576.00",
+    "money_out": "8900000.00",
+    "month": "2026-04",
+    "net": "5435576.00"
+   },
+   {
+    "money_in": "15013056.00",
+    "money_out": "8900000.00",
+    "month": "2026-05",
+    "net": "6113056.00"
+   },
+   {
+    "money_in": "17643492.00",
+    "money_out": "8900000.00",
+    "month": "2026-06",
+    "net": "8743492.00"
+   },
+   {
+    "money_in": "14986572.00",
+    "money_out": "8900000.00",
+    "month": "2026-07",
+    "net": "6086572.00"
+   },
+   {
+    "money_in": "15936320.00",
+    "money_out": "8900000.00",
+    "month": "2026-08",
+    "net": "7036320.00"
+   },
+   {
+    "money_in": "15668844.00",
+    "money_out": "8900000.00",
+    "month": "2026-09",
+    "net": "6768844.00"
+   },
+   {
+    "money_in": "15252724.00",
+    "money_out": "8900000.00",
+    "month": "2026-10",
+    "net": "6352724.00"
+   },
+   {
+    "money_in": "17280916.00",
+    "money_out": "8900000.00",
+    "month": "2026-11",
+    "net": "8380916.00"
+   },
+   {
+    "money_in": "15754040.00",
+    "money_out": "8900000.00",
+    "month": "2026-12",
+    "net": "6854040.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "184672300.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 36,
+   "credits_ngn": "184672300.00",
+   "explained": 36,
+   "explained_ngn": "184672300.00",
+   "percent": "100.0",
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": null,
+   "other_income_ngn": "0.00",
+   "status": "company"
+  },
+  "totals": {
+   "money_in": "184672300.00",
+   "money_out": "106800000.00",
+   "net": "77872300.00",
+   "rows": 60
+  },
+  "year": 2026,
+  "years": [
+   2026
+  ]
+ },
+ "GET /workspaces/4/summary/?year=2025": {
+  "accounts": [
+   {
+    "as_of": "2026-12-28",
+    "balance_ngn": "83272300.00",
+    "id": 9,
+    "kind": "bank",
+    "name": "Zenith naira",
+    "platform": "",
+    "state": "agrees"
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-01",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-02",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-03",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-04",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-05",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-06",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-07",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-08",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-09",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-10",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-11",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-12",
+    "net": "0.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "0.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 0,
+   "credits_ngn": "0.00",
+   "explained": 0,
+   "explained_ngn": "0.00",
+   "percent": null,
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": null,
+   "other_income_ngn": "0.00",
+   "status": "company"
+  },
+  "totals": {
+   "money_in": "0.00",
+   "money_out": "0.00",
+   "net": "0.00",
+   "rows": 0
+  },
+  "year": 2025,
+  "years": [
+   2026
+  ]
+ },
+ "GET /workspaces/4/summary/?year=2026": {
+  "accounts": [
+   {
+    "as_of": "2026-12-28",
+    "balance_ngn": "83272300.00",
+    "id": 9,
+    "kind": "bank",
+    "name": "Zenith naira",
+    "platform": "",
+    "state": "agrees"
+   }
+  ],
+  "holdings": [],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "13886336.00",
+    "money_out": "8900000.00",
+    "month": "2026-01",
+    "net": "4986336.00"
+   },
+   {
+    "money_in": "14285528.00",
+    "money_out": "8900000.00",
+    "month": "2026-02",
+    "net": "5385528.00"
+   },
+   {
+    "money_in": "14628896.00",
+    "money_out": "8900000.00",
+    "month": "2026-03",
+    "net": "5728896.00"
+   },
+   {
+    "money_in": "14335576.00",
+    "money_out": "8900000.00",
+    "month": "2026-04",
+    "net": "5435576.00"
+   },
+   {
+    "money_in": "15013056.00",
+    "money_out": "8900000.00",
+    "month": "2026-05",
+    "net": "6113056.00"
+   },
+   {
+    "money_in": "17643492.00",
+    "money_out": "8900000.00",
+    "month": "2026-06",
+    "net": "8743492.00"
+   },
+   {
+    "money_in": "14986572.00",
+    "money_out": "8900000.00",
+    "month": "2026-07",
+    "net": "6086572.00"
+   },
+   {
+    "money_in": "15936320.00",
+    "money_out": "8900000.00",
+    "month": "2026-08",
+    "net": "7036320.00"
+   },
+   {
+    "money_in": "15668844.00",
+    "money_out": "8900000.00",
+    "month": "2026-09",
+    "net": "6768844.00"
+   },
+   {
+    "money_in": "15252724.00",
+    "money_out": "8900000.00",
+    "month": "2026-10",
+    "net": "6352724.00"
+   },
+   {
+    "money_in": "17280916.00",
+    "money_out": "8900000.00",
+    "month": "2026-11",
+    "net": "8380916.00"
+   },
+   {
+    "money_in": "15754040.00",
+    "money_out": "8900000.00",
+    "month": "2026-12",
+    "net": "6854040.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "184672300.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 36,
+   "credits_ngn": "184672300.00",
+   "explained": 36,
+   "explained_ngn": "184672300.00",
+   "percent": "100.0",
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": null,
+   "other_income_ngn": "0.00",
+   "status": "company"
+  },
+  "totals": {
+   "money_in": "184672300.00",
+   "money_out": "106800000.00",
+   "net": "77872300.00",
+   "rows": 60
+  },
+  "year": 2026,
+  "years": [
+   2026
+  ]
+ },
  "GET /workspaces/4/team/": [
   {
    "access_ends": null,
@@ -17703,7 +19270,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5962000.00",
+   "fiat_amount": "3161000.00",
    "id": 328,
    "kind": "bank_in",
    "label": "Freight income",
@@ -17729,7 +19296,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "3569000.00",
+   "fiat_amount": "4614000.00",
    "id": 329,
    "kind": "bank_in",
    "label": "Freight income",
@@ -17807,7 +19374,7 @@
    "description": "Maersk agency, US$4200 invoice converted",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "6215328.00",
+   "fiat_amount": "6282528.00",
    "id": 332,
    "kind": "bank_in",
    "label": "Freight income",
@@ -17816,7 +19383,7 @@
    "no_market_value": false,
    "occurred_on": "2026-02-09",
    "off_platform": false,
-   "own_rate": "1479.8400",
+   "own_rate": "1495.8400",
    "reference": "INV-020",
    "source": "sample",
    "source_ref": "",
@@ -17833,7 +19400,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "4002000.00",
+   "fiat_amount": "3340000.00",
    "id": 333,
    "kind": "bank_in",
    "label": "Freight income",
@@ -17859,7 +19426,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "3184000.00",
+   "fiat_amount": "4663000.00",
    "id": 334,
    "kind": "bank_in",
    "label": "Freight income",
@@ -17963,7 +19530,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5661000.00",
+   "fiat_amount": "3100000.00",
    "id": 338,
    "kind": "bank_in",
    "label": "Freight income",
@@ -17989,7 +19556,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "3412000.00",
+   "fiat_amount": "5326000.00",
    "id": 339,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18093,7 +19660,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "4718000.00",
+   "fiat_amount": "2610000.00",
    "id": 343,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18119,7 +19686,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5691000.00",
+   "fiat_amount": "5605000.00",
    "id": 344,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18223,7 +19790,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "3850000.00",
+   "fiat_amount": "3720000.00",
    "id": 348,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18249,7 +19816,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5106000.00",
+   "fiat_amount": "5133000.00",
    "id": 349,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18327,7 +19894,7 @@
    "description": "Maersk agency, US$4200 invoice converted",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "6309492.00",
+   "fiat_amount": "6330492.00",
    "id": 352,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18336,7 +19903,7 @@
    "no_market_value": false,
    "occurred_on": "2026-06-08",
    "off_platform": false,
-   "own_rate": "1502.2600",
+   "own_rate": "1507.2600",
    "reference": "INV-060",
    "source": "sample",
    "source_ref": "",
@@ -18353,7 +19920,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5011000.00",
+   "fiat_amount": "5351000.00",
    "id": 353,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18379,7 +19946,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5823000.00",
+   "fiat_amount": "5962000.00",
    "id": 354,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18457,7 +20024,7 @@
    "description": "Maersk agency, US$4200 invoice converted",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "6369972.00",
+   "fiat_amount": "6361572.00",
    "id": 357,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18466,7 +20033,7 @@
    "no_market_value": false,
    "occurred_on": "2026-07-08",
    "off_platform": false,
-   "own_rate": "1516.6600",
+   "own_rate": "1514.6600",
    "reference": "INV-070",
    "source": "sample",
    "source_ref": "",
@@ -18483,7 +20050,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5801000.00",
+   "fiat_amount": "4623000.00",
    "id": 358,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18509,7 +20076,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "3480000.00",
+   "fiat_amount": "4002000.00",
    "id": 359,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18587,7 +20154,7 @@
    "description": "Maersk agency, US$4200 invoice converted",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "6289920.00",
+   "fiat_amount": "6319320.00",
    "id": 362,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18596,7 +20163,7 @@
    "no_market_value": false,
    "occurred_on": "2026-08-10",
    "off_platform": false,
-   "own_rate": "1497.6000",
+   "own_rate": "1504.6000",
    "reference": "INV-080",
    "source": "sample",
    "source_ref": "",
@@ -18613,7 +20180,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5530000.00",
+   "fiat_amount": "3956000.00",
    "id": 363,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18639,7 +20206,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5790000.00",
+   "fiat_amount": "5661000.00",
    "id": 364,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18743,7 +20310,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "3318000.00",
+   "fiat_amount": "4681000.00",
    "id": 368,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18769,7 +20336,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "4620000.00",
+   "fiat_amount": "4718000.00",
    "id": 369,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18847,7 +20414,7 @@
    "description": "Maersk agency, US$4200 invoice converted",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "6300924.00",
+   "fiat_amount": "6296724.00",
    "id": 372,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18856,7 +20423,7 @@
    "no_market_value": false,
    "occurred_on": "2026-10-08",
    "off_platform": false,
-   "own_rate": "1500.2200",
+   "own_rate": "1499.2200",
    "reference": "INV-100",
    "source": "sample",
    "source_ref": "",
@@ -18873,7 +20440,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "3956000.00",
+   "fiat_amount": "3850000.00",
    "id": 373,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18899,7 +20466,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5494000.00",
+   "fiat_amount": "5106000.00",
    "id": 374,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18977,7 +20544,7 @@
    "description": "Maersk agency, US$4200 invoice converted",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "6476316.00",
+   "fiat_amount": "6446916.00",
    "id": 377,
    "kind": "bank_in",
    "label": "Freight income",
@@ -18986,7 +20553,7 @@
    "no_market_value": false,
    "occurred_on": "2026-11-09",
    "off_platform": false,
-   "own_rate": "1541.9800",
+   "own_rate": "1534.9800",
    "reference": "INV-110",
    "source": "sample",
    "source_ref": "",
@@ -19003,7 +20570,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "2614000.00",
+   "fiat_amount": "5011000.00",
    "id": 378,
    "kind": "bank_in",
    "label": "Freight income",
@@ -19029,7 +20596,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "5736000.00",
+   "fiat_amount": "5823000.00",
    "id": 379,
    "kind": "bank_in",
    "label": "Freight income",
@@ -19107,7 +20674,7 @@
    "description": "Maersk agency, US$4200 invoice converted",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "6464640.00",
+   "fiat_amount": "6473040.00",
    "id": 382,
    "kind": "bank_in",
    "label": "Freight income",
@@ -19116,7 +20683,7 @@
    "no_market_value": false,
    "occurred_on": "2026-12-08",
    "off_platform": false,
-   "own_rate": "1539.2000",
+   "own_rate": "1541.2000",
    "reference": "INV-120",
    "source": "sample",
    "source_ref": "",
@@ -19133,7 +20700,7 @@
    "description": "Accra Traders, GHS invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "4434000.00",
+   "fiat_amount": "5801000.00",
    "id": 383,
    "kind": "bank_in",
    "label": "Freight income",
@@ -19159,7 +20726,7 @@
    "description": "Lom\u00e9 Shipping, EUR invoice converted to naira",
    "fee_usd": "0.00",
    "fee_vat_usd": "0.00",
-   "fiat_amount": "3561000.00",
+   "fiat_amount": "3480000.00",
    "id": 384,
    "kind": "bank_in",
    "label": "Freight income",
@@ -19243,7 +20810,7 @@
   "method": "FIFO",
   "method_locked": true,
   "name": "Ifeoma Obi",
-  "other_income_ngn": "0.00",
+  "other_income_ngn": "17400000.00",
   "profile": "personal",
   "residence_state": "EN",
   "role": "accountant",
@@ -19252,9 +20819,9 @@
   "signoff": {
    "approved_at": null,
    "approved_by": null,
-   "fingerprint": "a2e8370749c5",
+   "fingerprint": "b3f8c0285f18",
    "locked": false,
-   "prepared_at": "2026-12-28T11:27:25.751918+00:00",
+   "prepared_at": "2026-12-28T23:24:50.898856+00:00",
    "prepared_by": "ifeoma.obi"
   },
   "tax_id": "",
@@ -19297,7 +20864,7 @@
    "approved_at": null,
    "approved_by": null,
    "locked": false,
-   "prepared_at": "2026-12-28T11:27:25.751918+00:00",
+   "prepared_at": "2026-12-28T23:24:50.898856+00:00",
    "prepared_by": "ifeoma.obi"
   },
   "workspace": {
@@ -19348,23 +20915,23 @@
    {
     "action": "Prepared the filing pack",
     "actor": "ifeoma.obi",
-    "hash": "d64c16a0ba9e",
+    "hash": "33ac4b50fbf7",
     "seq": 3,
-    "ts": "2026-12-28T11:27:25+00:00"
+    "ts": "2026-12-28T23:24:50+00:00"
    },
    {
     "action": "demo accepted accountant access",
     "actor": "ifeoma.obi",
-    "hash": "d1ca9ae09b5f",
+    "hash": "5cc8309ee327",
     "seq": 2,
-    "ts": "2026-12-28T11:27:25+00:00"
+    "ts": "2026-12-28T23:24:50+00:00"
    },
    {
     "action": "Created the workspace",
     "actor": "ifeoma.obi",
-    "hash": "976e9e5da0eb",
+    "hash": "d0ba7ca4a474",
     "seq": 1,
-    "ts": "2026-12-28T11:27:25+00:00"
+    "ts": "2026-12-28T23:24:50+00:00"
    }
   ],
   "verify": {
@@ -19395,7 +20962,7 @@
   }
  ],
  "GET /workspaces/5/filing-checklist/?year=2026": {
-  "days_left": 93,
+  "days_left": 92,
   "deadline": "2027-03-31",
   "deadline_note": "31 March is the date state tax offices announce; the Nigeria Tax Administration Act 2025 s.13 sets no day.",
   "items": [
@@ -19485,12 +21052,12 @@
   },
   "year": 2026,
   "year_figures": {
-   "balance_ngn": "0.00",
+   "balance_ngn": "25210.54",
    "before_start_year": false,
    "claimable_wht_ngn": "0.00",
    "disposals": 1,
    "expected_wht_ngn": "6900.00",
-   "extra_tax_ngn": "0.00",
+   "extra_tax_ngn": "25210.54",
    "gains_ngn": "120050.17",
    "loss_added_ngn": "0",
    "loss_carried_ngn": "0",
@@ -19499,8 +21066,8 @@
    "net_ngn": "120050.17",
    "nft_business_income_ngn": "0",
    "reward_income_ngn": "0",
-   "tax_with_gain_ngn": "0.00",
-   "tax_without_gain_ngn": "0",
+   "tax_with_gain_ngn": "3109210.54",
+   "tax_without_gain_ngn": "3084000.00",
    "taxable_gain_ngn": "120050.17",
    "wht_check": {
     "difference_ngn": "-6900.00",
@@ -19513,7 +21080,7 @@
   }
  },
  "GET /workspaces/5/filing-checklist/?year=2027": {
-  "days_left": 459,
+  "days_left": 458,
   "deadline": "2028-03-31",
   "deadline_note": "31 March is the date state tax offices announce; the Nigeria Tax Administration Act 2025 s.13 sets no day.",
   "items": [
@@ -19754,12 +21321,12 @@
   ],
   "years": [
    {
-    "balance_ngn": "0.00",
+    "balance_ngn": "25210.54",
     "before_start_year": false,
     "claimable_wht_ngn": "0.00",
     "disposals": 1,
     "expected_wht_ngn": "6900.00",
-    "extra_tax_ngn": "0.00",
+    "extra_tax_ngn": "25210.54",
     "gains_ngn": "120050.17",
     "loss_added_ngn": "0",
     "loss_carried_ngn": "0",
@@ -19768,8 +21335,8 @@
     "net_ngn": "120050.17",
     "nft_business_income_ngn": "0",
     "reward_income_ngn": "0",
-    "tax_with_gain_ngn": "0.00",
-    "tax_without_gain_ngn": "0",
+    "tax_with_gain_ngn": "3109210.54",
+    "tax_without_gain_ngn": "3084000.00",
     "taxable_gain_ngn": "120050.17",
     "wht_check": {
      "difference_ngn": "-6900.00",
@@ -19869,6 +21436,410 @@
    }
   ],
   "total_stake_ngn": "6900.00"
+ },
+ "GET /workspaces/5/summary/": {
+  "accounts": [
+   {
+    "as_of": "2026-12-25",
+    "balance_ngn": "11660000.00",
+    "id": 10,
+    "kind": "bank",
+    "name": "Access Bank salary",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 11,
+    "kind": "exchange",
+    "name": "Luno",
+    "platform": "luno",
+    "state": null
+   }
+  ],
+  "holdings": [
+   {
+    "asset": "BTC",
+    "cost_usd": "464.54",
+    "units": "0.007"
+   }
+  ],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-01",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-02",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-03",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-04",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-05",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-06",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-07",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-08",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-09",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-10",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-11",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-12",
+    "net": "900000.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "17400000.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 12,
+   "credits_ngn": "17400000.00",
+   "explained": 12,
+   "explained_ngn": "17400000.00",
+   "percent": "100.0",
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": "3109210.54",
+   "extra_from_gains_ngn": "25210.54",
+   "other_income_ngn": "17400000.00",
+   "status": "draft"
+  },
+  "totals": {
+   "money_in": "17400000.00",
+   "money_out": "6600000.00",
+   "net": "10800000.00",
+   "rows": 36
+  },
+  "year": 2026,
+  "years": [
+   2026
+  ]
+ },
+ "GET /workspaces/5/summary/?year=2025": {
+  "accounts": [
+   {
+    "as_of": "2026-12-25",
+    "balance_ngn": "11660000.00",
+    "id": 10,
+    "kind": "bank",
+    "name": "Access Bank salary",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 11,
+    "kind": "exchange",
+    "name": "Luno",
+    "platform": "luno",
+    "state": null
+   }
+  ],
+  "holdings": [
+   {
+    "asset": "BTC",
+    "cost_usd": "464.54",
+    "units": "0.007"
+   }
+  ],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-01",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-02",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-03",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-04",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-05",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-06",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-07",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-08",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-09",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-10",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-11",
+    "net": "0.00"
+   },
+   {
+    "money_in": "0.00",
+    "money_out": "0.00",
+    "month": "2025-12",
+    "net": "0.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "0.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 0,
+   "credits_ngn": "0.00",
+   "explained": 0,
+   "explained_ngn": "0.00",
+   "percent": null,
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": null,
+   "other_income_ngn": "17400000.00",
+   "status": "none"
+  },
+  "totals": {
+   "money_in": "0.00",
+   "money_out": "0.00",
+   "net": "0.00",
+   "rows": 0
+  },
+  "year": 2025,
+  "years": [
+   2026
+  ]
+ },
+ "GET /workspaces/5/summary/?year=2026": {
+  "accounts": [
+   {
+    "as_of": "2026-12-25",
+    "balance_ngn": "11660000.00",
+    "id": 10,
+    "kind": "bank",
+    "name": "Access Bank salary",
+    "platform": "",
+    "state": "agrees"
+   },
+   {
+    "as_of": null,
+    "balance_ngn": null,
+    "id": 11,
+    "kind": "exchange",
+    "name": "Luno",
+    "platform": "luno",
+    "state": null
+   }
+  ],
+  "holdings": [
+   {
+    "asset": "BTC",
+    "cost_usd": "464.54",
+    "units": "0.007"
+   }
+  ],
+  "holdings_note": "At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.",
+  "months": [
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-01",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-02",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-03",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-04",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-05",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-06",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-07",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-08",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-09",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-10",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-11",
+    "net": "900000.00"
+   },
+   {
+    "money_in": "1450000.00",
+    "money_out": "550000.00",
+    "month": "2026-12",
+    "net": "900000.00"
+   }
+  ],
+  "proof": {
+   "by": {
+    "categorised": "17400000.00",
+    "linked_to_sale": "0.00",
+    "noted_in_review": "0.00"
+   },
+   "credits": 12,
+   "credits_ngn": "17400000.00",
+   "explained": 12,
+   "explained_ngn": "17400000.00",
+   "percent": "100.0",
+   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue.",
+   "unexplained": 0,
+   "unexplained_ngn": "0.00"
+  },
+  "tax": {
+   "estimate_ngn": "3109210.54",
+   "extra_from_gains_ngn": "25210.54",
+   "other_income_ngn": "17400000.00",
+   "status": "draft"
+  },
+  "totals": {
+   "money_in": "17400000.00",
+   "money_out": "6600000.00",
+   "net": "10800000.00",
+   "rows": 36
+  },
+  "year": 2026,
+  "years": [
+   2026
+  ]
  },
  "GET /workspaces/5/transactions/": [
   {

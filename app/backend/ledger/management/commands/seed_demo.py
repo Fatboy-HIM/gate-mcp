@@ -110,7 +110,7 @@ class Command(BaseCommand):
 
     # ── 1. a freelancer paid in dollars and USDT ──
     def freelancer(self, me):
-        w = self.ws(me, "Amaka Eze Design Studio", "freelancer", residence_state="LA")
+        w = self.ws(me, "Amaka Eze Design Studio", "freelancer", residence_state="LA", other_income_ngn=D("16800000.00"))
         kuda = self.acct(w, "Kuda (naira)", "bank", "420000.00", date(2026, 1, 1))
         busha = self.acct(w, "Busha wallet", "exchange", platform="busha")
         clients = ["Northwind Studio (UK)", "Bluebird Apps (US)", "Atlas Media (DE)"]
@@ -182,7 +182,7 @@ class Command(BaseCommand):
         for m in range(1, 13):
             for wk in range(4):
                 on = self.weekday(date(2026, m, 3 + wk * 7))
-                self.tx(w, pos, "bank_in", on, fiat_amount=D(self.rng.randint(380, 720) * 1000), description="POS settlement week %d" % (wk + 1),
+                self.tx(w, pos, "bank_in", on, fiat_amount=D(self.rng.randint(780, 1250) * 1000), description="POS settlement week %d" % (wk + 1),
                         reference="MP-%02d%d" % (m, wk), label="Sales")
                 self.tx(w, gtb, "bank_in", on, fiat_amount=D(self.rng.randint(120, 300) * 1000), description="Catering order transfer",
                         reference="GT-%02d%d" % (m, wk), label="Sales")
@@ -217,7 +217,7 @@ class Command(BaseCommand):
 
     # ── 5. a salaried person with investments, whose accountant is the demo user ──
     def personal(self, owner, accountant):
-        w = self.ws(owner, "Ifeoma Obi", "personal", residence_state="EN")
+        w = self.ws(owner, "Ifeoma Obi", "personal", residence_state="EN", other_income_ngn=D("17400000.00"))
         Membership.objects.create(workspace=w, user=accountant, role="accountant", access_ends=date(2027, 4, 30))
         audit.append(w, owner, "%s accepted accountant access" % accountant.get_username(), {})
         access = self.acct(w, "Access Bank salary", "bank", "860000.00", date(2026, 1, 1))

@@ -11,7 +11,7 @@ from rest_framework.exceptions import NotFound
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
-from . import reference, security, services, yearend
+from . import reference, security, services, summary, yearend
 from .models import NafemRate, RateChange, Transaction
 from .views import dec_field, handled, member
 
@@ -153,3 +153,18 @@ def import_rate_file(request):
                                       old_source=old.source if old else "", new_source=r["source"],
                                       by=request.user, by_username=request.user.get_username())
     return Response(services.to_json(summary | {"saved": True}))
+
+
+# ── the Home screen ──
+@api_view(["GET"])
+@handled
+def home(request, pk):
+    """Money in and out by month, proof of funds, accounts, holdings at cost and the year's draft tax, for one calendar year."""
+    ws, _ = member(request, pk)
+    raw = request.query_params.get("year")
+    if raw and not re.fullmatch(r"[0-9]{4}", raw):
+        raise services.Refused("Choose a year between 2015 and 2100.", "invalid")
+    year = int(raw) if raw else (summary.years_with_rows(ws) or [timezone.localdate().year])[-1]
+    if not 2015 <= year <= 2100:
+        raise services.Refused("Choose a year between 2015 and 2100.", "invalid")
+    return Response(summary.home_summary(ws, year))
