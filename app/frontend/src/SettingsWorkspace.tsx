@@ -135,7 +135,7 @@ export function SettingsWorkspace({ ws, info, toast, onChanged, onProfileChanged
         <Card>
           <ProfilePicker
             ws={ws} value={info.profile ?? ""} legend="Who these books are for" quiet
-            onSaved={(p) => { toast("Saved. The Overview now suggests next steps for these books."); if (onProfileChanged) onProfileChanged(p); else onChanged(); }}
+            onSaved={(p) => { toast("Saved. Home now suggests next steps for these books."); if (onProfileChanged) onProfileChanged(p); else onChanged(); }}
           />
         </Card>
       )}

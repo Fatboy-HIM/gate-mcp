@@ -55,6 +55,7 @@ urlpatterns = [
     path("workspaces/<int:pk>/wht/", w.wht_check),
     path("workspaces/<int:pk>/wht/<int:tx>/receipt/", w.wht_receipt),
     path("workspaces/<int:pk>/filing-checklist/", w.filing_checklist),
+    path("workspaces/<int:pk>/summary/", w.home),
     path("staff/ndpa-evidence/", w.ndpa_evidence),
     # staff tools for the company's data protection duties
     path("staff/breaches/", c.breaches),

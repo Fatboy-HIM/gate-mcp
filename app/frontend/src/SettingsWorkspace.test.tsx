@@ -90,7 +90,7 @@ describe("SettingsWorkspace: links from server data", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     await screen.findByRole("radio", { name: /Small business/ });
     expect(patches).toContainEqual({ profile: "business" });
-    expect(toast).toHaveBeenCalledWith("Saved. The Overview now suggests next steps for these books.");
+    expect(toast).toHaveBeenCalledWith("Saved. Home now suggests next steps for these books.");
   });
 
   it("shows an accountant who the books are for, without the picker", () => {

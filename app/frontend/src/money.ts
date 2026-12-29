@@ -70,3 +70,18 @@ export function usd(s: string): string {
   const [w = "0", f = "00"] = fromMinor(v).split(".");
   return `${neg ? "−" : ""}$${group(w)}.${f}`;
 }
+
+/**
+ * A short naira label for a chart axis or a tight space: ₦850k, ₦1.2m, ₦3.4bn. Display only: it takes a number that has
+ * already been read from a decimal string for drawing, and the exact figure is always shown beside it or in the table.
+ */
+export function nairaCompact(n: number): string {
+  if (!Number.isFinite(n)) return "₦0";
+  const sign = n < 0 ? "−" : "";
+  const a = Math.abs(n);
+  const fmt = (v: number, unit: string) => `${sign}₦${(v >= 100 ? Math.round(v).toString() : v.toFixed(1).replace(/\.0$/, ""))}${unit}`;
+  if (a >= 1e9) return fmt(a / 1e9, "bn");
+  if (a >= 1e6) return fmt(a / 1e6, "m");
+  if (a >= 1e3) return fmt(a / 1e3, "k");
+  return `${sign}₦${Math.round(a)}`;
+}

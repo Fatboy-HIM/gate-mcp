@@ -26,6 +26,7 @@
   grid-template-columns: 80px minmax(0, 1fr);
   background: linear-gradient(to right, var(--ink) 0 80px, transparent 80px);
 }
+.shell[data-wc="large"] { background: linear-gradient(to right, var(--ink) 0 240px, transparent 240px); }
 .content { min-width: 0; display: flex; flex-direction: column; }
 .shell[data-wc] .main { padding: var(--s-5) var(--pad-x) 96px; }
 .shell[data-wc="compact"] .main {
@@ -37,7 +38,7 @@
 .shell[data-wc="compact"] .batch { bottom: calc(var(--navbar-h) + env(safe-area-inset-bottom) + var(--s-2)); }
 .shell[data-wc="compact"] .top h1, .shell[data-wc="medium"] .top h1 { font-size: var(--step-2); }
 
-/* Brand mark on its light chip, as in the labelled rail. #010101 on #f1f1ef: 18.5:1. */
+/* Brand mark on its light chip (the mark fades to black, so it needs a light ground on the black chrome). */
 .rail-mark { display: inline-grid; place-items: center; flex: none; background: #f1f1ef; border-radius: var(--r-s); padding: 6px 8px; }
 .rail-mark img { display: block; width: 46px; height: auto; }
 
@@ -51,19 +52,19 @@
 .navrail .rail-mark { margin-bottom: var(--s-4); }
 .navrail a, .navbar a {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-  color: #d2d5da; /* 14.2:1 on --ink */ text-decoration: none; font-size: 12px; font-weight: 600; line-height: 16px; letter-spacing: .01em;
+  color: var(--on-chrome-muted); /* 12.96:1 on --ink */ text-decoration: none; font-size: 12px; font-weight: 600; line-height: 16px; letter-spacing: .01em;
   -webkit-tap-highlight-color: transparent;
 }
 .navrail a { width: 72px; min-height: 56px; }
 .navbar a { min-height: 56px; min-width: 0; }
 .ind { position: relative; width: 56px; height: 32px; border-radius: 16px; display: grid; place-items: center; transition: background-color var(--dur-1) var(--ease-out); }
-.navrail a:hover .ind, .navbar a:hover .ind { background: var(--ink-3); color: #fff; }
-.navrail a[aria-current="page"], .navbar a[aria-current="page"] { color: #fff; /* 20.9:1 */ }
+.navrail a:hover .ind, .navbar a:hover .ind { background: var(--ink-3); color: var(--on-chrome); }
+.navrail a[aria-current="page"], .navbar a[aria-current="page"] { color: var(--on-chrome); /* 20.9:1 */ }
 /* Active indicator: the gold pill is the current-navigation marker. Gold on --ink 7.5:1; the --ink icon on gold 7.5:1. */
-.navrail a[aria-current="page"] .ind, .navbar a[aria-current="page"] .ind { background: var(--gold); color: var(--ink); }
+.navrail a[aria-current="page"] .ind, .navbar a[aria-current="page"] .ind { background: var(--gold); color: var(--on-gold); }
 .dest-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
 /* Count badge on Review: --ink on white 20.9:1, with a ring so it reads on the gold pill too. */
-.dot-count { position: absolute; top: -5px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #fff; color: var(--ink); font-size: 11px; line-height: 18px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--ink); }
+.dot-count { position: absolute; top: -5px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--on-chrome); color: var(--ink); font-size: 11px; line-height: 18px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--ink); }
 .navrail :focus-visible, .navbar :focus-visible { outline: 2px solid var(--gold-line); /* 9.7:1 on --ink */ outline-offset: 2px; border-radius: var(--r-s); }
 
 .navbar {
@@ -101,19 +102,19 @@
 .ws-button:hover { border-color: var(--ink-3); }
 .ws-button .icon { flex: none; transition: transform var(--dur-2) var(--ease-out); }
 .ws-button[aria-expanded="true"] .icon { transform: rotate(180deg); }
-/* On the black rail: white name 18.1:1 and grey role 7.6:1 on --ink-2; border #8b9098 5.6:1. */
+/* On the black rail: white name 18.1:1 and grey role 11.2:1 on --ink-2; border 5.6:1. */
 .ws-switch.dark { margin: 0 var(--s-3) var(--s-4); }
-.ws-switch.dark .ws-button { background: var(--ink-2); border-color: #8b9098; color: #fff; max-width: none; }
+.ws-switch.dark .ws-button { background: var(--ink-2); border-color: var(--chrome-line); color: var(--on-chrome); max-width: none; }
 .ws-switch.dark .ws-button:hover { background: var(--ink-3); }
-.ws-switch.dark .ws-meta { color: #a3a8af; }
-.ws-switch.dark.static .ws-name { color: #fff; }
+.ws-switch.dark .ws-meta { color: var(--on-chrome-muted); }
+.ws-switch.dark.static .ws-name { color: var(--on-chrome); }
 .ws-switch.dark :focus-visible { outline-color: var(--gold-line); }
 
 .popover {
   position: absolute; top: calc(100% + 6px); left: 0; z-index: 55;
   width: max(100%, 280px); max-width: min(360px, calc(100vw - 24px));
   display: grid; gap: 2px; padding: var(--s-2);
-  background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow-3);
+  background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow-3);
   animation: panel-in var(--dur-2) var(--ease-out);
 }
 .popover.end { left: auto; right: 0; }
@@ -141,7 +142,7 @@
   color: var(--muted); /* 6.8:1 on white */ text-decoration: none; font-weight: 550; white-space: nowrap;
 }
 .subnav a:hover { color: var(--text); }
-.subnav a[aria-current="page"] { color: var(--ink); font-weight: 650; }
+.subnav a[aria-current="page"] { color: var(--strong); font-weight: 650; }
 /* Current page underline in --gold-dim: 4.0:1 on white (WCAG 1.4.11 asks 3:1); weight and colour change too. */
 .subnav a[aria-current="page"]::after { content: ""; position: absolute; left: var(--s-3); right: var(--s-3); bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--gold-dim); }
 .subnav a:focus-visible { outline-offset: -4px; }
@@ -155,7 +156,7 @@
 .supporting-pane .card { padding: var(--s-4); }
 .supporting-pane .callout { margin: 0; }
 .with-pane-main .grid3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
-.pane-figure { font: 600 var(--step-3)/1.15 var(--font-display); letter-spacing: -.01em; }
+.pane-figure { font: 650 var(--step-3)/1.15 var(--font-ui); letter-spacing: -.02em; }
 .pane-steps { margin: 0; padding-left: 1.25em; display: grid; gap: 6px; font-size: var(--step--1); line-height: 1.5; color: var(--text); }
 
 /* ── feed: cards in a grid that adds columns as the room allows (1 on compact, 2 or more wider) ── */
@@ -216,10 +217,38 @@ fieldset.profile-set > legend { padding: 0; margin-bottom: var(--s-3); }
 }
 
 /* Preview build only (npm run build:preview): a plain strip above the app saying the books are made up.
-   #17191c on #faf0d6 is about 15:1. */
+   --text on --gold-soft: 16.25:1 light, 13.56:1 dark. */
 .preview-banner { background: var(--gold-soft); color: var(--text); border-bottom: 1px solid var(--gold-line); padding: 8px 16px;
   padding-top: max(8px, env(safe-area-inset-top)); font-size: var(--step--1); line-height: 1.4; text-align: center; }
 
 /* The page heading takes focus after navigation so screen readers announce the page (App.tsx). It is not a control,
    so no focus ring is drawn on it (WCAG 2.4.7 applies to operable components). */
 h1[tabindex="-1"]:focus { outline: none; }
+
+/* Notices at the top (the preview strip and "Draft figures only"): in full from 600 px. On a phone each is one line, with
+   the rest behind a tap on the line (a native <details>), so the two take about 72 px of an 844 px screen, not 140. The
+   words "Draft figures only" and "Cee Ledger does not give tax advice" are always on screen. */
+.notice > summary { list-style: none; cursor: default; }
+.notice > summary::-webkit-details-marker { display: none; }
+.notice .notice-toggle, .notice .notice-body { display: none; }
+.notice .notice-body { margin: 2px 0 0; max-width: none; }
+@media (max-width: 599px) {
+  .notice { padding-top: 0; padding-bottom: 0; text-align: left; }
+  .preview-banner.notice { padding-top: env(safe-area-inset-top); }
+  .notice > summary { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; padding: 6px 0; cursor: pointer; font-size: var(--step--2); line-height: 1.35; }
+  .notice > summary > :first-child { flex: 1 1 auto; min-width: 0; }
+  .notice .notice-wide { display: none; }
+  .notice .notice-toggle { display: inline-flex; align-items: center; gap: 2px; flex: none; font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+  .notice .notice-toggle::after { content: ""; width: 6px; height: 6px; margin-left: 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform var(--dur-1) var(--ease-out); }
+  .notice[open] .notice-toggle::after { transform: translateY(1px) rotate(225deg); }
+  .notice[open] .notice-body { display: block; padding-bottom: 8px; font-size: var(--step--2); line-height: 1.45; }
+  .notice > summary:focus-visible { outline-offset: -2px; }
+}
+/* On the narrowest phones (360 px) the toggle is its chevron alone, so "Draft figures only. Cee Ledger does not give tax
+   advice." keeps to one line. The summary keeps its 36 px height as the tap target. */
+@media (max-width: 374px) {
+  .notice { padding-left: 12px; padding-right: 12px; }
+  .notice .notice-toggle { font-size: 0; width: 20px; justify-content: center; }
+  .notice .notice-toggle::after { margin-left: 0; }
+  .banner.notice > summary { letter-spacing: -.01em; }
+}

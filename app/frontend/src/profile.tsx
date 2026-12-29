@@ -6,7 +6,7 @@ import { Callout, message } from "./ui";
 /*
  * Who the books are for. The six kinds of customer from the product research are the five below plus their
  * accountants, who have their own role rather than a profile. The profile only orders and words suggestions on the
- * Overview and labels the workspace in the switcher. It never changes a tax figure and never hides a page.
+ * Home screen and labels the workspace in the switcher. It never changes a tax figure and never hides a page.
  */
 export const PROFILES: { k: Exclude<Profile, "">; l: string; d: string }[] = [
   { k: "personal", l: "Salary and personal investments", d: "You are paid a salary and keep savings, shares or crypto on the side." },
@@ -74,7 +74,7 @@ const ADD_TEXT: Partial<Record<Profile, string>> = {
  */
 export const TWO_RATES_NOTE = "Each foreign-currency line keeps the rate your bank slip or trade shows. It is shown beside the official CBN rate. Tax always uses the official rate.";
 
-/** The Overview's other places, most useful first for who the books are for. Owner-only links are left out for accountants. */
+/** Home's other places, most useful first for who the books are for. Owner-only links are left out for accountants. */
 export function quickLinks(p: Profile | undefined, role: Role): QuickLink[] {
   const prof = p ?? "";
   return ORDER[prof]

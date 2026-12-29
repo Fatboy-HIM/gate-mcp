@@ -110,10 +110,11 @@ class Command(BaseCommand):
 
     # ── 1. a freelancer paid in dollars and USDT ──
     def freelancer(self, me):
-        w = self.ws(me, "Amaka Eze Design Studio", "freelancer", residence_state="LA")
+        w = self.ws(me, "Amaka Eze Design Studio", "freelancer", residence_state="LA", other_income_ngn=D("16800000.00"))
         kuda = self.acct(w, "Kuda (naira)", "bank", "420000.00", date(2026, 1, 1))
         busha = self.acct(w, "Busha wallet", "exchange", platform="busha")
         clients = ["Northwind Studio (UK)", "Bluebird Apps (US)", "Atlas Media (DE)"]
+        extra = random.Random(11)
         for m in range(1, 13):
             on = self.weekday(date(2026, m, 6))
             usd = D(self.rng.choice([900, 1200, 1500, 1800]))
@@ -124,6 +125,13 @@ class Command(BaseCommand):
             self.tx(w, kuda, "bank_out", self.weekday(date(2026, m, 12)), fiat_amount=D("-38500.00"), description="ADOBE *CREATIVE CLOUD",
                     label="Software" if m < 11 else "")
             self.tx(w, kuda, "bank_out", self.weekday(date(2026, m, 20)), fiat_amount=D("-25000.00"), description="Spectranet internet", label="Internet")
+            # everyday spending that moves from month to month (its own random source, so the other sample books stay the same)
+            self.tx(w, kuda, "bank_out", self.weekday(date(2026, m, 15)), fiat_amount=-D(extra.randint(18, 64) * 1000),
+                    description="BOLT rides, month total", label="Transport")
+        for m, d, amt, what, cat in [(2, 18, 340000, "Wacom drawing tablet", "Equipment"), (4, 22, 120000, "Laptop repair, Computer Village", "Equipment"),
+                                     (7, 8, 212000, "Flight Lagos to Abuja, client workshop", "Travel"), (7, 9, 96000, "Hotel, Abuja, 2 nights", "Travel"),
+                                     (9, 24, 150000, "Design course, online", "Training"), (12, 10, 75000, "Accountant, year-end review", "Professional fees")]:
+            self.tx(w, kuda, "bank_out", self.weekday(date(2026, m, d)), fiat_amount=-D(amt), description=what, label=cat)
         # USDT kept from a client paid in crypto, then sold peer to peer
         for i, (m, d, units) in enumerate([(3, 10, "500"), (6, 11, "800"), (9, 9, "650"), (11, 17, "700")]):
             on = self.weekday(date(2026, m, d))
@@ -182,7 +190,7 @@ class Command(BaseCommand):
         for m in range(1, 13):
             for wk in range(4):
                 on = self.weekday(date(2026, m, 3 + wk * 7))
-                self.tx(w, pos, "bank_in", on, fiat_amount=D(self.rng.randint(380, 720) * 1000), description="POS settlement week %d" % (wk + 1),
+                self.tx(w, pos, "bank_in", on, fiat_amount=D(self.rng.randint(780, 1250) * 1000), description="POS settlement week %d" % (wk + 1),
                         reference="MP-%02d%d" % (m, wk), label="Sales")
                 self.tx(w, gtb, "bank_in", on, fiat_amount=D(self.rng.randint(120, 300) * 1000), description="Catering order transfer",
                         reference="GT-%02d%d" % (m, wk), label="Sales")
@@ -217,7 +225,7 @@ class Command(BaseCommand):
 
     # ── 5. a salaried person with investments, whose accountant is the demo user ──
     def personal(self, owner, accountant):
-        w = self.ws(owner, "Ifeoma Obi", "personal", residence_state="EN")
+        w = self.ws(owner, "Ifeoma Obi", "personal", residence_state="EN", other_income_ngn=D("17400000.00"))
         Membership.objects.create(workspace=w, user=accountant, role="accountant", access_ends=date(2027, 4, 30))
         audit.append(w, owner, "%s accepted accountant access" % accountant.get_username(), {})
         access = self.acct(w, "Access Bank salary", "bank", "860000.00", date(2026, 1, 1))

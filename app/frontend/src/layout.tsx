@@ -117,7 +117,7 @@ export function WithPane({ children, pane, label }: { children: ReactNode; pane:
   );
 }
 
-type IconName = "home" | "review" | "books" | "reports" | "more" | "back" | "chevron" | "account" | "check";
+type IconName = "home" | "review" | "books" | "reports" | "more" | "back" | "chevron" | "account" | "check" | "next" | "sun" | "moon" | "device" | "install" | "alert" | "calendar" | "rate" | "search" | "close";
 
 const PATHS: Record<IconName, ReactNode> = {
   home: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
@@ -129,6 +129,16 @@ const PATHS: Record<IconName, ReactNode> = {
   chevron: <path d="m7 10 5 5 5-5" />,
   account: <><circle cx="12" cy="8.5" r="3.75" /><path d="M4.75 20a7.25 7.25 0 0 1 14.5 0" /></>,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  next: <path d="m10 6 6 6-6 6" />,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.41 1.41M17.13 17.13l1.41 1.41M5.46 18.54l1.41-1.41M17.13 6.87l1.41-1.41" /></>,
+  moon: <path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z" />,
+  device: <><rect x="3.5" y="4.5" width="17" height="12" rx="1.5" /><path d="M9 20h6M12 16.5V20" /></>,
+  install: <><path d="M12 4v10.5M7.5 10 12 14.5 16.5 10" /><path d="M5 17.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1.5" /></>,
+  alert: <><path d="M12 4 21 19.5H3z" /><path d="M12 10v4.25M12 16.9v.1" /></>,
+  calendar: <><rect x="4" y="5.5" width="16" height="14.5" rx="2" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></>,
+  rate: <><path d="M4 8h13.5M14 4.5 17.5 8 14 11.5" /><path d="M20 16H6.5M10 12.5 6.5 16l3.5 3.5" /></>,
+  search: <><circle cx="11" cy="11" r="6.25" /><path d="m15.75 15.75 4 4" /></>,
+  close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
 };
 
 /** A small line icon drawn here, so nothing is loaded from an icon font or a third party. Always decorative: the text beside it names the control. */
