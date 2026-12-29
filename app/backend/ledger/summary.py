@@ -32,6 +32,7 @@ def home_summary(ws, year):
     money_in = money_out = explained = ZERO
     by = {"linked_to_sale": ZERO, "categorised": ZERO, "noted_in_review": ZERO}
     credits = explained_n = 0
+    sources, spending = defaultdict(lambda: [ZERO, 0]), defaultdict(lambda: [ZERO, 0])
     for t in rows:
         amt = t.fiat_amount or ZERO
         m = months[t.occurred_on.month]
@@ -41,6 +42,9 @@ def home_summary(ws, year):
             credits += 1
             linked = _has(t, "match_as_credit")
             noted = _has(t, "resolution")
+            src = "Crypto sales" if linked else (t.label or ("Noted in review" if noted else "Not explained yet"))
+            sources[src][0] += amt
+            sources[src][1] += 1
             if linked:
                 by["linked_to_sale"] += amt
             elif t.label:
@@ -54,6 +58,8 @@ def home_summary(ws, year):
             out = -amt if amt < 0 else amt
             money_out += out
             m["money_out"] += out
+            spending[t.label or "No category yet"][0] += out
+            spending[t.label or "No category yet"][1] += 1
     series = [{**m, "net": m["money_in"] - m["money_out"]} for m in months.values()]
     return services.to_json({
         "year": year,
@@ -64,9 +70,21 @@ def home_summary(ws, year):
                   "credits": credits, "explained": explained_n, "unexplained": credits - explained_n,
                   "percent": _pct(explained, money_in), "by": by,
                   "rule": "A credit counts as explained once it is linked to the sale that produced it, given a category, or noted in the review queue."},
+        "money_in_by": _ranked(sources),
+        "money_out_by": _ranked(spending),
         "accounts": _accounts(ws),
         **_engine_figures(ws, year),
     })
+
+
+def _ranked(groups, top=5):
+    """Largest first; past the top five, the rest fold into one "Everything else" row so a chart never needs more than six bars."""
+    items = sorted(groups.items(), key=lambda kv: (-kv[1][0], kv[0]))
+    rows = [{"name": k, "amount_ngn": v[0], "count": v[1]} for k, v in items[:top]]
+    rest = items[top:]
+    if rest:
+        rows.append({"name": "Everything else", "amount_ngn": sum((v[0] for _, v in rest), ZERO), "count": sum(v[1] for _, v in rest)})
+    return rows
 
 
 def _has(t, rel):

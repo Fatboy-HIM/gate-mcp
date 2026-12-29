@@ -51,3 +51,19 @@ def test_strangers_get_404_and_bad_years_400(ws, users, api):
     assert api(users[0]).get(url(ws, "?year=20x6")).status_code == 400
     assert api(users[1]).get(url(ws)).status_code == 200  # the accountant reads it too
     assert Membership.objects.filter(workspace=ws).count() == 2
+
+
+def test_money_in_and_out_are_grouped_by_category_largest_first(ws, accounts, users, api, rates):
+    opay = accounts["opay"]
+    mk(ws, opay, "bank_in", "2026-03-02", fiat_amount=D("90000.00"), label="Salary")
+    mk(ws, opay, "bank_in", "2026-04-02", fiat_amount=D("90000.00"), label="Salary")
+    mk(ws, opay, "bank_in", "2026-04-09", fiat_amount=D("30000.00"))
+    for i, (cat, amt) in enumerate([("Rent", 70000), ("Food", 9000), ("Fuel", 8000), ("Data", 7000), ("Gym", 6000), ("Books", 5000), ("Gifts", 4000)]):
+        mk(ws, opay, "bank_out", "2026-05-%02d" % (i + 1), fiat_amount=-D(amt), label=cat)
+    mk(ws, opay, "bank_out", "2026-06-01", fiat_amount=D("-3000.00"))
+    d = api(users[0]).get(url(ws, "?year=2026")).json()
+    assert d["money_in_by"] == [{"name": "Salary", "amount_ngn": "180000.00", "count": 2},
+                                {"name": "Not explained yet", "amount_ngn": "30000.00", "count": 1}]
+    out = d["money_out_by"]
+    assert [r["name"] for r in out] == ["Rent", "Food", "Fuel", "Data", "Gym", "Everything else"]
+    assert out[-1] == {"name": "Everything else", "amount_ngn": "12000.00", "count": 3}  # books, gifts and one with no category
