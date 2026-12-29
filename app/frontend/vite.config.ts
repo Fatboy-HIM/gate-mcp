@@ -46,7 +46,7 @@ function previewPage(): Plugin {
     apply: "build",
     transformIndexHtml(html) {
       return html
-        .replace(/<title>[^<]*<\/title>/, "<title>Cee Ledger preview</title>\n    <meta name=\"claude:search\" content=\"A clickable preview of the Cee Ledger bookkeeping and tax web app, running on made-up sample books for a freelancer, a P2P trader, a small business, a multi-currency business and an accountant's client. Switch workspaces, work the review queue, and look at balance proofs, gains and the year-end checklist.\" />");
+        .replace(/<title>[^<]*<\/title>/, "<title>Cee Ledger preview</title>\n    <meta name=\"claude:search\" content=\"A clickable preview of the Cee Ledger bookkeeping and tax web app, running on made-up sample books for a freelancer, a P2P trader, a small business, a multi-currency business and an accountant's client. Switch workspaces, work the review queue, and look at balance proofs, gains and the year-end checklist, or find and book a checked accountant in the marketplace.\" />");
     },
   };
 }
