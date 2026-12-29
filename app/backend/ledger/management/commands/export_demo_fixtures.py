@@ -53,11 +53,22 @@ class Command(BaseCommand):
 
         for p in ["/auth/me/", "/security/", "/reference/", "/rates/summary/", "/privacy/requests/", "/privacy/data-locations/"]:
             get(p)
+        # the accountant marketplace (made-up accountants from seed_marketplace_demo)
+        for p in ["/marketplace/options/", "/marketplace/advisors/", "/marketplace/me/", "/marketplace/me/requests/"]:
+            get(p)
+        for a in data.get("GET /marketplace/advisors/", {}).get("results", []):
+            get("/marketplace/advisors/%d/" % a["id"])
+            if a.get("firm"):
+                get("/marketplace/firms/%d/" % a["firm"]["id"])
+        me = (data.get("GET /marketplace/me/") or {}).get("profile")
+        if me:
+            get("/marketplace/advisors/%d/" % me["id"])
         for m in Membership.objects.filter(user=user, revoked=False).select_related("workspace"):
             w = "/workspaces/%d" % m.workspace_id
             for p in ["/", "/review/", "/accounts/", "/balance-proof/", "/filing-checklist/?year=2026", "/filing-checklist/?year=2027",
                       "/wht/", "/rates/", "/gains/", "/audit/", "/team/", "/invitations/", "/debit-suggestions/", "/accountant/",
-                      "/accountant/notes/", "/transactions/", "/summary/", "/summary/?year=2026", "/summary/?year=2025"]:
+                      "/accountant/notes/", "/transactions/", "/summary/", "/summary/?year=2026", "/summary/?year=2025",
+                      "/marketplace/requests/"]:
                 get(w + p)
             review = data.get("GET %s/review/" % w, {"items": []})["items"]
             for item in review:

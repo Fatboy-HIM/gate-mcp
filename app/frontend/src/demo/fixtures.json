@@ -36,6 +36,2634 @@
    }
   ]
  },
+ "GET /marketplace/advisors/": {
+  "count": 7,
+  "ranking_note": "Ranked by fit with what you asked for, then whether they can take you on, then reply speed and reviews from finished bookings. Nobody pays for a higher place.",
+  "results": [
+   {
+    "activity": "Active today",
+    "client_types": [
+     {
+      "code": "trader",
+      "label": "Trader or P2P merchant"
+     },
+     {
+      "code": "freelancer",
+      "label": "Freelancer or remote worker"
+     },
+     {
+      "code": "personal",
+      "label": "Salary and personal investments"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ICAN",
+      "body_name": "Institute of Chartered Accountants of Nigeria",
+      "checked_at": "2026-07-03T00:48:10.899477Z",
+      "id": 1,
+      "title": "ACA",
+      "year_admitted": 2017
+     },
+     {
+      "body": "CITN",
+      "body_name": "Chartered Institute of Taxation of Nigeria",
+      "checked_at": "2026-08-03T00:48:10.899477Z",
+      "id": 2,
+      "title": "ACTI",
+      "year_admitted": 2019
+     }
+    ],
+    "display_name": "Adaora Nwosu",
+    "fee_from_ngn": 80000,
+    "fee_to_ngn": 250000,
+    "firm": {
+     "about": "A made-up Lagos practice for the preview.",
+     "city": "Lagos",
+     "frc_checked_at": "2026-11-19T00:48:10.899477Z",
+     "frc_listed": true,
+     "id": 1,
+     "name": "Lagoon Ledger Partners (sample)",
+     "state": "LA",
+     "state_name": "Lagos",
+     "website": ""
+    },
+    "headline": "Crypto and P2P records for traders and merchants",
+    "id": 1,
+    "languages": [
+     "English",
+     "Nigerian Pidgin"
+    ],
+    "rating": {
+     "average": 4.7,
+     "communication": 4.3,
+     "count": 3,
+     "expertise": 4.7,
+     "value": 4.7
+    },
+    "remote": true,
+    "response": {
+     "label": "Usually replies within an hour",
+     "median_hours": 1.0,
+     "requests": 14,
+     "within_48h_pct": 100
+    },
+    "services": [
+     {
+      "code": "crypto_p2p",
+      "label": "Crypto and P2P trading records"
+     },
+     {
+      "code": "tax_advice",
+      "label": "Tax advice and planning"
+     },
+     {
+      "code": "tax_filing",
+      "label": "Prepare and file my tax return"
+     },
+     {
+      "code": "bookkeeping",
+      "label": "Bookkeeping and monthly accounts"
+     },
+     {
+      "code": "proof_of_funds",
+      "label": "Proof of funds and bank statements review"
+     }
+    ],
+    "state": "LA",
+    "state_name": "Lagos",
+    "status": "available",
+    "status_label": "Available for booking",
+    "why": [
+     "Taking new clients",
+     "Usually replies within an hour",
+     "Rated 4.7 from 3 reviews"
+    ],
+    "years_experience": 9
+   },
+   {
+    "activity": "Active today",
+    "client_types": [
+     {
+      "code": "business",
+      "label": "Small business"
+     },
+     {
+      "code": "company",
+      "label": "Larger company"
+     },
+     {
+      "code": "freelancer",
+      "label": "Freelancer or remote worker"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ICAN",
+      "body_name": "Institute of Chartered Accountants of Nigeria",
+      "checked_at": "2026-12-23T00:48:10.899477Z",
+      "id": 9,
+      "title": "FCA",
+      "year_admitted": 2011
+     },
+     {
+      "body": "ACCA",
+      "body_name": "ACCA (UK)",
+      "checked_at": "2026-09-19T00:48:10.899477Z",
+      "id": 10,
+      "title": "FCCA",
+      "year_admitted": 2010
+     }
+    ],
+    "display_name": "Emeka Eze",
+    "fee_from_ngn": 150000,
+    "fee_to_ngn": 600000,
+    "firm": {
+     "about": "A made-up practice for the preview.",
+     "city": "Port Harcourt",
+     "frc_checked_at": null,
+     "frc_listed": false,
+     "id": 3,
+     "name": "Delta Bridge Accountants (sample)",
+     "state": "RI",
+     "state_name": "Rivers",
+     "website": ""
+    },
+    "headline": "Multi-currency books for exporters and remote teams",
+    "id": 6,
+    "languages": [
+     "English",
+     "Igbo"
+    ],
+    "rating": {
+     "average": 4.2,
+     "communication": 3.8,
+     "count": 6,
+     "expertise": 4.2,
+     "value": 3.8
+    },
+    "remote": true,
+    "response": {
+     "label": "Usually replies within an hour",
+     "median_hours": 1.0,
+     "requests": 21,
+     "within_48h_pct": 100
+    },
+    "services": [
+     {
+      "code": "bookkeeping",
+      "label": "Bookkeeping and monthly accounts"
+     },
+     {
+      "code": "year_end",
+      "label": "Year-end accounts and financial statements"
+     },
+     {
+      "code": "payroll",
+      "label": "Payroll and PAYE"
+     },
+     {
+      "code": "tax_advice",
+      "label": "Tax advice and planning"
+     }
+    ],
+    "state": "RI",
+    "state_name": "Rivers",
+    "status": "available",
+    "status_label": "Available for booking",
+    "why": [
+     "Taking new clients",
+     "Usually replies within an hour",
+     "Rated 4.2 from 6 reviews"
+    ],
+    "years_experience": 13
+   },
+   {
+    "activity": "Active this week",
+    "client_types": [
+     {
+      "code": "business",
+      "label": "Small business"
+     },
+     {
+      "code": "freelancer",
+      "label": "Freelancer or remote worker"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ANAN",
+      "body_name": "Association of National Accountants of Nigeria",
+      "checked_at": "2026-09-23T00:48:10.899477Z",
+      "id": 5,
+      "title": "CNA",
+      "year_admitted": 2018
+     }
+    ],
+    "display_name": "Halima Bello",
+    "fee_from_ngn": 60000,
+    "fee_to_ngn": 180000,
+    "firm": {
+     "about": "A made-up practice for the preview.",
+     "city": "Kaduna",
+     "frc_checked_at": null,
+     "frc_listed": false,
+     "id": 2,
+     "name": "Sahel Books & Co (sample)",
+     "state": "KD",
+     "state_name": "Kaduna",
+     "website": ""
+    },
+    "headline": "Bookkeeping and payroll for small businesses in the North",
+    "id": 3,
+    "languages": [
+     "English",
+     "Igbo"
+    ],
+    "rating": {
+     "average": 4.0,
+     "communication": 3.5,
+     "count": 4,
+     "expertise": 4.0,
+     "value": 3.5
+    },
+    "remote": true,
+    "response": {
+     "label": "Usually replies within a day",
+     "median_hours": 5.0,
+     "requests": 11,
+     "within_48h_pct": 100
+    },
+    "services": [
+     {
+      "code": "bookkeeping",
+      "label": "Bookkeeping and monthly accounts"
+     },
+     {
+      "code": "payroll",
+      "label": "Payroll and PAYE"
+     },
+     {
+      "code": "vat_einvoicing",
+      "label": "VAT and NRS e-invoicing"
+     },
+     {
+      "code": "business_setup",
+      "label": "Business registration and setup"
+     }
+    ],
+    "state": "KD",
+    "state_name": "Kaduna",
+    "status": "available",
+    "status_label": "Available for booking",
+    "why": [
+     "Taking new clients",
+     "Usually replies within a day",
+     "Rated 4.0 from 4 reviews"
+    ],
+    "years_experience": 7
+   },
+   {
+    "activity": "Active today",
+    "client_types": [
+     {
+      "code": "business",
+      "label": "Small business"
+     },
+     {
+      "code": "company",
+      "label": "Larger company"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ICAN",
+      "body_name": "Institute of Chartered Accountants of Nigeria",
+      "checked_at": "2026-11-08T00:48:10.899477Z",
+      "id": 3,
+      "title": "FCA",
+      "year_admitted": 2009
+     },
+     {
+      "body": "ICAEW",
+      "body_name": "ICAEW (UK)",
+      "checked_at": "2026-07-17T00:48:10.899477Z",
+      "id": 4,
+      "title": "ACA",
+      "year_admitted": 2012
+     }
+    ],
+    "display_name": "Kunle Adebayo",
+    "fee_from_ngn": 450000,
+    "fee_to_ngn": 2500000,
+    "firm": {
+     "about": "A made-up Lagos practice for the preview.",
+     "city": "Lagos",
+     "frc_checked_at": "2026-11-19T00:48:10.899477Z",
+     "frc_listed": true,
+     "id": 1,
+     "name": "Lagoon Ledger Partners (sample)",
+     "state": "LA",
+     "state_name": "Lagos",
+     "website": ""
+    },
+    "headline": "Year-end accounts and audit for growing companies",
+    "id": 2,
+    "languages": [
+     "English",
+     "Igbo"
+    ],
+    "rating": {
+     "average": 4.7,
+     "communication": 4.3,
+     "count": 3,
+     "expertise": 4.7,
+     "value": 4.0
+    },
+    "remote": false,
+    "response": {
+     "label": "Usually replies within an hour",
+     "median_hours": 1.0,
+     "requests": 13,
+     "within_48h_pct": 100
+    },
+    "services": [
+     {
+      "code": "audit",
+      "label": "Statutory audit or assurance"
+     },
+     {
+      "code": "year_end",
+      "label": "Year-end accounts and financial statements"
+     },
+     {
+      "code": "tax_advice",
+      "label": "Tax advice and planning"
+     },
+     {
+      "code": "vat_einvoicing",
+      "label": "VAT and NRS e-invoicing"
+     }
+    ],
+    "state": "LA",
+    "state_name": "Lagos",
+    "status": "few_slots",
+    "status_label": "Few slots left",
+    "why": [
+     "A few slots left",
+     "Usually replies within an hour",
+     "Rated 4.7 from 3 reviews"
+    ],
+    "years_experience": 16
+   },
+   {
+    "activity": "Active this week",
+    "client_types": [
+     {
+      "code": "freelancer",
+      "label": "Freelancer or remote worker"
+     },
+     {
+      "code": "personal",
+      "label": "Salary and personal investments"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ANAN",
+      "body_name": "Association of National Accountants of Nigeria",
+      "checked_at": "2026-10-17T00:48:10.899477Z",
+      "id": 11,
+      "title": "CNA",
+      "year_admitted": 2023
+     }
+    ],
+    "display_name": "Zainab Musa",
+    "fee_from_ngn": 25000,
+    "fee_to_ngn": 70000,
+    "firm": null,
+    "headline": "Starting out: bookkeeping for freelancers",
+    "id": 7,
+    "languages": [
+     "English",
+     "Nigerian Pidgin"
+    ],
+    "rating": {
+     "average": null,
+     "communication": null,
+     "count": 0,
+     "expertise": null,
+     "value": null
+    },
+    "remote": true,
+    "response": {
+     "label": "Not enough requests yet",
+     "median_hours": null,
+     "requests": 0,
+     "within_48h_pct": null
+    },
+    "services": [
+     {
+      "code": "bookkeeping",
+      "label": "Bookkeeping and monthly accounts"
+     },
+     {
+      "code": "business_setup",
+      "label": "Business registration and setup"
+     }
+    ],
+    "state": "KN",
+    "state_name": "Kano",
+    "status": "available",
+    "status_label": "Available for booking",
+    "why": [
+     "Taking new clients"
+    ],
+    "years_experience": 3
+   },
+   {
+    "activity": "Active this week",
+    "client_types": [
+     {
+      "code": "business",
+      "label": "Small business"
+     },
+     {
+      "code": "company",
+      "label": "Larger company"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ANAN",
+      "body_name": "Association of National Accountants of Nigeria",
+      "checked_at": "2026-11-06T00:48:10.899477Z",
+      "id": 8,
+      "title": "FCNA",
+      "year_admitted": 2019
+     }
+    ],
+    "display_name": "Funmi Lawal",
+    "fee_from_ngn": 120000,
+    "fee_to_ngn": 400000,
+    "firm": {
+     "about": "A made-up practice for the preview.",
+     "city": "Ibadan",
+     "frc_checked_at": null,
+     "frc_listed": false,
+     "id": 4,
+     "name": "Ibadan Counting House (sample)",
+     "state": "OY",
+     "state_name": "Oyo",
+     "website": ""
+    },
+    "headline": "E-invoicing and VAT set-up with NRS partners",
+    "id": 5,
+    "languages": [
+     "English",
+     "Nigerian Pidgin"
+    ],
+    "rating": {
+     "average": 3.6,
+     "communication": 3.2,
+     "count": 5,
+     "expertise": 3.6,
+     "value": 3.2
+    },
+    "remote": true,
+    "response": {
+     "label": "Usually replies within a day",
+     "median_hours": 6.0,
+     "requests": 8,
+     "within_48h_pct": 88
+    },
+    "services": [
+     {
+      "code": "vat_einvoicing",
+      "label": "VAT and NRS e-invoicing"
+     },
+     {
+      "code": "bookkeeping",
+      "label": "Bookkeeping and monthly accounts"
+     },
+     {
+      "code": "year_end",
+      "label": "Year-end accounts and financial statements"
+     }
+    ],
+    "state": "OY",
+    "state_name": "Oyo",
+    "status": "away",
+    "status_label": "Away",
+    "why": [
+     "Usually replies within a day",
+     "Rated 3.6 from 5 reviews"
+    ],
+    "years_experience": 6
+   },
+   {
+    "activity": "Active today",
+    "client_types": [
+     {
+      "code": "personal",
+      "label": "Salary and personal investments"
+     },
+     {
+      "code": "freelancer",
+      "label": "Freelancer or remote worker"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ICAN",
+      "body_name": "Institute of Chartered Accountants of Nigeria",
+      "checked_at": "2026-10-01T00:48:10.899477Z",
+      "id": 6,
+      "title": "ACA",
+      "year_admitted": 2014
+     },
+     {
+      "body": "CITN",
+      "body_name": "Chartered Institute of Taxation of Nigeria",
+      "checked_at": "2026-09-16T00:48:10.899477Z",
+      "id": 7,
+      "title": "FCTI",
+      "year_admitted": 2016
+     }
+    ],
+    "display_name": "Chinedu Okafor",
+    "fee_from_ngn": 40000,
+    "fee_to_ngn": 120000,
+    "firm": null,
+    "headline": "Tax returns and planning for salary earners and freelancers",
+    "id": 4,
+    "languages": [
+     "English",
+     "Nigerian Pidgin"
+    ],
+    "rating": {
+     "average": 3.5,
+     "communication": 4.0,
+     "count": 4,
+     "expertise": 3.5,
+     "value": 2.8
+    },
+    "remote": true,
+    "response": {
+     "label": "Usually replies within a few hours",
+     "median_hours": 3.0,
+     "requests": 21,
+     "within_48h_pct": 100
+    },
+    "services": [
+     {
+      "code": "tax_filing",
+      "label": "Prepare and file my tax return"
+     },
+     {
+      "code": "tax_advice",
+      "label": "Tax advice and planning"
+     },
+     {
+      "code": "bookkeeping",
+      "label": "Bookkeeping and monthly accounts"
+     },
+     {
+      "code": "proof_of_funds",
+      "label": "Proof of funds and bank statements review"
+     }
+    ],
+    "state": "FC",
+    "state_name": "Federal Capital Territory",
+    "status": "booked",
+    "status_label": "Booked to capacity",
+    "why": [
+     "Usually replies within a few hours",
+     "Rated 3.5 from 4 reviews"
+    ],
+    "years_experience": 11
+   }
+  ]
+ },
+ "GET /marketplace/advisors/1/": {
+  "activity": "Active today",
+  "bio": "Adaora is a made-up accountant for the Cee Ledger preview. Crypto and P2P records for traders and merchants.",
+  "client_types": [
+   {
+    "code": "trader",
+    "label": "Trader or P2P merchant"
+   },
+   {
+    "code": "freelancer",
+    "label": "Freelancer or remote worker"
+   },
+   {
+    "code": "personal",
+    "label": "Salary and personal investments"
+   }
+  ],
+  "colleagues": [
+   {
+    "display_name": "Kunle Adebayo",
+    "headline": "Year-end accounts and audit for growing companies",
+    "id": 2
+   }
+  ],
+  "credentials": [
+   {
+    "body": "ICAN",
+    "body_name": "Institute of Chartered Accountants of Nigeria",
+    "checked_at": "2026-07-03T00:48:10.899477Z",
+    "id": 1,
+    "title": "ACA",
+    "year_admitted": 2017
+   },
+   {
+    "body": "CITN",
+    "body_name": "Chartered Institute of Taxation of Nigeria",
+    "checked_at": "2026-08-03T00:48:10.899477Z",
+    "id": 2,
+    "title": "ACTI",
+    "year_admitted": 2019
+   }
+  ],
+  "display_name": "Adaora Nwosu",
+  "fee_from_ngn": 80000,
+  "fee_to_ngn": 250000,
+  "firm": {
+   "about": "A made-up Lagos practice for the preview.",
+   "city": "Lagos",
+   "frc_checked_at": "2026-11-19T00:48:10.899477Z",
+   "frc_listed": true,
+   "id": 1,
+   "name": "Lagoon Ledger Partners (sample)",
+   "state": "LA",
+   "state_name": "Lagos",
+   "website": ""
+  },
+  "headline": "Crypto and P2P records for traders and merchants",
+  "id": 1,
+  "languages": [
+   "English",
+   "Nigerian Pidgin"
+  ],
+  "rating": {
+   "average": 4.7,
+   "communication": 4.3,
+   "count": 3,
+   "expertise": 4.7,
+   "value": 4.7
+  },
+  "remote": true,
+  "response": {
+   "label": "Usually replies within an hour",
+   "median_hours": 1.0,
+   "requests": 14,
+   "within_48h_pct": 100
+  },
+  "reviews": [
+   {
+    "author_name": "Obinna L.",
+    "comment": "Quick to reply and very patient with my questions.",
+    "communication": 4,
+    "created_at": "2027-01-02T12:48:10.899477Z",
+    "expertise": 5,
+    "id": 2,
+    "rating": 5,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Tax advice and planning",
+    "value": 5,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Obinna L.",
+    "comment": "Sorted two years of Binance and bank records in a week and explained every figure.",
+    "communication": 5,
+    "created_at": "2026-11-20T08:48:10.899477Z",
+    "expertise": 5,
+    "id": 1,
+    "rating": 5,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Tax advice and planning",
+    "value": 5,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Ibrahim L.",
+    "comment": "Good work on the return. Took a little longer than promised.",
+    "communication": 4,
+    "created_at": "2026-11-02T15:48:10.899477Z",
+    "expertise": 4,
+    "id": 3,
+    "rating": 4,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Tax advice and planning",
+    "value": 4,
+    "verified_booking": true
+   }
+  ],
+  "services": [
+   {
+    "code": "crypto_p2p",
+    "label": "Crypto and P2P trading records"
+   },
+   {
+    "code": "tax_advice",
+    "label": "Tax advice and planning"
+   },
+   {
+    "code": "tax_filing",
+    "label": "Prepare and file my tax return"
+   },
+   {
+    "code": "bookkeeping",
+    "label": "Bookkeeping and monthly accounts"
+   },
+   {
+    "code": "proof_of_funds",
+    "label": "Proof of funds and bank statements review"
+   }
+  ],
+  "state": "LA",
+  "state_name": "Lagos",
+  "status": "available",
+  "status_label": "Available for booking",
+  "why": [],
+  "years_experience": 9
+ },
+ "GET /marketplace/advisors/2/": {
+  "activity": "Active today",
+  "bio": "Kunle is a made-up accountant for the Cee Ledger preview. Year-end accounts and audit for growing companies.",
+  "client_types": [
+   {
+    "code": "business",
+    "label": "Small business"
+   },
+   {
+    "code": "company",
+    "label": "Larger company"
+   }
+  ],
+  "colleagues": [
+   {
+    "display_name": "Adaora Nwosu",
+    "headline": "Crypto and P2P records for traders and merchants",
+    "id": 1
+   }
+  ],
+  "credentials": [
+   {
+    "body": "ICAN",
+    "body_name": "Institute of Chartered Accountants of Nigeria",
+    "checked_at": "2026-11-08T00:48:10.899477Z",
+    "id": 3,
+    "title": "FCA",
+    "year_admitted": 2009
+   },
+   {
+    "body": "ICAEW",
+    "body_name": "ICAEW (UK)",
+    "checked_at": "2026-07-17T00:48:10.899477Z",
+    "id": 4,
+    "title": "ACA",
+    "year_admitted": 2012
+   }
+  ],
+  "display_name": "Kunle Adebayo",
+  "fee_from_ngn": 450000,
+  "fee_to_ngn": 2500000,
+  "firm": {
+   "about": "A made-up Lagos practice for the preview.",
+   "city": "Lagos",
+   "frc_checked_at": "2026-11-19T00:48:10.899477Z",
+   "frc_listed": true,
+   "id": 1,
+   "name": "Lagoon Ledger Partners (sample)",
+   "state": "LA",
+   "state_name": "Lagos",
+   "website": ""
+  },
+  "headline": "Year-end accounts and audit for growing companies",
+  "id": 2,
+  "languages": [
+   "English",
+   "Igbo"
+  ],
+  "rating": {
+   "average": 4.7,
+   "communication": 4.3,
+   "count": 3,
+   "expertise": 4.7,
+   "value": 4.0
+  },
+  "remote": false,
+  "response": {
+   "label": "Usually replies within an hour",
+   "median_hours": 1.0,
+   "requests": 13,
+   "within_48h_pct": 100
+  },
+  "reviews": [
+   {
+    "author_name": "Ifeanyi U.",
+    "comment": "Our year-end pack was ready before the deadline.",
+    "communication": 5,
+    "created_at": "2027-01-03T23:48:10.899477Z",
+    "expertise": 5,
+    "id": 6,
+    "rating": 5,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Year-end accounts and financial statements",
+    "value": 5,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Ifeanyi U.",
+    "comment": "Quick to reply and very patient with my questions.",
+    "communication": 5,
+    "created_at": "2026-12-08T17:48:10.899477Z",
+    "expertise": 5,
+    "id": 4,
+    "rating": 5,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Year-end accounts and financial statements",
+    "value": 4,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Tunde O.",
+    "comment": "Good work on the return. Took a little longer than promised.",
+    "communication": 3,
+    "created_at": "2026-11-28T09:48:10.899477Z",
+    "expertise": 4,
+    "id": 5,
+    "rating": 4,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "VAT and NRS e-invoicing",
+    "value": 3,
+    "verified_booking": true
+   }
+  ],
+  "services": [
+   {
+    "code": "audit",
+    "label": "Statutory audit or assurance"
+   },
+   {
+    "code": "year_end",
+    "label": "Year-end accounts and financial statements"
+   },
+   {
+    "code": "tax_advice",
+    "label": "Tax advice and planning"
+   },
+   {
+    "code": "vat_einvoicing",
+    "label": "VAT and NRS e-invoicing"
+   }
+  ],
+  "state": "LA",
+  "state_name": "Lagos",
+  "status": "few_slots",
+  "status_label": "Few slots left",
+  "why": [],
+  "years_experience": 16
+ },
+ "GET /marketplace/advisors/3/": {
+  "activity": "Active this week",
+  "bio": "Halima is a made-up accountant for the Cee Ledger preview. Bookkeeping and payroll for small businesses in the North.",
+  "client_types": [
+   {
+    "code": "business",
+    "label": "Small business"
+   },
+   {
+    "code": "freelancer",
+    "label": "Freelancer or remote worker"
+   }
+  ],
+  "colleagues": [],
+  "credentials": [
+   {
+    "body": "ANAN",
+    "body_name": "Association of National Accountants of Nigeria",
+    "checked_at": "2026-09-23T00:48:10.899477Z",
+    "id": 5,
+    "title": "CNA",
+    "year_admitted": 2018
+   }
+  ],
+  "display_name": "Halima Bello",
+  "fee_from_ngn": 60000,
+  "fee_to_ngn": 180000,
+  "firm": {
+   "about": "A made-up practice for the preview.",
+   "city": "Kaduna",
+   "frc_checked_at": null,
+   "frc_listed": false,
+   "id": 2,
+   "name": "Sahel Books & Co (sample)",
+   "state": "KD",
+   "state_name": "Kaduna",
+   "website": ""
+  },
+  "headline": "Bookkeeping and payroll for small businesses in the North",
+  "id": 3,
+  "languages": [
+   "English",
+   "Igbo"
+  ],
+  "rating": {
+   "average": 4.0,
+   "communication": 3.5,
+   "count": 4,
+   "expertise": 4.0,
+   "value": 3.5
+  },
+  "remote": true,
+  "response": {
+   "label": "Usually replies within a day",
+   "median_hours": 5.0,
+   "requests": 11,
+   "within_48h_pct": 100
+  },
+  "reviews": [
+   {
+    "author_name": "Tunde B.",
+    "comment": "Clear fees and no surprises.",
+    "communication": 4,
+    "created_at": "2027-01-07T10:48:10.899477Z",
+    "expertise": 4,
+    "id": 10,
+    "rating": 4,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Bookkeeping and monthly accounts",
+    "value": 4,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Tunde O.",
+    "comment": "Our year-end pack was ready before the deadline.",
+    "communication": 4,
+    "created_at": "2026-12-02T02:48:10.899477Z",
+    "expertise": 5,
+    "id": 8,
+    "rating": 5,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Bookkeeping and monthly accounts",
+    "value": 4,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Ngozi U.",
+    "comment": "Good work on the return. Took a little longer than promised.",
+    "communication": 3,
+    "created_at": "2026-11-20T14:48:10.899477Z",
+    "expertise": 4,
+    "id": 7,
+    "rating": 4,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Bookkeeping and monthly accounts",
+    "value": 4,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Ibrahim S.",
+    "comment": "Knows the rules well, but I had to chase for updates.",
+    "communication": 3,
+    "created_at": "2026-11-16T22:48:10.899477Z",
+    "expertise": 3,
+    "id": 9,
+    "rating": 3,
+    "reply": "Thank you for the honest feedback. We have changed how we send updates.",
+    "reply_at": "2026-11-18T22:48:10.899477Z",
+    "service_label": "VAT and NRS e-invoicing",
+    "value": 2,
+    "verified_booking": true
+   }
+  ],
+  "services": [
+   {
+    "code": "bookkeeping",
+    "label": "Bookkeeping and monthly accounts"
+   },
+   {
+    "code": "payroll",
+    "label": "Payroll and PAYE"
+   },
+   {
+    "code": "vat_einvoicing",
+    "label": "VAT and NRS e-invoicing"
+   },
+   {
+    "code": "business_setup",
+    "label": "Business registration and setup"
+   }
+  ],
+  "state": "KD",
+  "state_name": "Kaduna",
+  "status": "available",
+  "status_label": "Available for booking",
+  "why": [],
+  "years_experience": 7
+ },
+ "GET /marketplace/advisors/4/": {
+  "activity": "Active today",
+  "bio": "Chinedu is a made-up accountant for the Cee Ledger preview. Tax returns and planning for salary earners and freelancers.",
+  "client_types": [
+   {
+    "code": "personal",
+    "label": "Salary and personal investments"
+   },
+   {
+    "code": "freelancer",
+    "label": "Freelancer or remote worker"
+   }
+  ],
+  "colleagues": [],
+  "credentials": [
+   {
+    "body": "ICAN",
+    "body_name": "Institute of Chartered Accountants of Nigeria",
+    "checked_at": "2026-10-01T00:48:10.899477Z",
+    "id": 6,
+    "title": "ACA",
+    "year_admitted": 2014
+   },
+   {
+    "body": "CITN",
+    "body_name": "Chartered Institute of Taxation of Nigeria",
+    "checked_at": "2026-09-16T00:48:10.899477Z",
+    "id": 7,
+    "title": "FCTI",
+    "year_admitted": 2016
+   }
+  ],
+  "display_name": "Chinedu Okafor",
+  "fee_from_ngn": 40000,
+  "fee_to_ngn": 120000,
+  "firm": null,
+  "headline": "Tax returns and planning for salary earners and freelancers",
+  "id": 4,
+  "languages": [
+   "English",
+   "Nigerian Pidgin"
+  ],
+  "rating": {
+   "average": 3.5,
+   "communication": 4.0,
+   "count": 4,
+   "expertise": 3.5,
+   "value": 2.8
+  },
+  "remote": true,
+  "response": {
+   "label": "Usually replies within a few hours",
+   "median_hours": 3.0,
+   "requests": 21,
+   "within_48h_pct": 100
+  },
+  "reviews": [
+   {
+    "author_name": "Tunde B.",
+    "comment": "Clear fees and no surprises.",
+    "communication": 4,
+    "created_at": "2026-12-16T00:48:10.899477Z",
+    "expertise": 4,
+    "id": 13,
+    "rating": 4,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Bookkeeping and monthly accounts",
+    "value": 3,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Ifeanyi A.",
+    "comment": "Our year-end pack was ready before the deadline.",
+    "communication": 5,
+    "created_at": "2026-11-21T10:48:10.899477Z",
+    "expertise": 5,
+    "id": 11,
+    "rating": 5,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Prepare and file my tax return",
+    "value": 4,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Segun B.",
+    "comment": "Knows the rules well, but I had to chase for updates.",
+    "communication": 4,
+    "created_at": "2026-11-17T00:48:10.899477Z",
+    "expertise": 3,
+    "id": 12,
+    "rating": 3,
+    "reply": "Thank you for the honest feedback. We have changed how we send updates.",
+    "reply_at": "2026-11-19T00:48:10.899477Z",
+    "service_label": "Prepare and file my tax return",
+    "value": 3,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Kemi A.",
+    "comment": "Missed our first call and the draft needed several fixes.",
+    "communication": 3,
+    "created_at": "2026-11-11T19:48:10.899477Z",
+    "expertise": 2,
+    "id": 14,
+    "rating": 2,
+    "reply": "Thank you for the honest feedback. We have changed how we send updates.",
+    "reply_at": "2026-11-13T19:48:10.899477Z",
+    "service_label": "Proof of funds and bank statements review",
+    "value": 1,
+    "verified_booking": true
+   }
+  ],
+  "services": [
+   {
+    "code": "tax_filing",
+    "label": "Prepare and file my tax return"
+   },
+   {
+    "code": "tax_advice",
+    "label": "Tax advice and planning"
+   },
+   {
+    "code": "bookkeeping",
+    "label": "Bookkeeping and monthly accounts"
+   },
+   {
+    "code": "proof_of_funds",
+    "label": "Proof of funds and bank statements review"
+   }
+  ],
+  "state": "FC",
+  "state_name": "Federal Capital Territory",
+  "status": "booked",
+  "status_label": "Booked to capacity",
+  "why": [],
+  "years_experience": 11
+ },
+ "GET /marketplace/advisors/5/": {
+  "activity": "Active this week",
+  "bio": "Funmi is a made-up accountant for the Cee Ledger preview. E-invoicing and VAT set-up with NRS partners.",
+  "client_types": [
+   {
+    "code": "business",
+    "label": "Small business"
+   },
+   {
+    "code": "company",
+    "label": "Larger company"
+   }
+  ],
+  "colleagues": [],
+  "credentials": [
+   {
+    "body": "ANAN",
+    "body_name": "Association of National Accountants of Nigeria",
+    "checked_at": "2026-11-06T00:48:10.899477Z",
+    "id": 8,
+    "title": "FCNA",
+    "year_admitted": 2019
+   }
+  ],
+  "display_name": "Funmi Lawal",
+  "fee_from_ngn": 120000,
+  "fee_to_ngn": 400000,
+  "firm": {
+   "about": "A made-up practice for the preview.",
+   "city": "Ibadan",
+   "frc_checked_at": null,
+   "frc_listed": false,
+   "id": 4,
+   "name": "Ibadan Counting House (sample)",
+   "state": "OY",
+   "state_name": "Oyo",
+   "website": ""
+  },
+  "headline": "E-invoicing and VAT set-up with NRS partners",
+  "id": 5,
+  "languages": [
+   "English",
+   "Nigerian Pidgin"
+  ],
+  "rating": {
+   "average": 3.6,
+   "communication": 3.2,
+   "count": 5,
+   "expertise": 3.6,
+   "value": 3.2
+  },
+  "remote": true,
+  "response": {
+   "label": "Usually replies within a day",
+   "median_hours": 6.0,
+   "requests": 8,
+   "within_48h_pct": 88
+  },
+  "reviews": [
+   {
+    "author_name": "Tunde B.",
+    "comment": "Clear fees and no surprises.",
+    "communication": 4,
+    "created_at": "2027-01-03T04:48:10.899477Z",
+    "expertise": 4,
+    "id": 16,
+    "rating": 4,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "VAT and NRS e-invoicing",
+    "value": 3,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Ibrahim S.",
+    "comment": "Knows the rules well, but I had to chase for updates.",
+    "communication": 2,
+    "created_at": "2026-12-13T17:48:10.899477Z",
+    "expertise": 3,
+    "id": 15,
+    "rating": 3,
+    "reply": "Thank you for the honest feedback. We have changed how we send updates.",
+    "reply_at": "2026-12-15T17:48:10.899477Z",
+    "service_label": "VAT and NRS e-invoicing",
+    "value": 3,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Ibrahim L.",
+    "comment": "Helpful on e-invoicing, though the partner set-up took time.",
+    "communication": 4,
+    "created_at": "2026-12-03T07:48:10.899477Z",
+    "expertise": 4,
+    "id": 19,
+    "rating": 4,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Bookkeeping and monthly accounts",
+    "value": 3,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Obinna L.",
+    "comment": "Missed our first call and the draft needed several fixes.",
+    "communication": 1,
+    "created_at": "2026-11-17T16:48:10.899477Z",
+    "expertise": 2,
+    "id": 17,
+    "rating": 2,
+    "reply": "Thank you for the honest feedback. We have changed how we send updates.",
+    "reply_at": "2026-11-19T16:48:10.899477Z",
+    "service_label": "Year-end accounts and financial statements",
+    "value": 2,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Obinna L.",
+    "comment": "Set up our payroll and PAYE properly. Highly organised.",
+    "communication": 5,
+    "created_at": "2026-11-09T02:48:10.899477Z",
+    "expertise": 5,
+    "id": 18,
+    "rating": 5,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "VAT and NRS e-invoicing",
+    "value": 5,
+    "verified_booking": true
+   }
+  ],
+  "services": [
+   {
+    "code": "vat_einvoicing",
+    "label": "VAT and NRS e-invoicing"
+   },
+   {
+    "code": "bookkeeping",
+    "label": "Bookkeeping and monthly accounts"
+   },
+   {
+    "code": "year_end",
+    "label": "Year-end accounts and financial statements"
+   }
+  ],
+  "state": "OY",
+  "state_name": "Oyo",
+  "status": "away",
+  "status_label": "Away",
+  "why": [],
+  "years_experience": 6
+ },
+ "GET /marketplace/advisors/6/": {
+  "activity": "Active today",
+  "bio": "Emeka is a made-up accountant for the Cee Ledger preview. Multi-currency books for exporters and remote teams.",
+  "client_types": [
+   {
+    "code": "business",
+    "label": "Small business"
+   },
+   {
+    "code": "company",
+    "label": "Larger company"
+   },
+   {
+    "code": "freelancer",
+    "label": "Freelancer or remote worker"
+   }
+  ],
+  "colleagues": [],
+  "credentials": [
+   {
+    "body": "ICAN",
+    "body_name": "Institute of Chartered Accountants of Nigeria",
+    "checked_at": "2026-12-23T00:48:10.899477Z",
+    "id": 9,
+    "title": "FCA",
+    "year_admitted": 2011
+   },
+   {
+    "body": "ACCA",
+    "body_name": "ACCA (UK)",
+    "checked_at": "2026-09-19T00:48:10.899477Z",
+    "id": 10,
+    "title": "FCCA",
+    "year_admitted": 2010
+   }
+  ],
+  "display_name": "Emeka Eze",
+  "fee_from_ngn": 150000,
+  "fee_to_ngn": 600000,
+  "firm": {
+   "about": "A made-up practice for the preview.",
+   "city": "Port Harcourt",
+   "frc_checked_at": null,
+   "frc_listed": false,
+   "id": 3,
+   "name": "Delta Bridge Accountants (sample)",
+   "state": "RI",
+   "state_name": "Rivers",
+   "website": ""
+  },
+  "headline": "Multi-currency books for exporters and remote teams",
+  "id": 6,
+  "languages": [
+   "English",
+   "Igbo"
+  ],
+  "rating": {
+   "average": 4.2,
+   "communication": 3.8,
+   "count": 6,
+   "expertise": 4.2,
+   "value": 3.8
+  },
+  "remote": true,
+  "response": {
+   "label": "Usually replies within an hour",
+   "median_hours": 1.0,
+   "requests": 21,
+   "within_48h_pct": 100
+  },
+  "reviews": [
+   {
+    "author_name": "Obinna D.",
+    "comment": "Quick to reply and very patient with my questions.",
+    "communication": 5,
+    "created_at": "2027-01-12T19:48:10.899477Z",
+    "expertise": 5,
+    "id": 25,
+    "rating": 5,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Year-end accounts and financial statements",
+    "value": 4,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Segun B.",
+    "comment": "Set up our payroll and PAYE properly. Highly organised.",
+    "communication": 4,
+    "created_at": "2027-01-05T15:48:10.899477Z",
+    "expertise": 5,
+    "id": 22,
+    "rating": 5,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Payroll and PAYE",
+    "value": 5,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Ifeanyi A.",
+    "comment": "Missed our first call and the draft needed several fixes.",
+    "communication": 2,
+    "created_at": "2027-01-04T01:48:10.899477Z",
+    "expertise": 2,
+    "id": 21,
+    "rating": 2,
+    "reply": "Thank you for the honest feedback. We have changed how we send updates.",
+    "reply_at": "2027-01-06T01:48:10.899477Z",
+    "service_label": "Year-end accounts and financial statements",
+    "value": 2,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Kemi A.",
+    "comment": "Sorted two years of Binance and bank records in a week and explained every figure.",
+    "communication": 4,
+    "created_at": "2026-12-12T09:48:10.899477Z",
+    "expertise": 5,
+    "id": 24,
+    "rating": 5,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Year-end accounts and financial statements",
+    "value": 5,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Tunde B.",
+    "comment": "Helpful on e-invoicing, though the partner set-up took time.",
+    "communication": 4,
+    "created_at": "2026-11-13T22:48:10.899477Z",
+    "expertise": 4,
+    "id": 23,
+    "rating": 4,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Tax advice and planning",
+    "value": 4,
+    "verified_booking": true
+   },
+   {
+    "author_name": "Segun O.",
+    "comment": "Clear fees and no surprises.",
+    "communication": 4,
+    "created_at": "2026-11-05T04:48:10.899477Z",
+    "expertise": 4,
+    "id": 20,
+    "rating": 4,
+    "reply": "",
+    "reply_at": null,
+    "service_label": "Tax advice and planning",
+    "value": 3,
+    "verified_booking": true
+   }
+  ],
+  "services": [
+   {
+    "code": "bookkeeping",
+    "label": "Bookkeeping and monthly accounts"
+   },
+   {
+    "code": "year_end",
+    "label": "Year-end accounts and financial statements"
+   },
+   {
+    "code": "payroll",
+    "label": "Payroll and PAYE"
+   },
+   {
+    "code": "tax_advice",
+    "label": "Tax advice and planning"
+   }
+  ],
+  "state": "RI",
+  "state_name": "Rivers",
+  "status": "available",
+  "status_label": "Available for booking",
+  "why": [],
+  "years_experience": 13
+ },
+ "GET /marketplace/advisors/7/": {
+  "activity": "Active this week",
+  "bio": "Zainab is a made-up accountant for the Cee Ledger preview. Starting out: bookkeeping for freelancers.",
+  "client_types": [
+   {
+    "code": "freelancer",
+    "label": "Freelancer or remote worker"
+   },
+   {
+    "code": "personal",
+    "label": "Salary and personal investments"
+   }
+  ],
+  "colleagues": [],
+  "credentials": [
+   {
+    "body": "ANAN",
+    "body_name": "Association of National Accountants of Nigeria",
+    "checked_at": "2026-10-17T00:48:10.899477Z",
+    "id": 11,
+    "title": "CNA",
+    "year_admitted": 2023
+   }
+  ],
+  "display_name": "Zainab Musa",
+  "fee_from_ngn": 25000,
+  "fee_to_ngn": 70000,
+  "firm": null,
+  "headline": "Starting out: bookkeeping for freelancers",
+  "id": 7,
+  "languages": [
+   "English",
+   "Nigerian Pidgin"
+  ],
+  "rating": {
+   "average": null,
+   "communication": null,
+   "count": 0,
+   "expertise": null,
+   "value": null
+  },
+  "remote": true,
+  "response": {
+   "label": "Not enough requests yet",
+   "median_hours": null,
+   "requests": 0,
+   "within_48h_pct": null
+  },
+  "reviews": [],
+  "services": [
+   {
+    "code": "bookkeeping",
+    "label": "Bookkeeping and monthly accounts"
+   },
+   {
+    "code": "business_setup",
+    "label": "Business registration and setup"
+   }
+  ],
+  "state": "KN",
+  "state_name": "Kano",
+  "status": "available",
+  "status_label": "Available for booking",
+  "why": [],
+  "years_experience": 3
+ },
+ "GET /marketplace/advisors/8/": {
+  "activity": "Active today",
+  "bio": "A made-up profile so you can try the accountant side of the preview.",
+  "client_types": [
+   {
+    "code": "trader",
+    "label": "Trader or P2P merchant"
+   },
+   {
+    "code": "freelancer",
+    "label": "Freelancer or remote worker"
+   }
+  ],
+  "colleagues": [],
+  "credentials": [
+   {
+    "body": "ICAN",
+    "body_name": "Institute of Chartered Accountants of Nigeria",
+    "checked_at": "2026-11-29T00:48:10.899477Z",
+    "id": 12,
+    "title": "ACA",
+    "year_admitted": 2021
+   }
+  ],
+  "display_name": "Demo Accountant",
+  "fee_from_ngn": 50000,
+  "fee_to_ngn": 150000,
+  "firm": null,
+  "headline": "Bookkeeping and tax for traders (sample)",
+  "id": 8,
+  "languages": [
+   "English",
+   "Yoruba"
+  ],
+  "rating": {
+   "average": null,
+   "communication": null,
+   "count": 0,
+   "expertise": null,
+   "value": null
+  },
+  "remote": true,
+  "response": {
+   "label": "Not enough requests yet",
+   "median_hours": null,
+   "requests": 1,
+   "within_48h_pct": null
+  },
+  "reviews": [],
+  "services": [
+   {
+    "code": "bookkeeping",
+    "label": "Bookkeeping and monthly accounts"
+   },
+   {
+    "code": "crypto_p2p",
+    "label": "Crypto and P2P trading records"
+   }
+  ],
+  "state": "LA",
+  "state_name": "Lagos",
+  "status": "available",
+  "status_label": "Available for booking",
+  "why": [],
+  "years_experience": 5
+ },
+ "GET /marketplace/firms/1/": {
+  "about": "A made-up Lagos practice for the preview.",
+  "advisors": [
+   {
+    "activity": "Active today",
+    "client_types": [
+     {
+      "code": "trader",
+      "label": "Trader or P2P merchant"
+     },
+     {
+      "code": "freelancer",
+      "label": "Freelancer or remote worker"
+     },
+     {
+      "code": "personal",
+      "label": "Salary and personal investments"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ICAN",
+      "body_name": "Institute of Chartered Accountants of Nigeria",
+      "checked_at": "2026-07-03T00:48:10.899477Z",
+      "id": 1,
+      "title": "ACA",
+      "year_admitted": 2017
+     },
+     {
+      "body": "CITN",
+      "body_name": "Chartered Institute of Taxation of Nigeria",
+      "checked_at": "2026-08-03T00:48:10.899477Z",
+      "id": 2,
+      "title": "ACTI",
+      "year_admitted": 2019
+     }
+    ],
+    "display_name": "Adaora Nwosu",
+    "fee_from_ngn": 80000,
+    "fee_to_ngn": 250000,
+    "firm": {
+     "about": "A made-up Lagos practice for the preview.",
+     "city": "Lagos",
+     "frc_checked_at": "2026-11-19T00:48:10.899477Z",
+     "frc_listed": true,
+     "id": 1,
+     "name": "Lagoon Ledger Partners (sample)",
+     "state": "LA",
+     "state_name": "Lagos",
+     "website": ""
+    },
+    "headline": "Crypto and P2P records for traders and merchants",
+    "id": 1,
+    "languages": [
+     "English",
+     "Nigerian Pidgin"
+    ],
+    "rating": {
+     "average": 4.7,
+     "communication": 4.3,
+     "count": 3,
+     "expertise": 4.7,
+     "value": 4.7
+    },
+    "remote": true,
+    "response": {
+     "label": "Usually replies within an hour",
+     "median_hours": 1.0,
+     "requests": 14,
+     "within_48h_pct": 100
+    },
+    "services": [
+     {
+      "code": "crypto_p2p",
+      "label": "Crypto and P2P trading records"
+     },
+     {
+      "code": "tax_advice",
+      "label": "Tax advice and planning"
+     },
+     {
+      "code": "tax_filing",
+      "label": "Prepare and file my tax return"
+     },
+     {
+      "code": "bookkeeping",
+      "label": "Bookkeeping and monthly accounts"
+     },
+     {
+      "code": "proof_of_funds",
+      "label": "Proof of funds and bank statements review"
+     }
+    ],
+    "state": "LA",
+    "state_name": "Lagos",
+    "status": "available",
+    "status_label": "Available for booking",
+    "why": [],
+    "years_experience": 9
+   },
+   {
+    "activity": "Active today",
+    "client_types": [
+     {
+      "code": "business",
+      "label": "Small business"
+     },
+     {
+      "code": "company",
+      "label": "Larger company"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ICAN",
+      "body_name": "Institute of Chartered Accountants of Nigeria",
+      "checked_at": "2026-11-08T00:48:10.899477Z",
+      "id": 3,
+      "title": "FCA",
+      "year_admitted": 2009
+     },
+     {
+      "body": "ICAEW",
+      "body_name": "ICAEW (UK)",
+      "checked_at": "2026-07-17T00:48:10.899477Z",
+      "id": 4,
+      "title": "ACA",
+      "year_admitted": 2012
+     }
+    ],
+    "display_name": "Kunle Adebayo",
+    "fee_from_ngn": 450000,
+    "fee_to_ngn": 2500000,
+    "firm": {
+     "about": "A made-up Lagos practice for the preview.",
+     "city": "Lagos",
+     "frc_checked_at": "2026-11-19T00:48:10.899477Z",
+     "frc_listed": true,
+     "id": 1,
+     "name": "Lagoon Ledger Partners (sample)",
+     "state": "LA",
+     "state_name": "Lagos",
+     "website": ""
+    },
+    "headline": "Year-end accounts and audit for growing companies",
+    "id": 2,
+    "languages": [
+     "English",
+     "Igbo"
+    ],
+    "rating": {
+     "average": 4.7,
+     "communication": 4.3,
+     "count": 3,
+     "expertise": 4.7,
+     "value": 4.0
+    },
+    "remote": false,
+    "response": {
+     "label": "Usually replies within an hour",
+     "median_hours": 1.0,
+     "requests": 13,
+     "within_48h_pct": 100
+    },
+    "services": [
+     {
+      "code": "audit",
+      "label": "Statutory audit or assurance"
+     },
+     {
+      "code": "year_end",
+      "label": "Year-end accounts and financial statements"
+     },
+     {
+      "code": "tax_advice",
+      "label": "Tax advice and planning"
+     },
+     {
+      "code": "vat_einvoicing",
+      "label": "VAT and NRS e-invoicing"
+     }
+    ],
+    "state": "LA",
+    "state_name": "Lagos",
+    "status": "few_slots",
+    "status_label": "Few slots left",
+    "why": [],
+    "years_experience": 16
+   }
+  ],
+  "city": "Lagos",
+  "frc_checked_at": "2026-11-19T00:48:10.899477Z",
+  "frc_listed": true,
+  "id": 1,
+  "name": "Lagoon Ledger Partners (sample)",
+  "state": "LA",
+  "state_name": "Lagos",
+  "website": ""
+ },
+ "GET /marketplace/firms/2/": {
+  "about": "A made-up practice for the preview.",
+  "advisors": [
+   {
+    "activity": "Active this week",
+    "client_types": [
+     {
+      "code": "business",
+      "label": "Small business"
+     },
+     {
+      "code": "freelancer",
+      "label": "Freelancer or remote worker"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ANAN",
+      "body_name": "Association of National Accountants of Nigeria",
+      "checked_at": "2026-09-23T00:48:10.899477Z",
+      "id": 5,
+      "title": "CNA",
+      "year_admitted": 2018
+     }
+    ],
+    "display_name": "Halima Bello",
+    "fee_from_ngn": 60000,
+    "fee_to_ngn": 180000,
+    "firm": {
+     "about": "A made-up practice for the preview.",
+     "city": "Kaduna",
+     "frc_checked_at": null,
+     "frc_listed": false,
+     "id": 2,
+     "name": "Sahel Books & Co (sample)",
+     "state": "KD",
+     "state_name": "Kaduna",
+     "website": ""
+    },
+    "headline": "Bookkeeping and payroll for small businesses in the North",
+    "id": 3,
+    "languages": [
+     "English",
+     "Igbo"
+    ],
+    "rating": {
+     "average": 4.0,
+     "communication": 3.5,
+     "count": 4,
+     "expertise": 4.0,
+     "value": 3.5
+    },
+    "remote": true,
+    "response": {
+     "label": "Usually replies within a day",
+     "median_hours": 5.0,
+     "requests": 11,
+     "within_48h_pct": 100
+    },
+    "services": [
+     {
+      "code": "bookkeeping",
+      "label": "Bookkeeping and monthly accounts"
+     },
+     {
+      "code": "payroll",
+      "label": "Payroll and PAYE"
+     },
+     {
+      "code": "vat_einvoicing",
+      "label": "VAT and NRS e-invoicing"
+     },
+     {
+      "code": "business_setup",
+      "label": "Business registration and setup"
+     }
+    ],
+    "state": "KD",
+    "state_name": "Kaduna",
+    "status": "available",
+    "status_label": "Available for booking",
+    "why": [],
+    "years_experience": 7
+   }
+  ],
+  "city": "Kaduna",
+  "frc_checked_at": null,
+  "frc_listed": false,
+  "id": 2,
+  "name": "Sahel Books & Co (sample)",
+  "state": "KD",
+  "state_name": "Kaduna",
+  "website": ""
+ },
+ "GET /marketplace/firms/3/": {
+  "about": "A made-up practice for the preview.",
+  "advisors": [
+   {
+    "activity": "Active today",
+    "client_types": [
+     {
+      "code": "business",
+      "label": "Small business"
+     },
+     {
+      "code": "company",
+      "label": "Larger company"
+     },
+     {
+      "code": "freelancer",
+      "label": "Freelancer or remote worker"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ICAN",
+      "body_name": "Institute of Chartered Accountants of Nigeria",
+      "checked_at": "2026-12-23T00:48:10.899477Z",
+      "id": 9,
+      "title": "FCA",
+      "year_admitted": 2011
+     },
+     {
+      "body": "ACCA",
+      "body_name": "ACCA (UK)",
+      "checked_at": "2026-09-19T00:48:10.899477Z",
+      "id": 10,
+      "title": "FCCA",
+      "year_admitted": 2010
+     }
+    ],
+    "display_name": "Emeka Eze",
+    "fee_from_ngn": 150000,
+    "fee_to_ngn": 600000,
+    "firm": {
+     "about": "A made-up practice for the preview.",
+     "city": "Port Harcourt",
+     "frc_checked_at": null,
+     "frc_listed": false,
+     "id": 3,
+     "name": "Delta Bridge Accountants (sample)",
+     "state": "RI",
+     "state_name": "Rivers",
+     "website": ""
+    },
+    "headline": "Multi-currency books for exporters and remote teams",
+    "id": 6,
+    "languages": [
+     "English",
+     "Igbo"
+    ],
+    "rating": {
+     "average": 4.2,
+     "communication": 3.8,
+     "count": 6,
+     "expertise": 4.2,
+     "value": 3.8
+    },
+    "remote": true,
+    "response": {
+     "label": "Usually replies within an hour",
+     "median_hours": 1.0,
+     "requests": 21,
+     "within_48h_pct": 100
+    },
+    "services": [
+     {
+      "code": "bookkeeping",
+      "label": "Bookkeeping and monthly accounts"
+     },
+     {
+      "code": "year_end",
+      "label": "Year-end accounts and financial statements"
+     },
+     {
+      "code": "payroll",
+      "label": "Payroll and PAYE"
+     },
+     {
+      "code": "tax_advice",
+      "label": "Tax advice and planning"
+     }
+    ],
+    "state": "RI",
+    "state_name": "Rivers",
+    "status": "available",
+    "status_label": "Available for booking",
+    "why": [],
+    "years_experience": 13
+   }
+  ],
+  "city": "Port Harcourt",
+  "frc_checked_at": null,
+  "frc_listed": false,
+  "id": 3,
+  "name": "Delta Bridge Accountants (sample)",
+  "state": "RI",
+  "state_name": "Rivers",
+  "website": ""
+ },
+ "GET /marketplace/firms/4/": {
+  "about": "A made-up practice for the preview.",
+  "advisors": [
+   {
+    "activity": "Active this week",
+    "client_types": [
+     {
+      "code": "business",
+      "label": "Small business"
+     },
+     {
+      "code": "company",
+      "label": "Larger company"
+     }
+    ],
+    "credentials": [
+     {
+      "body": "ANAN",
+      "body_name": "Association of National Accountants of Nigeria",
+      "checked_at": "2026-11-06T00:48:10.899477Z",
+      "id": 8,
+      "title": "FCNA",
+      "year_admitted": 2019
+     }
+    ],
+    "display_name": "Funmi Lawal",
+    "fee_from_ngn": 120000,
+    "fee_to_ngn": 400000,
+    "firm": {
+     "about": "A made-up practice for the preview.",
+     "city": "Ibadan",
+     "frc_checked_at": null,
+     "frc_listed": false,
+     "id": 4,
+     "name": "Ibadan Counting House (sample)",
+     "state": "OY",
+     "state_name": "Oyo",
+     "website": ""
+    },
+    "headline": "E-invoicing and VAT set-up with NRS partners",
+    "id": 5,
+    "languages": [
+     "English",
+     "Nigerian Pidgin"
+    ],
+    "rating": {
+     "average": 3.6,
+     "communication": 3.2,
+     "count": 5,
+     "expertise": 3.6,
+     "value": 3.2
+    },
+    "remote": true,
+    "response": {
+     "label": "Usually replies within a day",
+     "median_hours": 6.0,
+     "requests": 8,
+     "within_48h_pct": 88
+    },
+    "services": [
+     {
+      "code": "vat_einvoicing",
+      "label": "VAT and NRS e-invoicing"
+     },
+     {
+      "code": "bookkeeping",
+      "label": "Bookkeeping and monthly accounts"
+     },
+     {
+      "code": "year_end",
+      "label": "Year-end accounts and financial statements"
+     }
+    ],
+    "state": "OY",
+    "state_name": "Oyo",
+    "status": "away",
+    "status_label": "Away",
+    "why": [],
+    "years_experience": 6
+   }
+  ],
+  "city": "Ibadan",
+  "frc_checked_at": null,
+  "frc_listed": false,
+  "id": 4,
+  "name": "Ibadan Counting House (sample)",
+  "state": "OY",
+  "state_name": "Oyo",
+  "website": ""
+ },
+ "GET /marketplace/me/": {
+  "profile": {
+   "activity": "Active today",
+   "all_credentials": [
+    {
+     "body": "CITN",
+     "body_name": "Chartered Institute of Taxation of Nigeria",
+     "check_note": "",
+     "checked_at": null,
+     "id": 13,
+     "member_number": "SAMPLE-CITN-900",
+     "status": "pending",
+     "status_label": "Waiting for a check",
+     "title": "ACTI",
+     "year_admitted": 2023
+    },
+    {
+     "body": "ICAN",
+     "body_name": "Institute of Chartered Accountants of Nigeria",
+     "check_note": "Sample check for the preview",
+     "checked_at": "2026-11-29T00:48:10.899477Z",
+     "id": 12,
+     "member_number": "SAMPLE-ICAN-900",
+     "status": "verified",
+     "status_label": "Checked",
+     "title": "ACA",
+     "year_admitted": 2021
+    }
+   ],
+   "away": false,
+   "away_until": null,
+   "bio": "A made-up profile so you can try the accountant side of the preview.",
+   "capacity": 5,
+   "client_types": [
+    {
+     "code": "trader",
+     "label": "Trader or P2P merchant"
+    },
+    {
+     "code": "freelancer",
+     "label": "Freelancer or remote worker"
+    }
+   ],
+   "client_types_chosen": [
+    "trader",
+    "freelancer"
+   ],
+   "credentials": [
+    {
+     "body": "ICAN",
+     "body_name": "Institute of Chartered Accountants of Nigeria",
+     "checked_at": "2026-11-29T00:48:10.899477Z",
+     "id": 12,
+     "title": "ACA",
+     "year_admitted": 2021
+    }
+   ],
+   "display_name": "Demo Accountant",
+   "fee_from_ngn": 50000,
+   "fee_to_ngn": 150000,
+   "firm": null,
+   "firm_id": null,
+   "headline": "Bookkeeping and tax for traders (sample)",
+   "held_back": [
+    {
+     "code": "tax_filing",
+     "label": "Prepare and file my tax return",
+     "reason": "Shown once a CITN membership or tax agent accreditation is checked."
+    }
+   ],
+   "id": 8,
+   "languages": [
+    "English",
+    "Yoruba"
+   ],
+   "languages_chosen": [
+    "en",
+    "yo"
+   ],
+   "listed": false,
+   "open_clients": 1,
+   "publish_consent_at": null,
+   "published": false,
+   "rating": {
+    "average": null,
+    "communication": null,
+    "count": 0,
+    "expertise": null,
+    "value": null
+   },
+   "remote": true,
+   "response": {
+    "label": "Not enough requests yet",
+    "median_hours": null,
+    "requests": 1,
+    "within_48h_pct": null
+   },
+   "services": [
+    {
+     "code": "bookkeeping",
+     "label": "Bookkeeping and monthly accounts"
+    },
+    {
+     "code": "crypto_p2p",
+     "label": "Crypto and P2P trading records"
+    }
+   ],
+   "services_chosen": [
+    "bookkeeping",
+    "crypto_p2p",
+    "tax_filing"
+   ],
+   "show_activity": true,
+   "state": "LA",
+   "state_name": "Lagos",
+   "status": "available",
+   "status_label": "Available for booking",
+   "why": [],
+   "years_experience": 5
+  }
+ },
+ "GET /marketplace/me/requests/": [
+  {
+   "access_ends": "2027-04-28",
+   "client": {
+    "name": "Sample client 30",
+    "profile": "Small business",
+    "requested_by": "Tunde B.",
+    "workspace": 35
+   },
+   "completed_at": null,
+   "created_at": "2026-12-29T00:48:10.993268Z",
+   "decline_reason": "",
+   "expires_at": "2027-01-04T00:48:10.899477Z",
+   "id": 92,
+   "message": "",
+   "responded_at": "2026-12-27T00:48:10.899477Z",
+   "service": "bookkeeping",
+   "service_label": "Bookkeeping and monthly accounts",
+   "status": "accepted",
+   "status_label": "In progress"
+  },
+  {
+   "access_ends": "2027-04-28",
+   "client": {
+    "name": "Sample client 29",
+    "profile": "Salary and personal investments",
+    "requested_by": "Ibrahim S.",
+    "workspace": 34
+   },
+   "completed_at": null,
+   "created_at": "2026-12-29T00:48:10.992983Z",
+   "decline_reason": "",
+   "expires_at": "2027-01-04T00:48:10.899477Z",
+   "id": 91,
+   "message": "Can you review my P2P history before I file?",
+   "responded_at": null,
+   "service": "crypto_p2p",
+   "service_label": "Crypto and P2P trading records",
+   "status": "requested",
+   "status_label": "Waiting for the accountant"
+  },
+  {
+   "access_ends": "2027-04-28",
+   "client": {
+    "name": "Sample client 28",
+    "profile": "Salary and personal investments",
+    "requested_by": "Tunde O.",
+    "workspace": 33
+   },
+   "completed_at": null,
+   "created_at": "2026-12-29T00:48:10.992704Z",
+   "decline_reason": "",
+   "expires_at": "2027-01-04T00:48:10.899477Z",
+   "id": 90,
+   "message": "I trade USDT on two platforms and need my 2026 records in order.",
+   "responded_at": null,
+   "service": "bookkeeping",
+   "service_label": "Bookkeeping and monthly accounts",
+   "status": "requested",
+   "status_label": "Waiting for the accountant"
+  }
+ ],
+ "GET /marketplace/options/": {
+  "bodies": [
+   {
+    "code": "ICAN",
+    "label": "Institute of Chartered Accountants of Nigeria",
+    "titles": [
+     "ACA",
+     "FCA"
+    ]
+   },
+   {
+    "code": "ANAN",
+    "label": "Association of National Accountants of Nigeria",
+    "titles": [
+     "CNA",
+     "FCNA"
+    ]
+   },
+   {
+    "code": "CITN",
+    "label": "Chartered Institute of Taxation of Nigeria",
+    "titles": [
+     "ACTI",
+     "FCTI"
+    ]
+   },
+   {
+    "code": "TAX_AGENT",
+    "label": "Accredited tax agent",
+    "titles": [
+     ""
+    ]
+   },
+   {
+    "code": "ACCA",
+    "label": "ACCA (UK)",
+    "titles": [
+     "ACCA",
+     "FCCA"
+    ]
+   },
+   {
+    "code": "ICAEW",
+    "label": "ICAEW (UK)",
+    "titles": [
+     "ACA",
+     "FCA"
+    ]
+   },
+   {
+    "code": "CIMA",
+    "label": "CIMA",
+    "titles": [
+     "ACMA",
+     "FCMA"
+    ]
+   },
+   {
+    "code": "OTHER",
+    "label": "Other professional body",
+    "titles": [
+     ""
+    ]
+   }
+  ],
+  "client_types": [
+   {
+    "code": "personal",
+    "label": "Salary and personal investments"
+   },
+   {
+    "code": "freelancer",
+    "label": "Freelancer or remote worker"
+   },
+   {
+    "code": "trader",
+    "label": "Trader or P2P merchant"
+   },
+   {
+    "code": "business",
+    "label": "Small business"
+   },
+   {
+    "code": "company",
+    "label": "Larger company"
+   }
+  ],
+  "languages": [
+   {
+    "code": "en",
+    "label": "English"
+   },
+   {
+    "code": "pcm",
+    "label": "Nigerian Pidgin"
+   },
+   {
+    "code": "yo",
+    "label": "Yoruba"
+   },
+   {
+    "code": "ig",
+    "label": "Igbo"
+   },
+   {
+    "code": "ha",
+    "label": "Hausa"
+   },
+   {
+    "code": "fr",
+    "label": "French"
+   }
+  ],
+  "rules": {
+   "inactive_days": 30,
+   "min_requests_for_response_time": 5,
+   "min_reviews_for_rating": 3,
+   "request_days": 7,
+   "review_window_days": 90
+  },
+  "services": [
+   {
+    "code": "bookkeeping",
+    "label": "Bookkeeping and monthly accounts"
+   },
+   {
+    "code": "tax_advice",
+    "label": "Tax advice and planning"
+   },
+   {
+    "code": "tax_filing",
+    "label": "Prepare and file my tax return"
+   },
+   {
+    "code": "crypto_p2p",
+    "label": "Crypto and P2P trading records"
+   },
+   {
+    "code": "payroll",
+    "label": "Payroll and PAYE"
+   },
+   {
+    "code": "vat_einvoicing",
+    "label": "VAT and NRS e-invoicing"
+   },
+   {
+    "code": "year_end",
+    "label": "Year-end accounts and financial statements"
+   },
+   {
+    "code": "audit",
+    "label": "Statutory audit or assurance"
+   },
+   {
+    "code": "business_setup",
+    "label": "Business registration and setup"
+   },
+   {
+    "code": "proof_of_funds",
+    "label": "Proof of funds and bank statements review"
+   }
+  ],
+  "states": [
+   {
+    "code": "AB",
+    "name": "Abia"
+   },
+   {
+    "code": "AD",
+    "name": "Adamawa"
+   },
+   {
+    "code": "AK",
+    "name": "Akwa Ibom"
+   },
+   {
+    "code": "AN",
+    "name": "Anambra"
+   },
+   {
+    "code": "BA",
+    "name": "Bauchi"
+   },
+   {
+    "code": "BY",
+    "name": "Bayelsa"
+   },
+   {
+    "code": "BE",
+    "name": "Benue"
+   },
+   {
+    "code": "BO",
+    "name": "Borno"
+   },
+   {
+    "code": "CR",
+    "name": "Cross River"
+   },
+   {
+    "code": "DE",
+    "name": "Delta"
+   },
+   {
+    "code": "EB",
+    "name": "Ebonyi"
+   },
+   {
+    "code": "ED",
+    "name": "Edo"
+   },
+   {
+    "code": "EK",
+    "name": "Ekiti"
+   },
+   {
+    "code": "EN",
+    "name": "Enugu"
+   },
+   {
+    "code": "GO",
+    "name": "Gombe"
+   },
+   {
+    "code": "IM",
+    "name": "Imo"
+   },
+   {
+    "code": "JI",
+    "name": "Jigawa"
+   },
+   {
+    "code": "KD",
+    "name": "Kaduna"
+   },
+   {
+    "code": "KN",
+    "name": "Kano"
+   },
+   {
+    "code": "KT",
+    "name": "Katsina"
+   },
+   {
+    "code": "KE",
+    "name": "Kebbi"
+   },
+   {
+    "code": "KO",
+    "name": "Kogi"
+   },
+   {
+    "code": "KW",
+    "name": "Kwara"
+   },
+   {
+    "code": "LA",
+    "name": "Lagos"
+   },
+   {
+    "code": "NA",
+    "name": "Nasarawa"
+   },
+   {
+    "code": "NI",
+    "name": "Niger"
+   },
+   {
+    "code": "OG",
+    "name": "Ogun"
+   },
+   {
+    "code": "ON",
+    "name": "Ondo"
+   },
+   {
+    "code": "OS",
+    "name": "Osun"
+   },
+   {
+    "code": "OY",
+    "name": "Oyo"
+   },
+   {
+    "code": "PL",
+    "name": "Plateau"
+   },
+   {
+    "code": "RI",
+    "name": "Rivers"
+   },
+   {
+    "code": "SO",
+    "name": "Sokoto"
+   },
+   {
+    "code": "TA",
+    "name": "Taraba"
+   },
+   {
+    "code": "YO",
+    "name": "Yobe"
+   },
+   {
+    "code": "ZA",
+    "name": "Zamfara"
+   },
+   {
+    "code": "FC",
+    "name": "Federal Capital Territory"
+   }
+  ]
+ },
  "GET /privacy/data-locations/": [
   {
    "country": "not set",
@@ -588,9 +3216,9 @@
    {
     "action": "Created the workspace",
     "actor": "demo",
-    "hash": "8bd02baccebd",
+    "hash": "d86679b23921",
     "seq": 1,
-    "ts": "2026-12-29T00:14:19+00:00"
+    "ts": "2026-12-29T00:48:10+00:00"
    }
   ],
   "verify": {
@@ -1184,6 +3812,7 @@
   ]
  },
  "GET /workspaces/1/invitations/": [],
+ "GET /workspaces/1/marketplace/requests/": [],
  "GET /workspaces/1/rates/": {
   "missing": 0,
   "rows": [
@@ -4591,9 +7220,9 @@
    {
     "action": "Created the workspace",
     "actor": "demo",
-    "hash": "02370ae306f5",
+    "hash": "b90d27740dc6",
     "seq": 1,
-    "ts": "2026-12-29T00:14:19+00:00"
+    "ts": "2026-12-29T00:48:10+00:00"
    }
   ],
   "verify": {
@@ -7110,6 +9739,50 @@
   ]
  },
  "GET /workspaces/2/invitations/": [],
+ "GET /workspaces/2/marketplace/requests/": [
+  {
+   "access_ends": "2027-06-27",
+   "advisor": {
+    "display_name": "Halima Bello",
+    "firm": "Sahel Books & Co (sample)",
+    "id": 3
+   },
+   "can_review": false,
+   "completed_at": null,
+   "created_at": "2026-12-29T00:48:10.991413Z",
+   "decline_reason": "",
+   "expires_at": "2027-01-04T19:48:10.899477Z",
+   "id": 89,
+   "message": "Monthly bookkeeping from January, please.",
+   "responded_at": null,
+   "review": null,
+   "service": "bookkeeping",
+   "service_label": "Bookkeeping and monthly accounts",
+   "status": "requested",
+   "status_label": "Waiting for the accountant"
+  },
+  {
+   "access_ends": "2027-01-28",
+   "advisor": {
+    "display_name": "Adaora Nwosu",
+    "firm": "Lagoon Ledger Partners (sample)",
+    "id": 1
+   },
+   "can_review": true,
+   "completed_at": "2026-12-23T00:48:10.899477Z",
+   "created_at": "2026-12-29T00:48:10.990234Z",
+   "decline_reason": "",
+   "expires_at": "2026-11-16T00:48:10.899477Z",
+   "id": 88,
+   "message": "Help me match my P2P sales to bank credits for 2026.",
+   "responded_at": "2026-11-09T02:48:10.899477Z",
+   "review": null,
+   "service": "crypto_p2p",
+   "service_label": "Crypto and P2P trading records",
+   "status": "completed",
+   "status_label": "Finished"
+  }
+ ],
  "GET /workspaces/2/rates/": {
   "missing": 0,
   "rows": [
@@ -13810,9 +16483,9 @@
    {
     "action": "Created the workspace",
     "actor": "demo",
-    "hash": "440003592419",
+    "hash": "49935de5ef0e",
     "seq": 1,
-    "ts": "2026-12-29T00:14:19+00:00"
+    "ts": "2026-12-29T00:48:10+00:00"
    }
   ],
   "verify": {
@@ -14056,6 +16729,7 @@
   "years": []
  },
  "GET /workspaces/3/invitations/": [],
+ "GET /workspaces/3/marketplace/requests/": [],
  "GET /workspaces/3/rates/": {
   "missing": 0,
   "rows": [],
@@ -19045,9 +21719,9 @@
    {
     "action": "Created the workspace",
     "actor": "demo",
-    "hash": "06d5dfb02037",
+    "hash": "5939e26d1f46",
     "seq": 1,
-    "ts": "2026-12-29T00:14:19+00:00"
+    "ts": "2026-12-29T00:48:10+00:00"
    }
   ],
   "verify": {
@@ -19272,6 +21946,7 @@
   "years": []
  },
  "GET /workspaces/4/invitations/": [],
+ "GET /workspaces/4/marketplace/requests/": [],
  "GET /workspaces/4/rates/": {
   "missing": 0,
   "rows": [
@@ -21549,7 +24224,7 @@
    "approved_by": null,
    "fingerprint": "49dae59feae5",
    "locked": false,
-   "prepared_at": "2026-12-29T00:14:19.664247+00:00",
+   "prepared_at": "2026-12-29T00:48:10.427542+00:00",
    "prepared_by": "ifeoma.obi"
   },
   "tax_id": "",
@@ -21592,7 +24267,7 @@
    "approved_at": null,
    "approved_by": null,
    "locked": false,
-   "prepared_at": "2026-12-29T00:14:19.664247+00:00",
+   "prepared_at": "2026-12-29T00:48:10.427542+00:00",
    "prepared_by": "ifeoma.obi"
   },
   "workspace": {
@@ -21643,23 +24318,23 @@
    {
     "action": "Prepared the filing pack",
     "actor": "ifeoma.obi",
-    "hash": "418bf159abca",
+    "hash": "dfd63a61dbcb",
     "seq": 3,
-    "ts": "2026-12-29T00:14:19+00:00"
+    "ts": "2026-12-29T00:48:10+00:00"
    },
    {
     "action": "demo accepted accountant access",
     "actor": "ifeoma.obi",
-    "hash": "88a2ae78dbef",
+    "hash": "c1c93ba40e05",
     "seq": 2,
-    "ts": "2026-12-29T00:14:19+00:00"
+    "ts": "2026-12-29T00:48:10+00:00"
    },
    {
     "action": "Created the workspace",
     "actor": "ifeoma.obi",
-    "hash": "63b9b45a24ee",
+    "hash": "2a4b3d96301a",
     "seq": 1,
-    "ts": "2026-12-29T00:14:19+00:00"
+    "ts": "2026-12-29T00:48:10+00:00"
    }
   ],
   "verify": {
