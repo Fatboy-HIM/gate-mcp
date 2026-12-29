@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { api } from "./api";
 import type { Gains as GainsData } from "./types";
-import { fromMinor, naira, sumMinor, trimUnits, usd } from "./money";
+import { fromMinor, naira, sumMinor, toMinor, trimUnits, usd } from "./money";
 import { Callout, Card, Chip, Empty, Loading, LoadError, formatDate, plural, rulesLabel, useLoad } from "./ui";
 import { WithPane } from "./layout";
 import type { DisposalRow, YearRow } from "./types";
 import { PlatformChip } from "./platform";
-import { ChartCard, GainBars, monthLabel, signed } from "./charts";
+import { ChartCard, GainBars, Headline, Legend, monthLabel, signed } from "./charts";
 
 /** A tax figure the engine could not give (a company, or a year before the method applies) is said to be missing, never shown as nil. */
 const figure = (v: string | null, digits?: 0 | 2) => (v === null ? "Not worked out" : naira(v, digits));
@@ -49,16 +49,29 @@ function whtNote(y: YearRow): string | null {
 /** Sales that count in the gains charts: gifts (not taxed) and NFT creator sales (business income) are left out. */
 const counted = (d: DisposalRow) => !d.gift && !d.business_income;
 
-/** Each sale's gain in naira, added up by month (for one year) and by coin. Exact sums from the decimal strings. */
+/**
+ * Each sale's gain in naira, added up by month (for one year) and by coin, ranked from the largest gain to the largest
+ * loss. Exact sums from the decimal strings.
+ */
 export function gainSeries(disposals: DisposalRow[], year: number) {
   const inYear = disposals.filter((d) => counted(d) && d.on.startsWith(String(year)));
   const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`).map((m) => ({
     label: monthLabel(m), long: monthLabel(m, true), value: fromMinor(sumMinor(inYear.filter((d) => d.on.startsWith(m)).map((d) => d.gain_ngn))),
   }));
-  const assets = Array.from(new Set(inYear.map((d) => d.asset))).sort().map((a) => ({
-    label: a, long: a, value: fromMinor(sumMinor(inYear.filter((d) => d.asset === a).map((d) => d.gain_ngn))),
-  }));
-  return { months, assets, sales: inYear.length };
+  const assets = Array.from(new Set(inYear.map((d) => d.asset))).map((a) => {
+    const rows = inYear.filter((d) => d.asset === a);
+    return { label: a, long: a, value: fromMinor(sumMinor(rows.map((d) => d.gain_ngn))), sales: rows.length };
+  }).sort((x, y) => { const d = toMinor(y.value) - toMinor(x.value); return d > 0n ? 1 : d < 0n ? -1 : x.label.localeCompare(y.label); });
+  return { months, assets, sales: inYear.length, total: fromMinor(sumMinor(inYear.map((d) => d.gain_ngn))) };
+}
+
+/** What the by-coin card says when every sale in the year was of one coin: a sentence and a figure, never a one-bar chart. */
+export function oneCoinLine(a: { label: string; value: string; sales: number }, year: number): string {
+  const v = toMinor(a.value);
+  const what = v > 0n ? "gain" : v < 0n ? "loss" : null;
+  return what
+    ? `All of ${year}'s ${what} came from ${a.label}: ${signed(a.value)} over ${plural(a.sales, "sale")}.`
+    : `Every sale in ${year} was ${a.label}, with no gain or loss over ${plural(a.sales, "sale")}.`;
 }
 
 function GainCharts({ disposals }: { disposals: DisposalRow[] }) {
@@ -72,20 +85,39 @@ function GainCharts({ disposals }: { disposals: DisposalRow[] }) {
     </label>
   ) : null;
   const note = "Each sale's gain in naira, as listed under Each sale below. Gifts and NFT creator sales are left out, as they are not gains.";
+  const totalNeg = g.total.startsWith("-");
+  const gainMonths = g.months.filter((m) => toMinor(m.value) > 0n).length;
+  const lossMonths = g.months.filter((m) => toMinor(m.value) < 0n).length;
+  const one = g.assets.length === 1 ? g.assets[0]! : null;
   return (
-    <div className="gain-charts">
+    <div className="gain-charts-wrap"><div className="gain-charts">
       <ChartCard id="gain-month-h" title="Gain or loss by month" sub={`${plural(g.sales, "sale")} in ${year}. Gains above the line, losses below.`} actions={picker}
+        headline={<Headline label={`Gain or loss in ${year}`} items={[{ label: `Net gain or loss, ${year}`, value: signed(g.total), tone: totalNeg ? "neg" : undefined }]} />}
+        legend={<Legend items={[{ label: `Gain (${plural(gainMonths, "month")})`, color: "var(--chart-gain)" }, { label: `Loss (${plural(lossMonths, "month")})`, color: "var(--chart-loss)" }]} />}
         table={<div className="tablewrap"><table><caption className="sr">Gain or loss by month, {year}</caption><thead><tr><th>Month</th><th className="r">Gain or loss</th></tr></thead>
-          <tbody>{g.months.map((m) => <tr key={m.long}><td>{m.long}</td><td className="r num">{signed(m.value)}</td></tr>)}</tbody></table></div>}
+          <tbody>{g.months.map((m) => <tr key={m.long}><td>{m.long}</td><td className="r num">{signed(m.value)}</td></tr>)}</tbody>
+          <tfoot><tr><td>{year}</td><td className="r num">{signed(g.total)}</td></tr></tfoot></table></div>}
         footer={<p className="label">{note}</p>}>
         <GainBars title={`Gain or loss by month, ${year}`} points={g.months} />
       </ChartCard>
-      <ChartCard id="gain-asset-h" title="Gain or loss by coin" sub={`${year}, every sale of each coin added together`}
-        table={<div className="tablewrap"><table><caption className="sr">Gain or loss by coin, {year}</caption><thead><tr><th>Coin</th><th className="r">Gain or loss</th></tr></thead>
-          <tbody>{g.assets.map((a) => <tr key={a.label}><td>{a.label}</td><td className="r num">{signed(a.value)}</td></tr>)}</tbody></table></div>}>
-        <GainBars title={`Gain or loss by coin, ${year}`} points={g.assets} layout="rows" />
-      </ChartCard>
-    </div>
+      {one ? (
+        <section className="card chart-card gain-one" aria-labelledby="gain-asset-h">
+          <div className="chart-head"><div className="chart-title"><h2 id="gain-asset-h">Gain or loss by coin</h2><p className="label">{year}, every sale of each coin added together</p></div></div>
+          <div className="gain-one-body">
+            <p className="gain-one-fig"><span className={"fig" + (totalNeg ? " neg" : "")}>{signed(one.value)}</span><span className="label">{one.label}, {plural(one.sales, "sale")}</span></p>
+            <p>{oneCoinLine(one, year)}</p>
+            <p className="label">A chart by coin appears once you sell a second coin in {year}.</p>
+          </div>
+        </section>
+      ) : (
+        <ChartCard id="gain-asset-h" title="Gain or loss by coin" sub={`${year}, every sale of each coin added together, largest gain first`}
+          headline={<Headline label={`Coins sold in ${year}`} items={[{ label: "Coins sold", value: String(g.assets.length) }, { label: "Largest gain", value: g.assets[0] && toMinor(g.assets[0].value) > 0n ? `${g.assets[0].label} ${signed(g.assets[0].value)}` : "None" }]} />}
+          table={<div className="tablewrap"><table><caption className="sr">Gain or loss by coin, {year}</caption><thead><tr><th>Coin</th><th className="r">Sales</th><th className="r">Gain or loss</th></tr></thead>
+            <tbody>{g.assets.map((a) => <tr key={a.label}><td>{a.label}</td><td className="r num">{a.sales}</td><td className="r num">{signed(a.value)}</td></tr>)}</tbody></table></div>}>
+          <GainBars title={`Gain or loss by coin, ${year}`} points={g.assets} layout="rows" height={Math.max(200, g.assets.length * 40 + 40)} />
+        </ChartCard>
+      )}
+    </div></div>
   );
 }
 

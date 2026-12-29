@@ -23,8 +23,8 @@
  *   Gold     --gold (fills) --gold-hover --gold-dim (UI marks on light) --gold-text (the only gold for text) --gold-soft
  *            (tint) --gold-line (focus ring on chrome) --on-gold (text on a gold fill)
  *   State    --ok --bad --warn --info, each with -bg and -line tints; always paired with words, never colour alone
- *   Charts   --chart-in --chart-out --chart-net --chart-gain --chart-loss --chart-grid --chart-axis (charts.tsx reads them
- *            at run time, so a theme change repaints every chart)
+ *   Charts   --chart-in --chart-out --chart-net --chart-gain --chart-loss --chart-grid --chart-base (the zero line)
+ *            --chart-axis (charts.tsx reads them at run time, so a theme change repaints every chart)
  *   Type     --font-ui (Public Sans). Scale on a 15 px base: --step--2 12 --step--1 13 --step-0 15 --step-1 17
  *            --step-2 20 --step-3 24 --step-4 30 --step-5 36. Weights 400 / 550 / 650. Prose is capped at 70ch.
  *   Space    --s-1 4  --s-2 8  --s-3 12  --s-4 16  --s-5 24  --s-6 32  --s-7 48 (a 4 px grid)
@@ -54,8 +54,17 @@
  *   info on info-bg / card     7.18 / 8.51                       7.65 / 8.57
  *   chrome (both themes)       white on #010101 20.87; --on-chrome-muted 12.96 (11.24 on --ink-2); gold pill on #010101
  *                              7.45 light / 8.94 dark; --gold-line focus ring 9.72; --chrome-line on --ink-2 5.64
- *   chart marks on card        in 3.67 / out 5.38 / net 18.45    in 5.96 / out 5.25 / net 15.60
- *                              gain 5.35 / loss 6.03 / axis 6.64 gain 7.22 / loss 6.43 / axis 7.54
+ *   chart marks on card        in 3.67 / out 5.14 / net 18.45    in 5.96 / out 5.71 / net 15.60
+ *                              gain 5.35 / loss 6.03 / axis 6.64 gain 7.22 / loss 6.12 / axis 7.54
+ *   zero line (decoration)     #b8bec6 1.87                      #4a4a50 2.07 (the axis labels carry the values)
+ *   Money in and money out, adjacent in grouped columns, pass the dataviz skill's validator (scripts/validate_palette.js)
+ *   on each theme's card: light #b07c00 / #4a6bb8 on #fff, dark #bf8a12 / #6f8fd6 on #151517: OKLCH lightness inside the
+ *   band, chroma >= 0.10, CVD separation (protan/deutan) and normal-vision separation well over the floors, both >= 3:1.
+ *   The earlier slate (#5b6b88 / #7f8aa0) failed the chroma floor (it read as grey), so money out is now a steel blue:
+ *   warm gold against cool blue reads as two opposite flows. Proof of funds puts in, out and loss side by side; that trio
+ *   passes too once dark loss moved from #f07468 (OKLCH L 0.702, just over the dark band) to #ee6e62. Gain and loss are a
+ *   diverging pair, not categories: green and red sit close under deuteranopia, so their side of the zero line and the
+ *   + or − in every label carry the meaning, never the colour alone.
  *
  * ADAPTIVE SHELL AND CANONICAL LAYOUTS (shell.css, layout.tsx)
  *   Window classes from Material 3, in CSS px: compact 0–599, medium 600–839, expanded 840–1199, large 1200+.
@@ -103,7 +112,7 @@
   --warn: #7a5300; --warn-bg: #faf0d6; --warn-line: #e7d49f;
   --info: #24489a; --info-bg: #e6ecf9; --info-line: #c5d2ef;
   --focus: #010101;
-  --chart-in: #b07c00; --chart-out: #5b6b88; --chart-net: #121417; --chart-gain: #1f7a44; --chart-loss: #b3362c; --chart-grid: #e9ebee; --chart-axis: #575d66;
+  --chart-in: #b07c00; --chart-out: #4a6bb8; --chart-net: #121417; --chart-gain: #1f7a44; --chart-loss: #b3362c; --chart-grid: #e9ebee; --chart-base: #b8bec6; --chart-axis: #575d66;
   --scrim: rgba(1, 1, 1, .5);
   --shadow-1: 0 1px 2px rgba(16, 20, 28, .05), 0 1px 1px rgba(16, 20, 28, .03);
   --shadow-2: 0 1px 2px rgba(16, 20, 28, .06), 0 6px 16px -6px rgba(16, 20, 28, .12);
@@ -121,7 +130,7 @@
   --warn: #e8b64a; --warn-bg: #2d2310; --warn-line: #4d3b17;
   --info: #93b2f0; --info-bg: #142036; --info-line: #263a60;
   --focus: #e8b64a;
-  --chart-in: #bf8a12; --chart-out: #7f8aa0; --chart-net: #ededef; --chart-gain: #4fb67c; --chart-loss: #f07468; --chart-grid: #26262a; --chart-axis: #a6a6ae;
+  --chart-in: #bf8a12; --chart-out: #6f8fd6; --chart-net: #ededef; --chart-gain: #4fb67c; --chart-loss: #ee6e62; --chart-grid: #26262a; --chart-base: #4a4a50; --chart-axis: #a6a6ae;
   --scrim: rgba(0, 0, 0, .7);
   --shadow-1: 0 0 0 1px rgba(255, 255, 255, .02);
   --shadow-2: 0 8px 20px -8px rgba(0, 0, 0, .6);
@@ -416,7 +425,8 @@ caption { text-align: left; }
   .batch { bottom: var(--s-2); padding: var(--s-3); }
 }
 @media (max-width: 420px) {
-  .recon { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recon { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s-3); }
+  .recon dd { font-size: var(--step-0); }
   h1 { font-size: var(--step-2); }
 }
 @media (forced-colors: active) {

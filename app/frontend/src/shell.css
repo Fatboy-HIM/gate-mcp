@@ -224,3 +224,31 @@ fieldset.profile-set > legend { padding: 0; margin-bottom: var(--s-3); }
 /* The page heading takes focus after navigation so screen readers announce the page (App.tsx). It is not a control,
    so no focus ring is drawn on it (WCAG 2.4.7 applies to operable components). */
 h1[tabindex="-1"]:focus { outline: none; }
+
+/* Notices at the top (the preview strip and "Draft figures only"): in full from 600 px. On a phone each is one line, with
+   the rest behind a tap on the line (a native <details>), so the two take about 72 px of an 844 px screen, not 140. The
+   words "Draft figures only" and "Cee Ledger does not give tax advice" are always on screen. */
+.notice > summary { list-style: none; cursor: default; }
+.notice > summary::-webkit-details-marker { display: none; }
+.notice .notice-toggle, .notice .notice-body { display: none; }
+.notice .notice-body { margin: 2px 0 0; max-width: none; }
+@media (max-width: 599px) {
+  .notice { padding-top: 0; padding-bottom: 0; text-align: left; }
+  .preview-banner.notice { padding-top: env(safe-area-inset-top); }
+  .notice > summary { display: flex; align-items: center; gap: var(--s-2); min-height: 36px; padding: 6px 0; cursor: pointer; font-size: var(--step--2); line-height: 1.35; }
+  .notice > summary > :first-child { flex: 1 1 auto; min-width: 0; }
+  .notice .notice-wide { display: none; }
+  .notice .notice-toggle { display: inline-flex; align-items: center; gap: 2px; flex: none; font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+  .notice .notice-toggle::after { content: ""; width: 6px; height: 6px; margin-left: 4px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform var(--dur-1) var(--ease-out); }
+  .notice[open] .notice-toggle::after { transform: translateY(1px) rotate(225deg); }
+  .notice[open] .notice-body { display: block; padding-bottom: 8px; font-size: var(--step--2); line-height: 1.45; }
+  .notice > summary:focus-visible { outline-offset: -2px; }
+}
+/* On the narrowest phones (360 px) the toggle is its chevron alone, so "Draft figures only. Cee Ledger does not give tax
+   advice." keeps to one line. The summary keeps its 36 px height as the tap target. */
+@media (max-width: 374px) {
+  .notice { padding-left: 12px; padding-right: 12px; }
+  .notice .notice-toggle { font-size: 0; width: 20px; justify-content: center; }
+  .notice .notice-toggle::after { margin-left: 0; }
+  .banner.notice > summary { letter-spacing: -.01em; }
+}

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Home, taxCard } from "./Home";
 import { summary } from "./test-fixtures";
@@ -84,18 +84,71 @@ describe("Home", () => {
     expect(h).toHaveTextContent("At cost in US dollars, from your records. Cee Ledger has no live prices, so this is not today's market value.");
   });
 
-  it("shows the chart's figures as a table and picks a month from the keyboard", async () => {
+  it("shows cash flow for the year, then a picked month, as figures above the chart and as a table", async () => {
     serve(summary());
     render(<Home ws={1} role="owner" info={info} count={0} blockers={0} />);
-    const chart = await screen.findByRole("region", { name: "Money in and out" });
+    const chart = await screen.findByRole("region", { name: "Cash flow" });
     const select = within(chart).getByLabelText("Month") as HTMLSelectElement;
-    expect(select.value).toBe("11");
+    expect(select.value).toBe("");
+    expect(within(chart).getByLabelText("Figures for 2026")).toHaveTextContent("₦24,324,902");
     const { default: userEvent } = await import("@testing-library/user-event");
     await userEvent.selectOptions(select, "2");
-    expect(within(chart).getByText("₦1,947,736")).toBeInTheDocument();
+    expect(within(chart).getByLabelText("Figures for March 2026")).toHaveTextContent("₦1,947,736");
     await userEvent.click(within(chart).getByRole("button", { name: "Show as table" }));
     const table = within(chart).getByRole("table");
     expect(within(table).getByText("March 2026")).toBeInTheDocument();
     expect(within(table).getAllByText("₦26,106,902").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the columns drawn after the table opens and closes (the bars used to vanish)", async () => {
+    serve(summary());
+    const { container } = render(<Home ws={1} role="owner" info={info} count={0} blockers={0} />);
+    const chart = await screen.findByRole("region", { name: "Cash flow" });
+    const bars = () => container.querySelectorAll(".chart-box[data-mode=bars] .recharts-bar-rectangle path");
+    await waitFor(() => expect(bars().length).toBe(24));
+    const { default: userEvent } = await import("@testing-library/user-event");
+    await userEvent.click(within(chart).getByRole("button", { name: "Show as table" }));
+    await waitFor(() => expect(within(chart).getByRole("table")).toBeInTheDocument());
+    expect(bars().length).toBe(24);
+    // Every column has a height: no zero-height path left behind by an interrupted animation.
+    bars().forEach((p) => expect(p.getAttribute("d") ?? "").toMatch(/[1-9]/));
+    await userEvent.click(within(chart).getByRole("button", { name: "Hide the table" }));
+    expect(bars().length).toBe(24);
+  });
+
+  it("switches cash flow to the running total and adds it to the figures", async () => {
+    serve(summary());
+    const { container } = render(<Home ws={1} role="owner" info={info} count={0} blockers={0} />);
+    const chart = await screen.findByRole("region", { name: "Cash flow" });
+    const { default: userEvent } = await import("@testing-library/user-event");
+    await userEvent.click(within(chart).getByRole("button", { name: "Running total" }));
+    expect(within(chart).getByRole("button", { name: "Running total" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(chart).getByLabelText("Figures for 2026")).toHaveTextContent("Running total, end of Dec₦11,314,236");
+    expect(container.querySelector(".chart-box[data-mode=total]")).not.toBeNull();
+  });
+
+  it("lists where the money came from and went, largest first, with links for what still needs doing", async () => {
+    serve(summary());
+    render(<Home ws={1} role="owner" info={info} count={0} blockers={0} />);
+    const came = await screen.findByRole("region", { name: "Where the money came from" });
+    const rows = within(came).getAllByRole("listitem");
+    expect(rows.map((r) => r.querySelector("b")?.textContent)).toEqual(["Client income", "Crypto sales", "Not explained yet"]);
+    expect(rows[0]).toHaveTextContent("₦22,042,938");
+    expect(rows[0]).toHaveTextContent("84%");
+    expect(within(came).getByRole("link", { name: /Not explained yet/ })).toHaveAttribute("href", "#review");
+    const went = screen.getByRole("region", { name: "Where the money went" });
+    expect(within(went).getByRole("link", { name: /No category yet/ })).toHaveAttribute("href", "#transactions");
+    expect(within(went).getAllByRole("listitem").at(-1)).toHaveTextContent("Everything else");
+  });
+
+  it("says a one-row list as a sentence, not a one-bar chart", async () => {
+    serve(summary({ money_out_by: [{ name: "No category yet", amount_ngn: "1823873.40", count: 7 }] }));
+    render(<Home ws={1} role="owner" info={info} count={0} blockers={0} />);
+    const went = await screen.findByRole("region", { name: "Where the money went" });
+    expect(went).toHaveTextContent("None of the money paid out in 2026 has a category yet.");
+    expect(went).toHaveTextContent("₦1,823,873");
+    expect(went).toHaveTextContent("across 7 payments");
+    expect(within(went).queryByRole("list")).toBeNull();
+    expect(within(went).getByRole("link", { name: "Give them a category" })).toHaveAttribute("href", "#transactions");
   });
 });

@@ -66,15 +66,29 @@ each page change focus moves to the page heading. The bar clears the iPhone home
   - Proof of funds: the percent of money in that is explained, the naira amounts, a segmented bar and the breakdown
     (linked to a sale, given a category, noted in review, not explained yet), the server's rule sentence, and a button to
     the review queue for the rest.
-  - What needs you: review items and how many block the pack, unexplained credits, dates without an official rate, and
-    the return date with days left (from the filing checklist).
-  - Money in and out: a chart by month (bars in and out, a line for net); clicking a month, or the month list and arrows
-    under it, shows that month's three figures.
-  - Accounts with their balance and whether each agrees with its statement; the four-step workflow as a stepper;
-    Holdings at cost only when the server lists some, with its note verbatim (no live prices); the profile picker for an
-    owner with no profile; Also here.
-  - Phone: one column in that order, figures 2 × 2. From 720 px of page width: two columns, figures in a row. From
-    1020 px: three columns, with proof of funds beside What needs you and the chart beside the accounts.
+  - What needs you: review items and how many block the pack, unexplained credits and dates without an official rate,
+    with the return date at the foot of the card as a countdown (days left and a bar from 1 January of the tax year to the
+    date, from the filing checklist).
+  - The four figures carry a sparkline of the months (Stripe's pattern: shape only, no axes, hidden from screen readers;
+    the figure stays the answer). Estimated tax has none.
+  - Cash flow (featured): the period's figures first (money in, money out and net for the whole year, or for a month
+    picked on the chart, in the month list or with the arrows), then the chart, then "Show as table" with a running-total
+    column. A two-option control switches the chart between "In and out" (money in and money out side by side per month,
+    Xero's Cash in and out, with no net line laid over them) and "Running total" (money in less money out added up month
+    by month: the "is cash building or eroding" view Xero users ask for, and the value-over-time view Koinly leads with).
+    A picked month is emphasised and the others muted. The chart is at least 300 px tall (220 on a phone) and grows to at
+    most 360 px when the cards beside it make the row taller.
+  - Accounts: the naira total, each account's balance with a bar of its share and its statement state, exchanges and
+    wallets as one line ("held in coins"). Also here sits under it on wide pages.
+  - Where the money came from / Where the money went (from the summary's `money_in_by` and `money_out_by`): meter lists,
+    largest first, name left and amount and share right on aligned bars, "Everything else" in grey, "Not explained yet"
+    striped and linked to the review queue, "No category yet" linked to Transactions. A list of one row is a sentence and
+    a figure, never a one-bar chart.
+  - The four-step workflow as a stepper; Holdings at cost only when the server lists some, with its note verbatim (no
+    live prices); the profile picker for an owner with no profile. While loading, skeleton cards in the same grid.
+  - Layout by the page's own width: phone, one column in that order, figures 2 × 2; from 720 px, two columns; from
+    1020 px, six tracks: figures × 4 | proof of funds 2/3 + what needs you 1/3 | cash flow 2/3 + accounts and also here
+    1/3 | came from 1/2 + went 1/2 | the workflow across. Cards in a row share a height (Stripe's chart layout).
 - **Transactions** (`Transactions.tsx`, `#transactions`, in Books): list-detail with the review queue's rules. Search
   (description, reference, category, amount), money in / money out / trades, filters (account, what happened, date range)
   behind a Filters button, sort by date or amount, a running count and the naira in and out of what is shown, 100 rows
@@ -84,8 +98,11 @@ each page change focus moves to the page heading. The bar clears the iPhone home
   button to open the first blocking item.
 - **Settings** (`Settings.tsx`): list-detail with the same rules (your account and security, workspace and rules, accounts,
   who has access (owner only), your data, display). With two panes the first section opens, as iPad and Mac settings do.
-- **Gains and tax, Year end, Balance proof**: supporting pane. Gains also has two charts, gain or loss by month (for a
-  chosen year) and by coin, summed exactly from each sale's naira gain; gifts and NFT creator sales are left out. Gains keeps the two-rates explanation and the platforms list
+- **Gains and tax, Year end, Balance proof**: supporting pane. Gains also has gain or loss by month (for a chosen year:
+  diverging columns, gains above the zero line and losses below, the net for the year as the headline above) and by coin
+  (ranked rows from the largest gain to the largest loss when two or more coins were sold; with one coin, a sentence such
+  as "All of 2026's gain came from USDT: +₦31,800 over 4 sales."), summed exactly from each sale's naira gain; gifts and
+  NFT creator sales are left out. The two sit side by side only when the page column is 820 px or wider. Gains keeps the two-rates explanation and the platforms list
   there; Year end the tax office; Balance proof what the proof does not show and who does what. Only the account owner
   records why a balance differs; the accountant sees a note instead of that form and attests.
 - Tables stay in `.tablewrap` and scroll sideways with the first column pinned where the table is wide; tables marked
@@ -120,19 +137,26 @@ follows the theme. Ceetrine black stays the navigation chrome in both themes; da
 three elevation steps (#0b0b0c page, #151517 card, #1e1e21 raised) with gold as the accent. Every token pair is measured
 against WCAG 2.1 AA in both themes; the table is at the top of `styles.css`.
 
-### Charts (`charts.tsx`, Recharts 3)
+### Charts (`charts.tsx`, `breakdown.tsx`, Recharts 3)
 
-Colours are read from the CSS tokens at run time and re-read when the theme changes. `accessibilityLayer` is left on
-(Tab into a chart, arrow keys move between months). Every chart has a legend in words, a tooltip with labelled figures
-and a "Show as table" switch with the exact numbers. One naira axis with short labels (`nairaCompact`, ₦1.2m); bars at
-most 24 px with 4 px rounded ends, 2 px lines, markers ringed in the card colour. Gold marks money in, slate money out,
-the text colour the net line; green and red mark gain and loss, with the sign in every label.
+Built with the dataviz skill's method (form first, colour last, validate, mark specs, hover layer, accessibility) and
+Stripe's chart layout pattern (docs.stripe.com/stripe-apps/patterns/chart-layout): the headline figure above every chart,
+fixed-height chart boxes so nothing shifts, charts in a row at one height, loading and empty states at the chart's height.
+Colours are read from the CSS tokens at run time and re-read when the theme changes. Gold marks money in and a steel blue
+money out (the earlier slate failed the validator's chroma floor); the pair passes the skill's validator on each theme's
+card (results in `styles.css`). Green and red mark gain and loss, with the sign in every label. `accessibilityLayer` is
+left on (Tab into a chart, arrow keys move between months). Every chart has a legend (or keyed headline figures), a
+tooltip with labelled figures and a "Show as table" switch with the exact numbers. One naira axis with short labels
+(`nairaCompact`, ₦1.2m); columns at most 24 px with 4 px rounded data ends, square at the zero line, 2 px apart, never
+shorter than 2 px when not zero; 2 px lines; markers 8 px or more, ringed in the card colour; monotone curves, which never
+overshoot. Recharts' own animation is off (a re-render mid-animation, such as the table opening, could leave columns at
+zero height); columns grow in once with a CSS animation instead (`useDrawIn`).
 
 ### Motion (`motion`)
 
 `<MotionConfig reducedMotion="user">` wraps the app. Used sparingly, never past 400 ms: Home's figures count up once
 (screen readers get the final figure), Home's cards come in with a short stagger, pages fade in, the chart table and the
-transaction filters open with a height change, charts draw in. All of it is off when the device asks for reduced motion.
+transaction filters open with a height change, columns grow in once and the meter bars fill. All of it is off when the device asks for reduced motion.
 
 ### Installing the app (PWA, `pwa.ts`, `vite-plugin-pwa`)
 
@@ -161,5 +185,6 @@ the navigation bar and rail), 16 px text in fields on compact windows, reflow at
 `npm run build:preview` builds the app into `dist-preview/` with `src/demo/server.ts` standing in for the API. Read calls are
 answered from `src/demo/fixtures.json`, which the backend records from its made-up demo books (`seed_demo`, then
 `export_demo_fixtures`); write calls are imitated in memory so the main flows respond, and nothing leaves the browser. A strip
-at the top says the books are made up. The normal build leaves the stand-in and its data out entirely (the branch in `api.ts`
+at the top says the books are made up (on a phone it is one line, with the rest behind Details; the "Draft figures only"
+line works the same way, with the rules version behind Rules). The normal build leaves the stand-in and its data out entirely (the branch in `api.ts`
 is constant-false there). Downloads and security settings are switched off in the preview.

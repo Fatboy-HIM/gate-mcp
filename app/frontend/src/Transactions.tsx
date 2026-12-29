@@ -231,7 +231,7 @@ export function Transactions({ ws }: { ws: number }) {
       <div className="tx-search">
         <span className="tx-search-icon" aria-hidden="true"><Icon name="search" size={18} /></span>
         <label className="sr" htmlFor="tx-q">Search transactions</label>
-        <input id="tx-q" className="field" type="search" placeholder="Search by name, reference or amount" value={f.q} onChange={(e) => set({ q: e.target.value })} />
+        <input id="tx-q" className="field" type="search" placeholder="Name, reference or amount" value={f.q} onChange={(e) => set({ q: e.target.value })} />
       </div>
       <div className="seg fill" role="group" aria-label="Show">
         {([["all", "All"], ["in", "Money in"], ["out", "Money out"], ["trades", "Trades"]] as const).map(([k, l]) => (

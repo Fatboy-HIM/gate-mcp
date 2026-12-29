@@ -10,6 +10,17 @@ export function summary(over: Partial<Summary> = {}): Summary {
     year: 2026, years: [2026],
     totals: { money_in: "26106902.00", money_out: "1782000.00", net: "24324902.00", rows: 52 },
     months,
+    money_in_by: [
+      { name: "Client income", amount_ngn: "22042938.00", count: 12 },
+      { name: "Crypto sales", amount_ngn: "2967470.00", count: 3 },
+      { name: "Not explained yet", amount_ngn: "1096494.00", count: 1 },
+    ],
+    money_out_by: [
+      { name: "Rent", amount_ngn: "1020000.00", count: 12 },
+      { name: "Software", amount_ngn: "385000.00", count: 10 },
+      { name: "No category yet", amount_ngn: "100000.00", count: 2 },
+      { name: "Everything else", amount_ngn: "277000.00", count: 9 },
+    ],
     proof: {
       credits_ngn: "26106902.00", explained_ngn: "25010408.00", unexplained_ngn: "1096494.00", credits: 16, explained: 15, unexplained: 1, percent: "95.8",
       by: { linked_to_sale: "2967470.00", categorised: "22042938.00", noted_in_review: "0.00" },

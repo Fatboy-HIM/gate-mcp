@@ -212,10 +212,15 @@ export interface SummaryTax {
   status: "draft" | "company" | "blocked" | "none";
   estimate_ngn?: string | null; extra_from_gains_ngn?: string; other_income_ngn?: string;
 }
+/** One row of money in by source or money out by category: largest first, the top five, then "Everything else". */
+export interface SummaryCategory { name: string; amount_ngn: string; count: number }
 export interface Summary {
   year: number; years: number[];
   totals: { money_in: string; money_out: string; net: string; rows: number };
   months: SummaryMonth[];
+  /** Names include "Crypto sales", "Not explained yet", "No category yet", "Everything else" or the person's own category. */
+  money_in_by: SummaryCategory[];
+  money_out_by: SummaryCategory[];
   proof: SummaryProof;
   accounts: SummaryAccount[];
   holdings: { asset: string; units: string; cost_usd: string }[] | null;

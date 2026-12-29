@@ -228,7 +228,14 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
   return (
     <>
       <a className="skip" href="#main-content" onClick={(e) => { e.preventDefault(); heading.current?.focus(); }}>Skip to main content</a>
-      <div className="banner">Draft figures only. Cee Ledger does not give tax advice. {rulesLabel(info.rulepack)}.</div>
+      <details className="banner notice">
+        <summary>
+          <span>Draft figures only. Cee Ledger does not give tax advice.</span>
+          <span className="notice-wide"> {rulesLabel(info.rulepack)}.</span>
+          <span className="notice-toggle" aria-hidden="true">Rules</span>
+        </summary>
+        <p className="notice-body">{rulesLabel(info.rulepack)}.</p>
+      </details>
       <div className="shell" data-wc={wc}>
         {wc === "large" && (
           <aside className="rail">

@@ -17,13 +17,21 @@ followSystem();
 listenForInstall();
 if (!PREVIEW) void startServiceWorker();
 
+const PREVIEW_MORE = "Nothing you do here is saved or sent anywhere, and figures do not recalculate after a change. Reload to start again.";
+
+/* On a phone each notice is one line with the rest behind a tap (home.css, .notice); from 600 px it reads in full. */
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">
       {PREVIEW && (
-        <div className="preview-banner" role="note">
-          <b>Preview with made-up books.</b> Nothing you do here is saved or sent anywhere, and figures do not recalculate after a change. Reload to start again.
-        </div>
+        <details className="preview-banner notice">
+          <summary>
+            <b>Preview with made-up books.</b>
+            <span className="notice-wide"> {PREVIEW_MORE}</span>
+            <span className="notice-toggle" aria-hidden="true">Details</span>
+          </summary>
+          <p className="notice-body">{PREVIEW_MORE}</p>
+        </details>
       )}
       <App />
     </MotionConfig>
