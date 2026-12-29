@@ -117,7 +117,7 @@ export function WithPane({ children, pane, label }: { children: ReactNode; pane:
   );
 }
 
-type IconName = "home" | "review" | "books" | "reports" | "more" | "back" | "chevron" | "account" | "check" | "next" | "sun" | "moon" | "device" | "install" | "alert" | "calendar" | "rate" | "search" | "close";
+type IconName = "home" | "review" | "books" | "reports" | "more" | "back" | "chevron" | "account" | "check" | "next" | "sun" | "moon" | "device" | "install" | "alert" | "calendar" | "rate" | "search" | "close" | "people";
 
 const PATHS: Record<IconName, ReactNode> = {
   home: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
@@ -139,6 +139,7 @@ const PATHS: Record<IconName, ReactNode> = {
   rate: <><path d="M4 8h13.5M14 4.5 17.5 8 14 11.5" /><path d="M20 16H6.5M10 12.5 6.5 16l3.5 3.5" /></>,
   search: <><circle cx="11" cy="11" r="6.25" /><path d="m15.75 15.75 4 4" /></>,
   close: <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />,
+  people: <><circle cx="9" cy="8.5" r="3.25" /><path d="M3.25 19.5a5.75 5.75 0 0 1 11.5 0" /><path d="M15.5 5.6a3.25 3.25 0 0 1 0 5.8M17.25 14.1a5.75 5.75 0 0 1 3.5 5.4" /></>,
 };
 
 /** A small line icon drawn here, so nothing is loaded from an icon font or a third party. Always decorative: the text beside it names the control. */

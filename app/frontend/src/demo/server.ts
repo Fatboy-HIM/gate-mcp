@@ -43,6 +43,26 @@ function dropReview(ws: string, keep: (i: Json) => boolean): number {
   return before - r.items.length;
 }
 
+/** The preview's search: the recorded list, narrowed by the same filters the server applies (no new ranking). */
+function searchAdvisors(all: Json, path: string): Json {
+  const q = new URLSearchParams(path.split("?")[1] ?? "");
+  const options = store["GET /marketplace/options/"];
+  const langName = options?.languages?.find((l: Json) => l.code === q.get("language"))?.label;
+  const text = (q.get("q") ?? "").toLowerCase();
+  const fee = q.get("max_fee") ? Number(q.get("max_fee")) : null;
+  const results = (all.results ?? []).filter((a: Json) => {
+    if (q.get("service") && !a.services.some((s: Json) => s.code === q.get("service"))) return false;
+    const state = q.get("state");
+    if (state && !(a.state === state || (q.get("remote") !== "0" && a.remote))) return false;
+    if (q.get("remote") === "1" && !a.remote && a.state !== state) return false;
+    if (langName && !a.languages.includes(langName)) return false;
+    if (fee !== null && a.fee_from_ngn !== null && a.fee_from_ngn > fee) return false;
+    if (text && ![a.display_name, a.headline, a.firm?.name ?? ""].join(" ").toLowerCase().includes(text)) return false;
+    return true;
+  });
+  return { ...all, count: results.length, results };
+}
+
 function read(path: string): DemoAnswer {
   if (path === "/auth/me/" && !signedIn) return no(403, "Authentication credentials were not provided.", "not_authenticated");
   if (path === "/auth/csrf/") return ok({ csrfToken: "preview" });
@@ -54,9 +74,214 @@ function read(path: string): DemoAnswer {
     const y = store[`GET ${bare}?year=2027`] ?? store[`GET ${bare}?year=2026`];
     if (y) return ok(y);
   }
+  if (bare === "/marketplace/advisors/" && store["GET " + bare]) return ok(searchAdvisors(store["GET " + bare], path));
   if (store["GET " + bare] !== undefined) return ok(store["GET " + bare]);
   if (/\/credits\/$/.test(bare)) return ok([]);
+  // Marketplace lists that the recorded books may not hold yet: nothing asked, nothing received, no profile of your own.
+  if (/^\/workspaces\/\d+\/marketplace\/requests\/$/.test(bare) || bare === "/marketplace/me/requests/") return ok([]);
+  if (bare === "/marketplace/me/") return ok({ profile: null });
   return no(404, "The preview has no sample data for this view.");
+}
+
+// ── accountant marketplace ──
+const ENGAGEMENT_LABEL: Record<string, string> = {
+  requested: "Waiting for the accountant", accepted: "In progress", declined: "Declined", withdrawn: "Withdrawn", expired: "No reply in time", completed: "Finished",
+};
+const CREDENTIAL_LABEL: Record<string, string> = { pending: "Waiting for a check", verified: "Checked", rejected: "Could not be confirmed" };
+
+/** The accountant as search or their profile page shows them, from whichever answer the fixtures recorded. */
+function advisorById(id: number): Json | undefined {
+  const detail = store[`GET /marketplace/advisors/${id}/`];
+  if (detail) return detail;
+  for (const [k, v] of Object.entries(store)) {
+    if (k.startsWith("GET /marketplace/advisors/") && v && Array.isArray(v.results)) {
+      const hit = v.results.find((a: Json) => a.id === id);
+      if (hit) return hit;
+    }
+  }
+  return undefined;
+}
+
+function setStatus(row: Json, status: string) {
+  row.status = status;
+  row.status_label = ENGAGEMENT_LABEL[status] ?? status;
+}
+
+/** The profile as GET /marketplace/me/ answers it, so the next read shows the change. */
+function myProfile(): Json | null {
+  return store["GET /marketplace/me/"]?.profile ?? null;
+}
+function saveProfile(p: Json): DemoAnswer {
+  store["GET /marketplace/me/"] = { profile: p };
+  return ok({ profile: p });
+}
+
+function marketplaceWrite(method: string, rest: string, b: Record<string, Json>): DemoAnswer {
+  const now = new Date().toISOString();
+  if (rest === "me/") {
+    const cur = myProfile();
+    if (method === "POST" && cur) return no(400, "You already have a profile.", "invalid");
+    if (method === "PATCH" && !cur) return no(400, "Set up your accountant profile first.", "not_started");
+    if (!cur && !String(b.display_name ?? "").trim()) return no(400, "Enter the name clients will see.", "invalid");
+    const p: Json = cur ?? {
+      id: ++nextId, display_name: "", headline: "", bio: "", firm: null, firm_id: null, state: "", state_name: "", remote: true, years_experience: 0,
+      languages: [], services: [], client_types: [], fee_from_ngn: null, fee_to_ngn: null, status: "available", status_label: "Available for booking",
+      activity: "Active today", response: { requests: 0, median_hours: null, within_48h_pct: null, label: "Not enough requests yet" },
+      rating: { count: 0, average: null, communication: null, expertise: null, value: null }, credentials: [], why: [],
+      published: false, publish_consent_at: null, listed: false, capacity: 5, open_clients: 0, away: false, away_until: null, show_activity: true,
+      services_chosen: [], client_types_chosen: [], languages_chosen: ["en"], all_credentials: [], held_back: [],
+    };
+    const options = store["GET /marketplace/options/"];
+    const label = (list: Json[] | undefined, code: string) => list?.find((x: Json) => x.code === code)?.label ?? code;
+    for (const k of ["display_name", "headline", "bio", "remote", "away", "away_until", "show_activity", "capacity", "years_experience", "fee_from_ngn", "fee_to_ngn"]) {
+      if (k in b) p[k] = b[k];
+    }
+    if ("state" in b) {
+      p.state = b.state;
+      p.state_name = options?.states?.find((s: Json) => s.code === b.state)?.name ?? "";
+    }
+    if (Array.isArray(b.services)) {
+      p.services_chosen = b.services;
+      p.services = b.services.map((c: string) => ({ code: c, label: label(options?.services, c) }));
+    }
+    if (Array.isArray(b.client_types)) {
+      p.client_types_chosen = b.client_types;
+      p.client_types = b.client_types.map((c: string) => ({ code: c, label: label(options?.client_types, c) }));
+    }
+    if (Array.isArray(b.languages)) {
+      p.languages_chosen = b.languages;
+      p.languages = b.languages.map((c: string) => label(options?.languages, c));
+    }
+    if ("firm" in b) {
+      if (b.firm && typeof b.firm === "object") {
+        p.firm = { id: ++nextId, name: b.firm.name, state: b.firm.state ?? "", state_name: "", city: b.firm.city ?? "", website: "", about: "", frc_listed: false, frc_checked_at: null };
+        p.firm_id = p.firm.id;
+      } else if (!b.firm) { p.firm = null; p.firm_id = null; }
+    }
+    p.status = p.away ? "away" : p.open_clients >= p.capacity ? "booked" : "available";
+    p.status_label = p.away ? "Away" : p.status === "booked" ? "Booked to capacity" : "Available for booking";
+    const answer = saveProfile(p);
+    return cur ? answer : { ...answer, status: 201 };
+  }
+  if (rest === "me/publish/" || rest === "me/unpublish/") {
+    const p = myProfile();
+    if (!p) return no(400, "Set up your accountant profile first.", "not_started");
+    if (rest === "me/publish/") {
+      if (b.consent !== true) return no(400, "Tick the box to agree that your profile, firm and checked qualifications are shown to people looking for an accountant.", "invalid");
+      if (!p.services_chosen?.length) return no(400, "Choose at least one service before you publish.", "invalid");
+      p.published = true;
+      p.publish_consent_at = now;
+    } else p.published = false;
+    p.listed = p.published && p.all_credentials.some((c: Json) => c.status === "verified");
+    return saveProfile(p);
+  }
+  if (rest === "me/credentials/") {
+    const p = myProfile();
+    if (!p) return no(400, "Set up your accountant profile first.", "not_started");
+    const body = store["GET /marketplace/options/"]?.bodies?.find((x: Json) => x.code === b.body);
+    if (!body) return no(400, "Choose a professional body from the list.", "invalid");
+    p.all_credentials.unshift({ id: ++nextId, body: b.body, body_name: b.other_body_name || body.label, title: b.title ?? "", year_admitted: b.year_admitted ?? null,
+      checked_at: null, member_number: b.member_number, status: "pending", status_label: CREDENTIAL_LABEL.pending, check_note: "" });
+    return { ...saveProfile(p), status: 201 };
+  }
+  const cred = /^me\/credentials\/(\d+)\/$/.exec(rest);
+  if (cred && method === "DELETE") {
+    const p = myProfile();
+    if (!p) return no(404, "Not found.");
+    p.all_credentials = p.all_credentials.filter((c: Json) => String(c.id) !== cred[1]);
+    p.credentials = p.credentials.filter((c: Json) => String(c.id) !== cred[1]);
+    return saveProfile(p);
+  }
+  const act = /^me\/requests\/(\d+)\/(accept|decline|finish)\/$/.exec(rest);
+  if (act) {
+    const row = (store["GET /marketplace/me/requests/"] ?? []).find((r: Json) => String(r.id) === act[1]);
+    if (!row) return no(400, "That request is not yours.", "gone");
+    const p = myProfile();
+    if (act[2] === "accept") {
+      if (row.status !== "requested") return no(400, "That request is no longer open.", "gone");
+      setStatus(row, "accepted");
+      row.responded_at = now;
+      if (p) p.open_clients += 1;
+    } else if (act[2] === "decline") {
+      if (row.status !== "requested") return no(400, "That request is no longer open.", "gone");
+      setStatus(row, "declined");
+      row.responded_at = now;
+      row.decline_reason = String(b.reason ?? "").slice(0, 200);
+    } else {
+      if (row.status !== "accepted") return no(400, "Only work in progress can be marked finished.", "gone");
+      setStatus(row, "completed");
+      row.completed_at = now;
+      if (p) p.open_clients = Math.max(0, p.open_clients - 1);
+    }
+    return ok(row);
+  }
+  const reply = /^me\/reviews\/(\d+)\/reply\/$/.exec(rest);
+  if (reply) {
+    const text = String(b.reply ?? "").trim();
+    if (!text) return no(400, "Write a reply.", "invalid");
+    for (const [k, v] of Object.entries(store)) {
+      if (!k.startsWith("GET /marketplace/advisors/") || !Array.isArray(v?.reviews)) continue;
+      const r = v.reviews.find((x: Json) => String(x.id) === reply[1]);
+      if (r) { r.reply = text.slice(0, 1000); r.reply_at = now; return ok(r); }
+    }
+    return no(400, "That review is not about you.", "gone");
+  }
+  if (/^reviews\/\d+\/report\/$/.test(rest)) {
+    if (!String(b.reason ?? "").trim()) return no(400, "Say what is wrong with the review.", "invalid");
+    return ok({ ok: true }, 201);
+  }
+  return ok();
+}
+
+/** A client's side of the marketplace: send, withdraw, finish and review a request. */
+function workspaceMarketplace(ws: string, rest: string, b: Record<string, Json>): DemoAnswer | null {
+  const key = `GET /workspaces/${ws}/marketplace/requests/`;
+  const now = new Date().toISOString();
+  if (rest === "marketplace/requests/") {
+    const adv = advisorById(Number(b.advisor));
+    if (!adv) return no(400, "That accountant is not taking requests through Cee Ledger.", "gone");
+    if (["booked", "away", "inactive"].includes(adv.status)) return no(409, `${adv.display_name} is not taking new clients right now (${String(adv.status_label).toLowerCase()}).`, "blocked");
+    const svc = (adv.services ?? []).find((s: Json) => s.code === b.service);
+    if (!svc) return no(400, "This accountant does not offer that service here.", "invalid");
+    if (b.share_consent !== true) return no(400, "Tick the box to agree to share these books with the accountant if they accept.", "invalid");
+    const list: Json[] = (store[key] ??= []);
+    if (list.some((e) => e.advisor.id === adv.id && (e.status === "requested" || e.status === "accepted"))) {
+      return no(400, `You already have an open request with ${adv.display_name}.`, "invalid");
+    }
+    const row = {
+      id: ++nextId, service: svc.code, service_label: svc.label, status: "requested", status_label: ENGAGEMENT_LABEL.requested,
+      message: String(b.message ?? "").slice(0, 1000), access_ends: b.access_ends ?? null, created_at: now,
+      expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), responded_at: null, completed_at: null, decline_reason: "",
+      advisor: { id: adv.id, display_name: adv.display_name, firm: adv.firm?.name ?? "" }, review: null, can_review: false,
+    };
+    list.unshift(row);
+    audit(ws, `Asked ${adv.display_name} for help (${String(svc.label).toLowerCase()})`);
+    return ok(row, 201);
+  }
+  const m = /^marketplace\/requests\/(\d+)\/(withdraw|finish|review)\/$/.exec(rest);
+  if (!m) return null;
+  const row = (store[key] ?? []).find((e: Json) => String(e.id) === m[1]);
+  if (!row) return no(400, "That request is no longer open.", "gone");
+  if (m[2] === "withdraw") {
+    if (row.status !== "requested") return no(400, "That request is no longer open.", "gone");
+    setStatus(row, "withdrawn");
+    audit(ws, `Withdrew a request to ${row.advisor.display_name}`);
+  } else if (m[2] === "finish") {
+    if (row.status !== "accepted") return no(400, "Only work in progress can be marked finished.", "gone");
+    setStatus(row, "completed");
+    row.completed_at = now;
+    row.can_review = true;
+    audit(ws, `Marked the work with ${row.advisor.display_name} finished${b.end_access === false ? "" : " and ended their access"}`);
+  } else {
+    if (!row.can_review) return no(400, "You can review an accountant once the work is marked finished.", "not_started");
+    const rating = Number(b.rating);
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) return no(400, "Rating must be a whole number from 1 to 5.", "invalid");
+    row.review = { id: ++nextId, rating, communication: b.communication ?? null, expertise: b.expertise ?? null, value: b.value ?? null,
+      comment: String(b.comment ?? "").trim().slice(0, 1000), author_name: "A Cee Ledger client", service_label: row.service_label,
+      verified_booking: true, created_at: now, reply: "", reply_at: null };
+    row.can_review = false;
+  }
+  return ok(row);
 }
 
 function write(method: string, path: string, raw: unknown): DemoAnswer {
@@ -75,10 +300,16 @@ function write(method: string, path: string, raw: unknown): DemoAnswer {
     return ok(row, 201);
   }
 
+  if (path.startsWith("/marketplace/")) return marketplaceWrite(method, path.slice("/marketplace/".length), b);
+
   const m = /^\/workspaces\/(\d+)\/(.*)$/.exec(path);
   if (!m) return ok();
   const [, ws, rest] = m as unknown as [string, string, string];
   const wsKey = `GET /workspaces/${ws}/`;
+  if (rest.startsWith("marketplace/")) {
+    const answer = workspaceMarketplace(ws, rest, b);
+    if (answer) return answer;
+  }
 
   if (rest === "" && method === "PATCH") {
     Object.assign(store[wsKey], b);

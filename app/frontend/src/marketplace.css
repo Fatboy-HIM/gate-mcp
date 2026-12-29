@@ -1,0 +1,207 @@
+/* ── Accountant marketplace (Dec 2026): Find an accountant and For accountants ──
+   Loaded last, after home.css, and uses only the tokens in styles.css, so it works in light and dark. Every class here
+   starts with mp- so nothing else on the page changes. Colour pairs reuse the measured token pairs from styles.css
+   (state colour on its -bg tint, --gold-text on --gold-soft, --muted on --card and --sunk), so no new contrast pair is added.
+   Layout: one pane below 840 px, list-detail from 840 px (Marketplace.tsx decides with useWindowClass, as Transactions does). */
+
+.mp-page, .mp-own { min-width: 0; }
+
+/* ── first step: what do you need ── */
+.mp-ask-step { gap: var(--s-5); }
+.mp-ask-step .lede { margin-top: var(--s-1); }
+fieldset.mp-service-set, fieldset.mp-radio-set, fieldset.mp-check-group, fieldset.mp-star-input { border: 0; margin: 0; padding: 0; min-width: 0; }
+.mp-service-set > legend, .mp-radio-set > legend, .mp-check-group > legend { padding: 0; margin-bottom: var(--s-2); }
+.mp-service-grid, .mp-check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: var(--s-2); }
+.mp-service, .mp-check { padding: 10px var(--s-3); align-items: center; }
+.mp-check { align-items: flex-start; }
+.mp-check input { margin-top: 2px; }
+.mp-check-group .hint { color: var(--muted); font-size: var(--step--1); margin: -4px 0 var(--s-2); }
+.mp-held { display: block; margin-top: 2px; color: var(--warn); font-size: var(--step--1); font-weight: 500; }
+.mp-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--s-3) var(--s-4); }
+.mp-ask-step .form-actions { padding-top: var(--s-4); }
+
+/* ── results: list-detail ── */
+.mp-rec { display: grid; grid-template-columns: minmax(320px, 420px) minmax(0, 1fr); gap: var(--s-5); align-items: start; }
+@media (max-width: 1080px) { .mp-rec { grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); } }
+.mp-list-pane { gap: var(--s-3); }
+.mp-filters { gap: var(--s-3); }
+.mp-filters .h-small { margin: 0; }
+.mp-filters .mp-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--s-3); }
+.mp-filters .seg button { padding: 0 8px; font-size: var(--step--1); }
+.mp-filter-bar { --gap: var(--s-2); flex-wrap: nowrap; }
+.mp-filter-bar .btn .badge-count { background: var(--gold); color: var(--on-gold); }
+.mp-summary { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-count, .mp-ranking { margin: 0; }
+.mp-ranking { font-size: var(--step--2); }
+.mp-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+
+/* One accountant: a whole card that opens the profile. */
+.mp-card {
+  position: relative; width: 100%; display: grid; gap: 6px; padding: 14px var(--s-4); text-align: left; color: var(--text);
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); box-shadow: var(--shadow-1); cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out);
+}
+.mp-card:hover { border-color: var(--line-strong); box-shadow: var(--shadow-2); }
+.mp-card.current { border-color: var(--gold-dim); box-shadow: var(--shadow-2), inset 3px 0 0 var(--gold); }
+.mp-card.preview { cursor: default; box-shadow: none; }
+.mp-card.preview:hover { border-color: var(--line); }
+.mp-card-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--s-3); align-items: center; }
+.mp-card-id { display: grid; min-width: 0; line-height: 1.3; }
+.mp-name { font-weight: 650; overflow-wrap: anywhere; }
+.mp-sub { color: var(--muted); font-size: var(--step--1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-creds { display: inline-flex; align-items: center; gap: 6px; font-size: var(--step--1); font-weight: 600; }
+.mp-creds .icon, .mp-checked .icon, .mp-verified .icon, .mp-service-list .icon { color: var(--ok); flex: none; }
+.mp-headline { font-size: var(--step--1); line-height: 1.45; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.mp-facts { display: flex; flex-wrap: wrap; align-items: center; row-gap: 2px; color: var(--muted); font-size: var(--step--1); line-height: 1.45; }
+.mp-facts > * + *::before { content: "·"; margin: 0 8px; color: var(--muted); }
+.mp-why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.mp-reason { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--sunk); color: var(--text); font-size: 12px; line-height: 1.55; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* Initials, never a photo. --gold-text on --gold-soft: 6.04:1 light, 8.47:1 dark. */
+.mp-avatar { flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--gold-soft); color: var(--gold-text); font-weight: 650; letter-spacing: .02em; box-shadow: inset 0 0 0 1px var(--gold-line); }
+.mp-avatar.sm { width: 32px; height: 32px; font-size: 12px; }
+.mp-avatar.md { width: 40px; height: 40px; font-size: var(--step--1); }
+.mp-avatar.lg { width: 64px; height: 64px; font-size: var(--step-2); }
+
+/* Availability pill: the words say it; the dot repeats it. */
+.mp-status { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
+.mp-status.ok { background: var(--ok-bg); color: var(--ok); }
+.mp-status.warn { background: var(--warn-bg); color: var(--warn); }
+.mp-status.mute { background: var(--sunk); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.mp-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.mp-status.mute .mp-dot { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+
+/* Stars: a grey row with a gold row clipped to the value on top. */
+.mp-rating { display: inline-flex; align-items: center; gap: 5px; }
+.mp-rating b { color: var(--text); font-weight: 650; }
+.mp-rating.none { color: var(--muted); }
+.mp-rating-count { color: var(--muted); }
+.mp-stars { position: relative; display: inline-flex; line-height: 0; }
+.mp-stars-base, .mp-stars-fill { display: inline-flex; gap: 1px; }
+.mp-stars-base { color: var(--line-2); }
+.mp-stars-fill { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: var(--gold); white-space: nowrap; }
+.mp-stars svg { flex: none; fill: currentColor; }
+
+/* ── profile ── */
+.mp-profile { min-width: 0; }
+.mp-profile.placeholder { box-shadow: none; border-style: dashed; border-color: var(--line-strong); background: transparent; }
+.mp-profile-body { animation: panel-in var(--dur-2) var(--ease-out); }
+.mp-profile-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+.mp-profile-id h2 { margin: 0; font-size: var(--step-3); letter-spacing: -.02em; }
+.mp-profile-id h2:focus { outline: none; }
+.mp-profile-id h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.mp-profile-headline { margin: var(--s-1) 0 0; color: var(--text); }
+.mp-firm { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: var(--s-2) 0 0; color: var(--muted); font-size: var(--step--1); }
+.mp-status-row { --gap: var(--s-2); margin-top: var(--s-2); }
+.mp-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); margin: var(--s-5) 0 var(--s-2); padding: var(--s-4); background: var(--sunk); border-radius: var(--r-m); }
+.mp-ask .btn { min-width: 180px; }
+.mp-ask p { margin: 0; flex: 1 1 220px; }
+.mp-section { padding-top: var(--s-4); margin-top: var(--s-4); border-top: 1px solid var(--line); display: grid; gap: var(--s-3); }
+.mp-section > h3 { margin: 0; font-size: var(--step-1); }
+.mp-section p { margin: 0; }
+.mp-bio { white-space: pre-line; }
+.mp-fee-note { display: block; margin-top: 2px; }
+.mp-cred-list, .mp-service-list, .mp-colleagues, .mp-requests, .mp-own-creds { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.mp-cred-list li { display: grid; gap: 2px; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-s); }
+.mp-cred-list li > span { font-size: var(--step--1); color: var(--muted); }
+.mp-cred-list li > .mp-checked, .mp-checked { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-weight: 600; }
+.mp-service-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 6px var(--s-4); }
+.mp-service-list li { display: flex; gap: var(--s-2); align-items: flex-start; font-size: var(--step--1); }
+.mp-service-list .icon { margin-top: 2px; }
+.mp-reply-label { font: 650 var(--step-1)/1.3 var(--font-ui); }
+.mp-reply-time { display: grid; gap: var(--s-2); }
+.mp-reply-stats { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: var(--s-2); }
+.mp-reply-stats > div { padding: var(--s-3); background: var(--sunk); border-radius: var(--r-s); }
+.mp-reply-stats dt { color: var(--muted); font-size: var(--step--1); }
+.mp-reply-stats dd { margin: 0; font: 650 var(--step-2)/1.2 var(--font-ui); }
+
+.mp-breakdown { display: grid; gap: var(--s-3); }
+.mp-overall { display: flex; align-items: center; gap: var(--s-3); }
+.mp-overall-figure { font: 650 var(--step-5)/1 var(--font-ui); letter-spacing: -.03em; }
+.mp-overall-side { display: grid; gap: 2px; }
+.mp-parts { margin: 0; display: grid; gap: var(--s-2); }
+.mp-parts > div { display: grid; grid-template-columns: minmax(110px, 150px) minmax(0, 1fr); gap: var(--s-3); align-items: center; }
+.mp-parts dt { color: var(--muted); font-size: var(--step--1); }
+.mp-parts dd { margin: 0; display: flex; align-items: center; gap: var(--s-2); }
+.mp-meter { flex: 1 1 auto; max-width: 240px; }
+.mp-meter > span, .mp-capacity .meter > span { background: var(--gold-dim); }
+
+.mp-reviews { display: grid; }
+.mp-reviews.card { padding-top: var(--s-2); padding-bottom: var(--s-2); }
+.mp-review { padding: var(--s-4) 0; border-top: 1px solid var(--line); display: grid; gap: var(--s-1); }
+.mp-review:first-child { border-top: 0; }
+.mp-review-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-2); }
+.mp-verified { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); font-size: 12px; font-weight: 600; }
+.mp-review-who { margin: 2px 0 0; font-size: var(--step--1); font-weight: 650; }
+.mp-review-text { white-space: pre-line; }
+.mp-review-parts { margin: 0; }
+.mp-review-actions { --gap: var(--s-2); margin-top: 2px; }
+.mp-review-actions .btn.ghost { padding: 0 4px; color: var(--muted); }
+.mp-reply { margin-top: var(--s-2); padding: 10px var(--s-3); background: var(--sunk); border-left: 3px solid var(--gold-dim); border-radius: 0 var(--r-s) var(--r-s) 0; font-size: var(--step--1); }
+.mp-reply p { margin: 4px 0 0; white-space: pre-line; }
+.mp-reply-form { margin-top: var(--s-2); }
+
+.mp-colleague { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 10px; text-align: left; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); cursor: pointer; transition: border-color var(--dur-1) var(--ease-out); }
+.mp-colleague:hover { border-color: var(--line-strong); }
+.mp-colleague span { display: grid; min-width: 0; }
+.mp-colleague small { color: var(--muted); font-size: var(--step--1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── request sheet, consent ── */
+.mp-radio-set .choices { max-height: none; }
+.mp-consent { display: flex; gap: var(--s-3); align-items: flex-start; padding: var(--s-3) var(--s-4); border: 1px solid var(--line-2); border-radius: var(--r-m); background: var(--card); cursor: pointer; font-size: var(--step--1); line-height: 1.5; transition: border-color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out); }
+.mp-consent input { margin-top: 1px; flex: none; }
+.mp-consent:has(input:checked) { border-color: var(--gold-dim); background: var(--gold-soft); }
+.mp-consent:has(input:disabled) { cursor: not-allowed; opacity: .7; }
+.mp-consent:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* ── requests (both sides) ── */
+.mp-requests { gap: var(--s-3); }
+.mp-request { display: grid; gap: var(--s-2); }
+.mp-request p { margin: 0; }
+.mp-request-head { display: flex; gap: var(--s-3); align-items: flex-start; }
+.mp-request-head h3 { margin: 0; }
+.mp-request-note { font-size: var(--step--1); }
+.mp-quote { margin: 0; padding: var(--s-2) var(--s-3); background: var(--sunk); border-left: 3px solid var(--line-2); border-radius: 0 var(--r-s) var(--r-s) 0; font-size: var(--step--1); white-space: pre-line; overflow-wrap: anywhere; }
+.mp-own-review { display: grid; gap: 2px; padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-s); }
+.mp-own-review .mp-review { padding: var(--s-1) 0; }
+.tab .mp-tab-count { margin-left: 6px; background: var(--gold); color: var(--on-gold); }
+
+/* Star picker: real radio buttons under the stars. */
+.mp-star-input > legend { padding: 0; margin-bottom: 4px; font-weight: 600; font-size: var(--step--1); }
+.mp-star-row { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.mp-star-pick { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-s); color: var(--line-strong); cursor: pointer; transition: color var(--dur-1) var(--ease-out), background-color var(--dur-1) var(--ease-out); }
+.mp-star-pick:hover { background: var(--sunk); }
+.mp-star-pick.on { color: var(--gold); }
+.mp-star-pick svg { fill: currentColor; }
+.mp-star-pick:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.mp-star-value { margin-left: var(--s-2); }
+
+/* ── for accountants ── */
+.mp-listing, .mp-availability, .mp-preview, .mp-intro { display: grid; gap: var(--s-3); }
+.mp-listing .h-small, .mp-availability .h-small, .mp-preview .h-small { margin: 0; }
+.mp-listing p, .mp-availability p, .mp-preview p { margin: 0; }
+.mp-capacity { display: grid; gap: 6px; }
+.mp-capacity .meter { height: 8px; }
+.mp-cap-form { align-items: flex-end; --gap: var(--s-2); }
+.mp-cap-form > .field-group { flex: 1 1 140px; }
+.mp-switch-hint { margin-top: -8px !important; }
+.mp-own-creds .card { display: grid; gap: var(--s-2); }
+.mp-own-creds h3 { margin: 0; }
+.mp-own-creds p { margin: 0; }
+.mp-check-note { color: var(--bad); font-size: var(--step--1); }
+.mp-form .form-actions { padding-top: var(--s-4); }
+
+@media (max-width: 599px) {
+  .mp-card { padding: var(--s-3); }
+  /* The pill drops under the name, so a long name is not squeezed beside it. */
+  .mp-card-top { grid-template-columns: auto minmax(0, 1fr); row-gap: 6px; }
+  .mp-card-top .mp-status { grid-column: 2; justify-self: start; }
+  .mp-profile-head { grid-template-columns: minmax(0, 1fr); gap: var(--s-3); }
+  .mp-profile-id h2 { font-size: var(--step-2); }
+  .mp-ask .btn { width: 100%; }
+  .mp-parts > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .mp-star-pick { width: 48px; height: 48px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mp-card, .mp-colleague, .mp-consent, .mp-star-pick { transition: none; }
+}

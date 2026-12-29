@@ -10,6 +10,7 @@ import "./extras.css";
 import "./polish.css";
 import "./shell.css";
 import "./home.css";
+import "./marketplace.css";
 
 // The theme goes on <html> before the first render, so the first paint is already light or dark (theme.ts).
 applyTheme(readTheme());

@@ -7,6 +7,8 @@ import { Audit } from "./Audit";
 import { BalanceProof } from "./BalanceProof";
 import { Gains } from "./Gains";
 import { Login } from "./Login";
+import { Marketplace } from "./Marketplace";
+import { MarketplaceProfile } from "./MarketplaceProfile";
 import { Privacy } from "./Privacy";
 import { ReauthProvider } from "./reauth";
 import { Review } from "./Review";
@@ -28,8 +30,8 @@ import { Icon, useWindowClass } from "./layout";
 import { roleLabel } from "./profile";
 import { readChosenWorkspace, rememberWorkspace, WorkspaceSwitcher } from "./WorkspaceSwitcher";
 
-type Dest = "home" | "review" | "books" | "reports" | "more";
-interface PageDef { k: string; l: string; short?: string; group: "books" | "reports" | "more"; dest: Dest; only?: "accountant" }
+type Dest = "home" | "review" | "books" | "reports" | "accountants" | "more";
+interface PageDef { k: string; l: string; short?: string; group: "books" | "reports" | "accountants" | "more"; dest: Dest; only?: "accountant" }
 
 /** In the order the work is done: records in, queue cleared, balances proved, pack signed off. */
 const PAGES: PageDef[] = [
@@ -44,12 +46,15 @@ const PAGES: PageDef[] = [
   { k: "gains", l: "Gains and tax", group: "reports", dest: "reports" },
   { k: "rates", l: "Exchange rates", group: "reports", dest: "reports" },
   { k: "audit", l: "Audit trail", group: "reports", dest: "reports" },
+  { k: "accountants", l: "Find an accountant", group: "accountants", dest: "accountants" },
+  { k: "for-accountants", l: "For accountants", group: "accountants", dest: "accountants" },
   { k: "desk", l: "Accountant desk", group: "more", dest: "more", only: "accountant" },
   { k: "settings", l: "Settings", group: "more", dest: "more" },
 ];
 const GROUPS: { k: PageDef["group"]; l: string }[] = [
   { k: "books", l: "Your books" },
   { k: "reports", l: "Reports" },
+  { k: "accountants", l: "Accountants" },
   { k: "more", l: "Account" },
 ];
 
@@ -58,11 +63,12 @@ const GROUPS: { k: PageDef["group"]; l: string }[] = [
  * for three to five; the pages inside Books, Reports and More are one tap further, in a row of links under the bar, so
  * every page is at most two taps away. On large screens the labelled rail lists every page instead.
  */
-const DESTS: { k: Dest; l: string; icon: "home" | "review" | "books" | "reports" | "more" }[] = [
+const DESTS: { k: Dest; l: string; icon: "home" | "review" | "books" | "reports" | "people" | "more" }[] = [
   { k: "home", l: "Home", icon: "home" },
   { k: "review", l: "Review", icon: "review" },
   { k: "books", l: "Books", icon: "books" },
   { k: "reports", l: "Reports", icon: "reports" },
+  { k: "accountants", l: "Accountants", icon: "people" },
   { k: "more", l: "More", icon: "more" },
 ];
 /** Where a destination opens the first time: the page that person is most likely to need there. */
@@ -71,6 +77,7 @@ const FIRST: Record<Dest, (role: string) => string> = {
   review: () => "review",
   books: (role) => (role === "owner" ? "import" : "proof"),
   reports: () => "gains",
+  accountants: () => "accountants",
   more: (role) => (role === "accountant" ? "desk" : "settings"),
 };
 
@@ -214,10 +221,12 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
   const current = visible.find((p) => p.k === page) ?? visible[0]!;
   lastIn.current[current.dest] = current.k;
   const target = (d: Dest) => lastIn.current[d] ?? FIRST[d](role);
-  const siblings = visible.filter((p) => p.dest === current.dest);
+  // A phone's bottom bar keeps Material 3's five destinations, so there the accountant pages sit under More.
+  const destOf = (p: PageDef): Dest => (wc === "compact" && p.dest === "accountants" ? "more" : p.dest);
+  const siblings = visible.filter((p) => destOf(p) === destOf(current));
   const badge = (cls: string) => (count ? <span className={cls} aria-hidden="true">{count}</span> : null);
-  const destLinks = DESTS.map((d) => (
-    <a key={d.k} href={"#" + target(d.k)} aria-current={current.dest === d.k ? "page" : undefined}
+  const destLinks = DESTS.filter((d) => wc !== "compact" || d.k !== "accountants").map((d) => (
+    <a key={d.k} href={"#" + target(d.k)} aria-current={destOf(current) === d.k ? "page" : undefined}
       aria-label={d.k === "review" && count ? `Review, ${plural(count, "item")} to review` : undefined}>
       <span className="ind"><Icon name={d.icon} />{d.k === "review" && badge("dot-count")}</span>
       <span className="dest-label">{d.l}</span>
@@ -284,7 +293,7 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
           )}
           <main className="main" id="main-content">
             {wc !== "large" && siblings.length > 1 && (
-              <nav className="subnav" aria-label={`${DESTS.find((d) => d.k === current.dest)!.l} pages`}>
+              <nav className="subnav" aria-label={`${DESTS.find((d) => d.k === destOf(current))!.l} pages`}>
                 {siblings.map((p) => (
                   <a key={p.k} href={"#" + p.k} aria-current={current.k === p.k ? "page" : undefined}>{p.short ?? p.l}</a>
                 ))}
@@ -311,6 +320,8 @@ function Workspace({ id, me, onSignOut, onSecurityChanged, onSwitch }: { id: num
             {current.k === "signoff" && <SignOff ws={id} info={info} role={role} blockers={blockers} toast={toast} onChanged={changed} />}
             {current.k === "yearend" && <YearEnd ws={id} role={role} toast={toast} onChanged={changed} />}
             {current.k === "audit" && <Audit ws={id} version={version} />}
+            {current.k === "accountants" && <Marketplace ws={id} role={role} profile={info.profile} toast={toast} />}
+            {current.k === "for-accountants" && <MarketplaceProfile toast={toast} onWorkspacesChanged={onSecurityChanged} />}
             {current.k === "desk" && role === "accountant" && <Accountant ws={id} toast={toast} onChanged={changed} />}
             {current.k === "settings" && <Settings ws={id} info={info} role={role} toast={toast} onChanged={changed} onSecurityChanged={onSecurityChanged} onProfileChanged={profileChanged} />}
             </motion.div>
